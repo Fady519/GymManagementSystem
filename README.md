@@ -146,7 +146,7 @@ flowchart LR
 
 **Security**
 - Short-lived JWT access token (15 min) kept **in memory**; **rotating refresh token** in an `HttpOnly; Secure; SameSite=Lax` cookie, stored **hashed** in the database, with **reuse detection** (a replayed token signs out every session).
-- Role-based policies (SuperAdmin / Admin / Trainer / Member) on every endpoint, guarded by an automated endpoint-security test.
+- Role-based policies (SuperAdmin / Admin / Trainer / Member) on every non-public endpoint, guarded by an automated endpoint-security test.
 - Login rate limiting per client IP (proxy-aware), account lockout after 5 failures, security headers, no server banner.
 - Invite and reset links are single-use; passwords are never chosen by staff.
 
@@ -154,14 +154,14 @@ flowchart LR
 - Multi-table writes in one transaction (e.g. sign-up = account + member profile; sale = membership + payment).
 - Plan name and price are **copied onto the membership**, so later price changes never rewrite history.
 - Optimistic concurrency (`RowVersion`) on classes, soft delete with global query filters, all times stored in UTC and shown in the gym's time zone.
-- 60+ machine-readable error codes (`Session.TrainerBusy`, `Booking.CancellationDeadlinePassed`, …) returned as RFC 7807 ProblemDetails and translated by the frontend.
+- 60+ machine-readable error codes (`Session.TrainerBusy`, `Booking.CancellationDeadlinePassed`, …) returned as RFC 9457 Problem Details and translated by the frontend.
 
 **Frontend**
 - TanStack Query for server state, Redux Toolkit for auth/UI state, React Hook Form + Zod mirroring the API validators.
-- API types **generated from the OpenAPI document** (`openapi-typescript`); a snapshot test fails the build if the contract changes unexpectedly.
+- API types **generated from the OpenAPI document** (`openapi-typescript`); a snapshot test fails the test run if the contract changes unexpectedly.
 - **Internationalization done properly:** every UI string comes from `en` / `ar` message files, enums are stored in English and translated in the UI, user-entered data is stored once as typed (no machine translation), full RTL layout, language detected from the browser and remembered.
 - Accessible components (keyboard, focus, ARIA), dark mode, responsive down to small phones.
-- Lighthouse (desktop): **98–99 Performance · 100 Accessibility · 100 Best Practices · 100 SEO**.
+- Lighthouse (desktop, live site): **100 Accessibility · 100 Best Practices · 100 SEO**.
 
 **Quality**
 - 379 backend integration tests (auth flows, every business rule, permissions, contract snapshots) + Playwright end-to-end tests.
