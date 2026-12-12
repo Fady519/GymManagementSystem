@@ -1,8 +1,8 @@
 import { apiClient } from "@/lib/api-client";
 import type { ExportFormat } from "@/types";
 
-/** The lists the API can export (GET /api/exports/{name}). */
-export type ExportName = "members" | "memberships" | "payments" | "check-ins";
+/** The lists the API can export (GET /api/exports/{name}). "report" is Excel only (the reports page). */
+export type ExportName = "members" | "memberships" | "payments" | "check-ins" | "report";
 
 type ParamValue = string | number | boolean | null | undefined;
 
