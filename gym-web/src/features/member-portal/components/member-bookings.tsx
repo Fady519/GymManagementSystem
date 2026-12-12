@@ -83,7 +83,7 @@ function BookingList({ upcoming }: { upcoming: boolean }) {
     return (
       <div className="space-y-3">
         {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-24 rounded-2xl" />
+          <Skeleton key={i} className="h-24 rounded-xl" />
         ))}
       </div>
     );
@@ -104,7 +104,7 @@ function BookingList({ upcoming }: { upcoming: boolean }) {
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed p-10 text-center">
+      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-10 text-center">
         <p className="text-muted-foreground">{upcoming ? t("emptyUpcoming") : t("emptyPast")}</p>
         <Button asChild variant="outline" size="sm">
           <Link href="/me/classes">{t("browse")}</Link>
@@ -156,7 +156,7 @@ function BookingRow({ booking }: { booking: MyBookingItem }) {
   const canCancel = status === "Booked" && now !== null && new Date(booking.sessionStartDate) > now;
 
   return (
-    <li className="flex flex-col gap-4 rounded-2xl border bg-card p-4 sm:flex-row sm:items-center">
+    <li className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:flex-row sm:items-center">
       <div className="flex min-w-0 flex-1 gap-4">
         <div className="flex w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-muted py-2 text-center">
           <span className="text-xs font-medium text-muted-foreground">

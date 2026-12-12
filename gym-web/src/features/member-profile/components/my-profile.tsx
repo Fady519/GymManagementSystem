@@ -70,7 +70,10 @@ function ProfileHeader({ profile }: { profile: MemberResponse }) {
 
   return (
     <Card className="gap-0 pt-0">
-      <div aria-hidden className="h-24 bg-gradient-to-br from-primary to-primary/60 sm:h-28" />
+      <div
+        aria-hidden
+        className="h-24 bg-gradient-to-br from-primary to-[color-mix(in_oklch,var(--primary),black_35%)] sm:h-28"
+      />
       {/* -mt-10 pulls only the avatar's top into the banner; the name stays below it. */}
       <CardContent className="-mt-10 flex flex-col items-center gap-3 text-center sm:flex-row sm:items-end sm:gap-5 sm:text-start">
         <ProfileAvatar

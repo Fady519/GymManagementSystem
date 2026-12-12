@@ -91,7 +91,7 @@ export function SetPasswordForm({ mode }: { mode: Mode }) {
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-5">
         <FormError message={errors.root?.server?.message} />
 
-        <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+        <div className="rounded-xl border bg-muted/40 p-3 text-sm">
           <span className="text-muted-foreground">{t("accountLabel")} </span>
           <bdi dir="ltr" className="font-medium">
             {email}

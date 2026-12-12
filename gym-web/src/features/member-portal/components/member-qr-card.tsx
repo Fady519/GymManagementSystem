@@ -12,7 +12,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { useAuth } from "@/features/auth/hooks";
-import { MembershipStateBadge } from "@/features/member-portal/components/membership-state-badge";
+import { MembershipStateBadge } from "@/components/shared/membership-state-badge";
 import {
   useMyMemberships,
   useMyQrCode,
@@ -60,7 +60,7 @@ export function MemberQrCard() {
       <PageHeader title={t("title")} description={t("subtitle")} />
 
       {qr.isPending ? (
-        <Skeleton className="h-[30rem] rounded-2xl" />
+        <Skeleton className="h-[30rem] rounded-xl" />
       ) : qr.isError ? (
         <QueryError
           title={t("loadError")}
@@ -69,8 +69,8 @@ export function MemberQrCard() {
           retrying={qr.isFetching}
         />
       ) : (
-        <Card className="overflow-hidden rounded-2xl py-0">
-          <div className="bg-gradient-to-br from-primary to-indigo-900 px-6 py-5 text-primary-foreground">
+        <Card className="overflow-hidden pt-0">
+          <div className="bg-gradient-to-br from-primary to-[color-mix(in_oklch,var(--primary),black_35%)] px-6 py-5 text-primary-foreground">
             <p className="text-xs font-semibold tracking-widest text-white/70 uppercase">
               {t("codeLabel")}
             </p>
@@ -85,11 +85,11 @@ export function MemberQrCard() {
             </div>
           </div>
 
-          <CardContent className="flex flex-col items-center gap-5 py-6">
+          <CardContent className="flex flex-col items-center gap-5">
             {/* Always black on white (even in dark mode): scanners read high contrast best. */}
             <div
               className={cn(
-                "rounded-2xl bg-white p-4 shadow-sm ring-1 ring-border",
+                "rounded-xl bg-white p-4 shadow-sm ring-1 ring-border",
                 regenerate.isPending && "opacity-40",
               )}
             >

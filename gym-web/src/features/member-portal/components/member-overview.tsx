@@ -21,7 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { useAuth } from "@/features/auth/hooks";
-import { MembershipStateBadge } from "@/features/member-portal/components/membership-state-badge";
+import { MembershipStateBadge } from "@/components/shared/membership-state-badge";
 import { useMyBookings, useMyMemberships } from "@/features/member-portal/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
@@ -58,7 +58,7 @@ function MembershipCard({
   if (!shown) {
     return (
       <Card className="border-dashed">
-        <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+        <CardContent className="flex flex-col items-center gap-3 text-center">
           <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Sparkles className="size-6" />
           </span>
@@ -83,7 +83,7 @@ function MembershipCard({
   const endingSoon = !isUpcoming && !upcoming && daysLeft !== null && daysLeft <= ENDING_SOON_DAYS;
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary to-indigo-900 p-6 text-primary-foreground shadow-xl shadow-primary/25 sm:p-8">
+    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary to-[color-mix(in_oklch,var(--primary),black_35%)] p-6 text-primary-foreground shadow-xl shadow-primary/25 sm:p-8">
       <div
         aria-hidden
         className="pointer-events-none absolute -end-16 -top-20 size-64 rounded-full bg-white/10 blur-2xl"
@@ -309,7 +309,7 @@ export function MemberOverview() {
       />
 
       {memberships.isPending ? (
-        <Skeleton className="h-64 rounded-2xl" />
+        <Skeleton className="h-64 rounded-xl" />
       ) : memberships.isError ? (
         <QueryError
           title={t("loadError")}

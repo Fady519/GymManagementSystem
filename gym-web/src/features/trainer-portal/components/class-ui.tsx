@@ -42,7 +42,7 @@ const BOOKING_STYLE: Record<BookingStatus | "Missed", string> = {
   Booked: "border-primary/30 bg-primary/10 text-primary",
   Attended: "border-success/30 bg-success/15 text-success",
   Cancelled: "border-border bg-muted text-muted-foreground",
-  Missed: "border-warning/40 bg-warning/10 text-amber-700 dark:text-warning",
+  Missed: "border-warning/40 bg-warning/10 text-warning",
 };
 
 /** A booking's status. Still "Booked" after the class ended means the member didn't come. */

@@ -150,7 +150,7 @@ export function MemberClasses() {
       {sessions.isPending ? (
         <div className="grid gap-3 md:grid-cols-2">
           {Array.from({ length: 6 }, (_, i) => (
-            <Skeleton key={i} className="h-32 rounded-2xl" />
+            <Skeleton key={i} className="h-32 rounded-xl" />
           ))}
         </div>
       ) : sessions.isError ? (
@@ -161,7 +161,7 @@ export function MemberClasses() {
           retrying={sessions.isFetching}
         />
       ) : groups.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed p-10 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-10 text-center">
           <CalendarX2 className="size-8 text-muted-foreground" />
           <p className="text-muted-foreground">{t("empty")}</p>
           {(day !== ALL || categoryId !== ALL) && (
@@ -299,7 +299,7 @@ function ClassCard({
     <li
       id={`class-${session.id}`}
       className={cn(
-        "flex flex-col gap-4 rounded-2xl border bg-card p-4 transition-shadow sm:flex-row sm:items-center",
+        "flex flex-col gap-4 rounded-xl border bg-card p-4 transition-shadow sm:flex-row sm:items-center",
         booking && "border-success/40 bg-success/5",
         highlighted && "ring-2 ring-primary",
       )}

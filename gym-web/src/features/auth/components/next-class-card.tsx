@@ -16,7 +16,7 @@ export function NextClassCard() {
   const f = useFormat();
   const { data, isPending } = useUpcomingSessions(1);
 
-  if (isPending) return <Skeleton className="h-28 rounded-2xl bg-white/10" />;
+  if (isPending) return <Skeleton className="h-28 rounded-xl bg-white/10" />;
 
   const next = data?.items[0];
   if (!next) return null;
@@ -24,7 +24,7 @@ export function NextClassCard() {
   const almostFull = next.availableSlots > 0 && next.availableSlots <= 3;
 
   return (
-    <div className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur">
+    <div className="rounded-xl border border-white/15 bg-white/10 p-4 backdrop-blur">
       <p className="text-xs font-semibold tracking-widest text-white/70 uppercase">{t("label")}</p>
       <p className="mt-2 text-lg font-bold">
         {/* Category and trainer names are admin-entered data: shown as stored, isolated by <bdi>. */}

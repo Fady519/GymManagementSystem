@@ -34,9 +34,9 @@ import type { HealthRecordDto } from "@/types";
 const FIELDS = ["height", "weight", "bloodType", "note"] as const;
 
 const BMI_TONE: Record<BmiCategory, string> = {
-  under: "border-warning/40 bg-warning/15 text-amber-700 dark:text-warning",
+  under: "border-warning/40 bg-warning/15 text-warning",
   normal: "border-success/30 bg-success/10 text-success",
-  over: "border-warning/40 bg-warning/15 text-amber-700 dark:text-warning",
+  over: "border-warning/40 bg-warning/15 text-warning",
   obese: "border-destructive/30 bg-destructive/10 text-destructive",
 };
 
@@ -165,7 +165,7 @@ function BmiHint({ control }: { control: Control<HealthValues> }) {
 
   return (
     <div
-      className="rounded-lg border border-dashed p-3 text-sm"
+      className="rounded-xl border border-dashed p-3 text-sm"
       // Screen readers announce the new value when it changes.
       aria-live="polite"
     >
