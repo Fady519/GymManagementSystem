@@ -43,8 +43,18 @@ const authSlice = createSlice({
       state.accessToken = null;
       state.endReason = action.payload ?? null;
     },
+    /**
+     * The signed-in user changed their own name or photo (/account): update the header at once,
+     * without a new session. Ignored when nobody is signed in.
+     */
+    userUpdated(
+      state,
+      action: PayloadAction<Partial<Pick<CurrentUserResponse, "fullName" | "photoUrl">>>,
+    ) {
+      if (state.user) Object.assign(state.user, action.payload);
+    },
   },
 });
 
-export const { sessionStarted, sessionEnded } = authSlice.actions;
+export const { sessionStarted, sessionEnded, userUpdated } = authSlice.actions;
 export default authSlice.reducer;

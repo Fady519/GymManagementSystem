@@ -1,10 +1,5 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import {
-  deleteMyPhoto,
-  saveMyHealthRecord,
-  updateMyProfile,
-  uploadMyPhoto,
-} from "@/features/member-profile/api";
+import { saveMyHealthRecord, updateMyProfile } from "@/features/member-profile/api";
 import { memberPortalKeys } from "@/features/member-portal/queries";
 import type { HealthRecordDto, MemberResponse, UpdateMyProfileRequest } from "@/types";
 
@@ -36,21 +31,5 @@ export function useSaveMyHealthRecord() {
     mutationFn: (body: HealthRecordDto) => saveMyHealthRecord(body),
     onSuccess: (healthRecord) =>
       updateProfileCache(queryClient, (profile) => ({ ...profile, healthRecord })),
-  });
-}
-
-export function useUploadMyPhoto() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (file: File) => uploadMyPhoto(file),
-    onSuccess: (member) => updateProfileCache(queryClient, () => member),
-  });
-}
-
-export function useDeleteMyPhoto() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: deleteMyPhoto,
-    onSuccess: () => updateProfileCache(queryClient, (profile) => ({ ...profile, photoUrl: null })),
   });
 }

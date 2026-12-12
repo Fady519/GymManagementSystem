@@ -12,19 +12,3 @@ export async function saveMyHealthRecord(body: HealthRecordDto): Promise<HealthR
   const response = await apiClient.put<HealthRecordDto>("/api/me/health-record", body);
   return response.data;
 }
-
-/**
- * PUT /api/me/photo as multipart/form-data (field "photo"; JPG, PNG or WEBP, max 2 MB).
- * We don't set Content-Type: the browser adds it with the multipart boundary.
- */
-export async function uploadMyPhoto(file: File): Promise<MemberResponse> {
-  const form = new FormData();
-  form.append("photo", file);
-  const response = await apiClient.put<MemberResponse>("/api/me/photo", form);
-  return response.data;
-}
-
-/** DELETE /api/me/photo (204). */
-export async function deleteMyPhoto(): Promise<void> {
-  await apiClient.delete("/api/me/photo");
-}

@@ -18,7 +18,10 @@ export function SidebarNav({ area, onNavigate }: { area: Area; onNavigate?: () =
   const { user } = useAuth();
   const isSuperAdmin = user ? roleKey(user.roles) === "superAdmin" : false;
   // Links like "Accounts" exist only for the Super admin; normal Admins never see them.
-  const items = AREA_NAV[area].filter((item) => !item.superAdminOnly || isSuperAdmin);
+  // With a temporary password only /account can be opened (see AppShell), so only its link is shown.
+  const items = user?.mustChangePassword
+    ? []
+    : AREA_NAV[area].filter((item) => !item.superAdminOnly || isSuperAdmin);
 
   const renderLink = (item: NavItem) => {
     const active = isNavActive(pathname, item, item.href === AREA_HOME[area]);
@@ -45,7 +48,7 @@ export function SidebarNav({ area, onNavigate }: { area: Area; onNavigate?: () =
 
   return (
     <nav aria-label={t("main")} className="flex flex-1 flex-col gap-6">
-      <ul className="grid gap-1">{items.map(renderLink)}</ul>
+      {items.length > 0 && <ul className="grid gap-1">{items.map(renderLink)}</ul>}
       <ul className="mt-auto grid gap-1">{renderLink(ACCOUNT_NAV)}</ul>
     </nav>
   );

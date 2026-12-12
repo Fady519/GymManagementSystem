@@ -2,7 +2,7 @@
 
 import { Globe, Loader2, LogOut, UserCog } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,6 +31,8 @@ export function UserMenu({ user }: { user: CurrentUserResponse }) {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="h-10 gap-2 px-1.5 sm:pe-3" aria-label={t("open")}>
           <Avatar>
+            {/* The photo from /account; the initials show while it loads, or when there is none. */}
+            {user.photoUrl && <AvatarImage src={user.photoUrl} alt="" className="object-cover" />}
             <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
               {initialsOf(user.fullName)}
             </AvatarFallback>
@@ -76,7 +78,11 @@ export function UserMenu({ user }: { user: CurrentUserResponse }) {
             logout.mutate();
           }}
         >
-          {logout.isPending ? <Loader2 className="animate-spin" /> : <LogOut />}
+          {logout.isPending ? (
+            <Loader2 className="animate-spin" />
+          ) : (
+            <LogOut className="rtl:-scale-x-100" />
+          )}
           {logout.isPending ? t("loggingOut") : t("logOut")}
         </DropdownMenuItem>
       </DropdownMenuContent>

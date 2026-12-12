@@ -1,6 +1,5 @@
 import type { useTranslations } from "next-intl";
 import { z } from "zod";
-import { PHOTO_MAX_BYTES, PHOTO_TYPES } from "@/features/members/schemas";
 import {
   addressFields,
   addressToFields,
@@ -90,12 +89,3 @@ export function toHealthRequest(values: HealthValues): HealthRecordDto {
     note: values.note.trim() || null,
   };
 }
-
-/** Same photo rules as the API (checked again there by reading the file's bytes). */
-export function photoProblem(file: File, t: ErrorText): string | null {
-  if (!PHOTO_TYPES.includes(file.type)) return t("photoType");
-  if (file.size > PHOTO_MAX_BYTES) return t("photoSize");
-  return null;
-}
-
-export { PHOTO_TYPES };

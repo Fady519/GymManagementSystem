@@ -14,30 +14,41 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useDeleteMyAccountPhoto, useUploadMyAccountPhoto } from "@/features/account/queries";
+import { PHOTO_TYPES, photoProblem } from "@/features/account/schemas";
 import { ProfileAvatar } from "@/features/member-profile/components/profile-avatar";
 import { ProfileSection } from "@/features/member-profile/components/profile-section";
-import { useDeleteMyPhoto, useUploadMyPhoto } from "@/features/member-profile/queries";
-import { photoProblem, PHOTO_TYPES } from "@/features/member-profile/schemas";
-import { errorMessage } from "@/features/member-profile/server-errors";
 import { useFormat } from "@/hooks/use-format";
+import { toastError } from "@/lib/notify";
+import type { Area } from "@/lib/roles";
 import { cn } from "@/lib/utils";
-import type { MemberResponse } from "@/types";
 
 /** The picked file plus a preview the <img> can show right away (a data: URL). */
 type PickedPhoto = { file: File; preview: string };
 
+/** Who sees the photo depends on the role, so the hint under the title does too. */
+const HINT_KEY = { admin: "hintStaff", trainer: "hintTrainer", member: "hintMember" } as const;
+
 /**
- * Pick a photo (click or drag & drop), check it, preview it, then upload it with one click.
- * Nothing is sent until "Upload photo", so a wrong pick costs nothing.
+ * The profile photo of the signed-in user (every role): pick a photo (click or drag & drop),
+ * check it, preview it, then upload it with one click. Nothing is sent until "Upload photo",
+ * so a wrong pick costs nothing. Members and trainers share it with their gym profile.
  */
-export function PhotoCard({ profile }: { profile: MemberResponse }) {
-  const t = useTranslations("MemberProfile.photo");
-  const tErrors = useTranslations("MemberProfile.errors");
+export function AccountPhotoCard({
+  name,
+  photoUrl,
+  area,
+}: {
+  name: string;
+  photoUrl: string | null;
+  area: Area;
+}) {
+  const t = useTranslations("Account.photo");
   const tCommon = useTranslations("Common");
   const f = useFormat();
   const inputId = useId();
-  const upload = useUploadMyPhoto();
-  const remove = useDeleteMyPhoto();
+  const upload = useUploadMyAccountPhoto();
+  const remove = useDeleteMyAccountPhoto();
 
   const [picked, setPicked] = useState<PickedPhoto | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,16 +57,16 @@ export function PhotoCard({ profile }: { profile: MemberResponse }) {
 
   const pick = (file: File | undefined) => {
     if (!file) return;
-    const problem = photoProblem(file, tErrors);
+    const problem = photoProblem(file);
     if (problem) {
-      setError(problem);
+      setError(t(problem));
       return;
     }
     setError(null);
     // A data: URL instead of URL.createObjectURL: there's no object URL to clean up later.
     const reader = new FileReader();
     reader.onload = () => setPicked({ file, preview: String(reader.result) });
-    reader.onerror = () => setError(tErrors("photoRead"));
+    reader.onerror = () => setError(t("photoRead"));
     reader.readAsDataURL(file);
   };
 
@@ -64,9 +75,9 @@ export function PhotoCard({ profile }: { profile: MemberResponse }) {
     try {
       await upload.mutateAsync(picked.file);
       setPicked(null);
-      toast.success(t("uploaded"), { description: t("uploadedBody") });
+      toast.success(t("uploaded"));
     } catch (err) {
-      toast.error(t("uploadError"), { description: errorMessage(err, tErrors) });
+      toastError(t("uploadError"), err);
     }
   };
 
@@ -75,7 +86,7 @@ export function PhotoCard({ profile }: { profile: MemberResponse }) {
       await remove.mutateAsync();
       toast.success(t("removed"));
     } catch (err) {
-      toast.error(t("removeError"), { description: errorMessage(err, tErrors) });
+      toastError(t("removeError"), err);
     } finally {
       // Closed on failure too: clicking the same button again wouldn't fix the error.
       setConfirmOpen(false);
@@ -90,7 +101,7 @@ export function PhotoCard({ profile }: { profile: MemberResponse }) {
   const busy = upload.isPending || remove.isPending;
 
   return (
-    <ProfileSection icon={<Camera />} title={t("title")} description={t("hint")}>
+    <ProfileSection icon={<Camera />} title={t("title")} description={t(HINT_KEY[area])}>
       <div
         onDragOver={(event) => {
           event.preventDefault();
@@ -117,8 +128,8 @@ export function PhotoCard({ profile }: { profile: MemberResponse }) {
           />
         ) : (
           <ProfileAvatar
-            name={profile.name}
-            photoUrl={profile.photoUrl}
+            name={name}
+            photoUrl={photoUrl}
             className="size-28 ring-4 ring-primary/10"
           />
         )}
@@ -152,10 +163,10 @@ export function PhotoCard({ profile }: { profile: MemberResponse }) {
               {/* A <label> styled as a button opens the file input; the input is only visually hidden, so it still gets keyboard focus. */}
               <Button variant="outline" asChild>
                 <label htmlFor={inputId} className="cursor-pointer">
-                  <ImageUp /> {profile.photoUrl ? t("change") : t("choose")}
+                  <ImageUp /> {photoUrl ? t("change") : t("choose")}
                 </label>
               </Button>
-              {profile.photoUrl && (
+              {photoUrl && (
                 <Button
                   type="button"
                   variant="ghost"

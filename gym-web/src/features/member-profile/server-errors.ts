@@ -9,19 +9,10 @@ import type { ErrorText } from "@/features/member-profile/schemas";
  */
 const KNOWN_CODES = {
   "Member.PhoneTaken": "phoneTaken",
-  "File.Empty": "photoType",
-  "File.NotAnImage": "photoType",
-  "File.TooLarge": "photoSize",
 } as const;
 
 type KnownCode = keyof typeof KNOWN_CODES;
 const isKnown = (code: string | null): code is KnownCode => !!code && code in KNOWN_CODES;
-
-/** The best message for a failed request: translated when we know the code, else the API's own. */
-export function errorMessage(error: unknown, t: ErrorText): string {
-  if (!(error instanceof ApiError)) return t("generic");
-  return isKnown(error.code) ? t(KNOWN_CODES[error.code]) : error.message;
-}
 
 /**
  * Shows a failed save on a form: a known error code goes under its field (translated),
