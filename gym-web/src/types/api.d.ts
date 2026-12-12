@@ -2060,6 +2060,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exports/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The reports page (GET /api/reports) as an Excel workbook: summary, revenue by day / plan / method and trainers. */
+        get: {
+            parameters: {
+                query?: {
+                    From?: string;
+                    To?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -2679,6 +2745,197 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My printable membership card (photo, member number, plan, end date and the QR check-in code). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MembershipCardResponse"];
+                        "application/json": components["schemas"]["MembershipCardResponse"];
+                        "text/json": components["schemas"]["MembershipCardResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/payments/{id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The receipt of one of my payments (404 for anyone else's payment). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReceiptResponse"];
+                        "application/json": components["schemas"]["ReceiptResponse"];
+                        "text/json": components["schemas"]["ReceiptResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My visits (check-ins, newest first) with this month's count and my week streak. */
+        get: {
+            parameters: {
+                query?: {
+                    Page?: number;
+                    PageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["VisitsResponse"];
+                        "application/json": components["schemas"]["VisitsResponse"];
+                        "text/json": components["schemas"]["VisitsResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3452,6 +3709,152 @@ export interface paths {
                         "text/plain": components["schemas"]["MyBookingItemPagedResult"];
                         "application/json": components["schemas"]["MyBookingItemPagedResult"];
                         "text/json": components["schemas"]["MyBookingItemPagedResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/members/{id}/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The printable membership card: gym, photo, member number, current plan and end date, and the QR check-in code. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MembershipCardResponse"];
+                        "application/json": components["schemas"]["MembershipCardResponse"];
+                        "text/json": components["schemas"]["MembershipCardResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/members/{id}/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The member's visits (check-ins, newest first) with this month's count and the week streak. */
+        get: {
+            parameters: {
+                query?: {
+                    Page?: number;
+                    PageSize?: number;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["VisitsResponse"];
+                        "application/json": components["schemas"]["VisitsResponse"];
+                        "text/json": components["schemas"]["VisitsResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -4444,6 +4847,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/payments/{id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The printable receipt of one payment (gym details, member, plan, method, amount, refunds, received by). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReceiptResponse"];
+                        "application/json": components["schemas"]["ReceiptResponse"];
+                        "text/json": components["schemas"]["ReceiptResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plans": {
         parameters: {
             query?: never;
@@ -4945,6 +5415,78 @@ export interface paths {
                         "text/plain": components["schemas"]["PublicTrainerResponse"][];
                         "application/json": components["schemas"]["PublicTrainerResponse"][];
                         "text/json": components["schemas"]["PublicTrainerResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Revenue (income, refunds, net by day / plan / method), new members, memberships sold / renewed / frozen /
+         *     cancelled, attendance (check-ins, class attendance rate) and a per-trainer report for a period.
+         *     from and to are gym-local dates (yyyy-MM-dd), both inclusive, at most 366 days.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    From?: string;
+                    To?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReportResponse"];
+                        "application/json": components["schemas"]["ReportResponse"];
+                        "text/json": components["schemas"]["ReportResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -5741,6 +6283,236 @@ export interface paths {
         };
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Uploads / replaces the gym's logo (JPG, PNG or WEBP, max 2 MB). Used on the website, the app and the emails.
+         * @description The real type is checked from the file's bytes, not its name.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GymSettingsResponse"];
+                        "application/json": components["schemas"]["GymSettingsResponse"];
+                        "text/json": components["schemas"]["GymSettingsResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Removes the uploaded logo (the built-in logo is used again). */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GymSettingsResponse"];
+                        "application/json": components["schemas"]["GymSettingsResponse"];
+                        "text/json": components["schemas"]["GymSettingsResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/hero-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Uploads / replaces the landing page hero image (JPG, PNG or WEBP, max 2 MB).
+         * @description The real type is checked from the file's bytes, not its name.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GymSettingsResponse"];
+                        "application/json": components["schemas"]["GymSettingsResponse"];
+                        "text/json": components["schemas"]["GymSettingsResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Removes the uploaded hero image (the built-in image is used again). */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GymSettingsResponse"];
+                        "application/json": components["schemas"]["GymSettingsResponse"];
+                        "text/json": components["schemas"]["GymSettingsResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -7133,6 +7905,7 @@ export interface components {
             bioEn: string | null;
             bioAr: string | null;
             mustChangePassword: boolean;
+            preferredLanguage: string;
         };
         AddressDto: {
             /** Format: int32 */
@@ -7179,6 +7952,24 @@ export interface components {
             noShows: number;
             /** Format: double */
             ratePercent: number;
+        };
+        AttendanceSummary: {
+            /** Format: int32 */
+            checkIns: number;
+            /** Format: int32 */
+            deniedCheckIns: number;
+            /** Format: int32 */
+            uniqueVisitors: number;
+            /** Format: int32 */
+            classesHeld: number;
+            /** Format: int32 */
+            bookings: number;
+            /** Format: int32 */
+            attended: number;
+            /** Format: int32 */
+            noShows: number;
+            /** Format: double */
+            attendanceRate: number | null;
         };
         AuthResponse: {
             accessToken: string;
@@ -7230,6 +8021,8 @@ export interface components {
             maxFreezeDays: number;
             /** Format: int32 */
             maxTotalFreezeDays: number;
+            /** Format: int32 */
+            expiryReminderDays: number;
         };
         CancelMembershipRequest: {
             /** Format: double */
@@ -7244,6 +8037,9 @@ export interface components {
             /** Format: int32 */
             id: number;
             name: string;
+            nameAr: string | null;
+            description: string | null;
+            descriptionAr: string | null;
             /** Format: int32 */
             trainersCount: number;
             /** Format: date-time */
@@ -7345,6 +8141,8 @@ export interface components {
             /** Format: double */
             price: number;
             features: components["schemas"]["PlanFeatureDto"][] | null;
+            nameAr: string | null;
+            descriptionAr: string | null;
         };
         CreatedUserResponse: {
             user: components["schemas"]["UserResponse"];
@@ -7363,6 +8161,7 @@ export interface components {
             trainerId: number | null;
             mustChangePassword: boolean;
             photoUrl: string | null;
+            preferredLanguage: string;
         };
         /** @enum {string} */
         DayOfWeek: "Sunday" | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday";
@@ -7378,6 +8177,14 @@ export interface components {
         };
         /** @enum {string} */
         Gender: "Male" | "Female";
+        GymHeaderDto: {
+            gymName: string;
+            address: string;
+            phone: string;
+            email: string;
+            logoUrl: string | null;
+            timeZoneId: string;
+        };
         GymSettingsResponse: {
             gymName: string;
             phone: string;
@@ -7396,6 +8203,9 @@ export interface components {
             aboutEn: string | null;
             aboutAr: string | null;
             brandColor: string | null;
+            logoUrl: string | null;
+            heroImageUrl: string | null;
+            mapEmbedUrl: string | null;
             timeZoneId: string;
             openingHours: components["schemas"]["OpeningHoursDto"][];
             specialHours: components["schemas"]["SpecialHoursDto"][];
@@ -7418,6 +8228,7 @@ export interface components {
         LoginRequest: {
             email: string;
             password: string;
+            preferredLanguage: string | null;
         };
         MemberListItem: {
             /** Format: int32 */
@@ -7480,6 +8291,32 @@ export interface components {
             /** Format: int32 */
             totalMembers: number;
         };
+        MembershipActivity: {
+            /** Format: int32 */
+            newMembers: number;
+            /** Format: int32 */
+            sold: number;
+            /** Format: int32 */
+            renewed: number;
+            /** Format: int32 */
+            frozen: number;
+            /** Format: int32 */
+            cancelled: number;
+        };
+        MembershipCardResponse: {
+            gym: components["schemas"]["GymHeaderDto"];
+            /** Format: int32 */
+            memberId: number;
+            memberNumber: string;
+            memberName: string;
+            photoUrl: string | null;
+            membershipState: components["schemas"]["MemberMembershipState"];
+            planName: string | null;
+            planNameAr: string | null;
+            /** Format: date-time */
+            membershipEndDate: string | null;
+            checkInCode: string;
+        };
         MembershipDetailsResponse: {
             membership: components["schemas"]["MembershipResponse"];
             payments: components["schemas"]["PaymentResponse"][];
@@ -7507,6 +8344,7 @@ export interface components {
             /** Format: int32 */
             planId: number;
             planName: string;
+            planNameAr: string | null;
             /** Format: double */
             pricePaid: number;
             /** Format: int32 */
@@ -7550,7 +8388,9 @@ export interface components {
             /** Format: int32 */
             sessionId: number;
             categoryName: string;
+            categoryNameAr: string | null;
             sessionDescription: string;
+            sessionDescriptionAr: string | null;
             trainerName: string;
             /** Format: date-time */
             sessionStartDate: string;
@@ -7593,6 +8433,7 @@ export interface components {
             memberId: number;
             memberName: string;
             planName: string;
+            planNameAr: string | null;
             /** Format: double */
             amount: number;
             method: components["schemas"]["PaymentMethod"];
@@ -7644,7 +8485,9 @@ export interface components {
             /** Format: int32 */
             id: number;
             name: string;
+            nameAr: string | null;
             description: string;
+            descriptionAr: string | null;
             /** Format: int32 */
             durationDays: number;
             /** Format: double */
@@ -7683,6 +8526,7 @@ export interface components {
             id: number;
             name: string;
             categoryName: string;
+            categoryNameAr: string | null;
             photoUrl: string | null;
             bioEn: string | null;
             bioAr: string | null;
@@ -7690,6 +8534,37 @@ export interface components {
             upcomingClasses: number;
             /** Format: date-time */
             joinedAt: string;
+        };
+        ReceiptResponse: {
+            gym: components["schemas"]["GymHeaderDto"];
+            receiptNumber: string;
+            /** Format: int32 */
+            paymentId: number;
+            /** Format: date-time */
+            paidAt: string;
+            type: components["schemas"]["PaymentType"];
+            method: components["schemas"]["PaymentMethod"];
+            /** Format: double */
+            amount: number;
+            /** Format: double */
+            refundedAmount: number;
+            notes: string | null;
+            receivedBy: string | null;
+            /** Format: int32 */
+            memberId: number;
+            memberNumber: string;
+            memberName: string;
+            memberPhone: string;
+            /** Format: int32 */
+            membershipId: number;
+            planName: string;
+            planNameAr: string | null;
+            /** Format: date-time */
+            membershipStartDate: string;
+            /** Format: date-time */
+            membershipEndDate: string;
+            /** Format: double */
+            pricePaid: number;
         };
         RegisterRequest: {
             name: string;
@@ -7699,6 +8574,7 @@ export interface components {
             /** Format: date */
             dateOfBirth: string;
             gender: components["schemas"]["Gender"];
+            preferredLanguage: string | null;
         };
         RenewMembershipRequest: {
             /** Format: int32 */
@@ -7706,10 +8582,56 @@ export interface components {
             paymentMethod: components["schemas"]["PaymentMethod"];
             notes: string | null;
         };
+        ReportResponse: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            revenue: components["schemas"]["RevenueSummary"];
+            revenueByDay: components["schemas"]["RevenueByDay"][];
+            revenueByPlan: components["schemas"]["RevenueByPlan"][];
+            revenueByMethod: components["schemas"]["RevenueByMethod"][];
+            memberships: components["schemas"]["MembershipActivity"];
+            attendance: components["schemas"]["AttendanceSummary"];
+            trainers: components["schemas"]["TrainerReportRow"][];
+        };
         ResetPasswordRequest: {
             email: string;
             token: string;
             newPassword: string;
+        };
+        RevenueByDay: {
+            /** Format: date */
+            day: string;
+            /** Format: double */
+            income: number;
+            /** Format: double */
+            refunds: number;
+            /** Format: double */
+            net: number;
+        };
+        RevenueByMethod: {
+            method: components["schemas"]["PaymentMethod"];
+            /** Format: double */
+            income: number;
+            /** Format: double */
+            refunds: number;
+            /** Format: double */
+            net: number;
+            /** Format: int32 */
+            payments: number;
+        };
+        RevenueByPlan: {
+            planName: string;
+            planNameAr: string | null;
+            /** Format: double */
+            income: number;
+            /** Format: double */
+            refunds: number;
+            /** Format: double */
+            net: number;
+            /** Format: int32 */
+            sold: number;
         };
         /** @enum {string} */
         RevenuePeriod: "Daily" | "Monthly";
@@ -7737,8 +8659,21 @@ export interface components {
             totalNet: number;
             points: components["schemas"]["RevenuePoint"][];
         };
+        RevenueSummary: {
+            /** Format: double */
+            income: number;
+            /** Format: double */
+            refunds: number;
+            /** Format: double */
+            net: number;
+            /** Format: int32 */
+            payments: number;
+        };
         SaveCategoryRequest: {
             name: string;
+            nameAr: string | null;
+            description: string | null;
+            descriptionAr: string | null;
         };
         SaveSessionRequest: {
             description: string;
@@ -7752,6 +8687,7 @@ export interface components {
             categoryId: number;
             /** Format: int32 */
             trainerId: number;
+            descriptionAr: string | null;
         };
         SaveTrainerRequest: {
             name: string;
@@ -7782,6 +8718,7 @@ export interface components {
             /** Format: int32 */
             id: number;
             description: string;
+            descriptionAr: string | null;
             /** Format: int32 */
             capacity: number;
             /** Format: int32 */
@@ -7797,6 +8734,7 @@ export interface components {
             /** Format: int32 */
             categoryId: number;
             categoryName: string;
+            categoryNameAr: string | null;
             /** Format: int32 */
             trainerId: number;
             trainerName: string;
@@ -7850,6 +8788,21 @@ export interface components {
             /** Format: int32 */
             attended: number;
         };
+        TrainerReportRow: {
+            /** Format: int32 */
+            trainerId: number;
+            trainerName: string;
+            /** Format: int32 */
+            classesTaught: number;
+            /** Format: int32 */
+            bookings: number;
+            /** Format: int32 */
+            attended: number;
+            /** Format: int32 */
+            noShows: number;
+            /** Format: double */
+            attendanceRate: number | null;
+        };
         TrainerResponse: {
             /** Format: int32 */
             id: number;
@@ -7894,6 +8847,7 @@ export interface components {
             fullName: string;
             bioEn: string | null;
             bioAr: string | null;
+            preferredLanguage: string | null;
         };
         UpdateGymSettingsRequest: {
             gymName: string;
@@ -7913,6 +8867,7 @@ export interface components {
             aboutEn: string | null;
             aboutAr: string | null;
             brandColor: string | null;
+            mapEmbedUrl: string | null;
         };
         UpdateMemberRequest: {
             name: string;
@@ -7939,6 +8894,8 @@ export interface components {
             /** Format: double */
             price: number;
             features: components["schemas"]["PlanFeatureDto"][] | null;
+            nameAr: string | null;
+            descriptionAr: string | null;
         };
         UserResponse: {
             /** Format: int32 */
@@ -7978,6 +8935,40 @@ export interface components {
             };
         } & {
             [key: string]: unknown;
+        };
+        VisitItem: {
+            /** Format: int32 */
+            id: number;
+            /** Format: date-time */
+            checkedInAt: string;
+            /** Format: date */
+            day: string;
+            result: components["schemas"]["CheckInResult"];
+            denyReason: components["schemas"]["CheckInDenyReason"];
+        };
+        VisitItemPagedResult: {
+            items: components["schemas"]["VisitItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            readonly totalPages: number;
+            readonly hasNextPage: boolean;
+            readonly hasPreviousPage: boolean;
+        };
+        VisitsResponse: {
+            /** Format: int32 */
+            visitsThisMonth: number;
+            /** Format: int32 */
+            weekStreak: number;
+            /** Format: int32 */
+            totalVisits: number;
+            /** Format: date-time */
+            lastVisitAt: string | null;
+            items: components["schemas"]["VisitItemPagedResult"];
         };
     };
     responses: never;
