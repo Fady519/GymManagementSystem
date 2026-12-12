@@ -30,7 +30,7 @@ namespace GymManagementDAL.Data.Migrations
                 // 2. Map the numbers using the C# enum values: Male = 1, Female = 2.
                 //    Any other number stays NULL, so step 3 fails and the whole migration rolls back
                 //    instead of silently saving a wrong gender.
-                migrationBuilder.Sql(
+                migrationBuilder.SqlDeferred(
                     $"UPDATE {table} SET GenderText = CASE Gender WHEN 1 THEN N'Male' WHEN 2 THEN N'Female' END;");
 
                 // 3. Every row has a value now, so the column becomes required.
@@ -69,7 +69,7 @@ namespace GymManagementDAL.Data.Migrations
                     type: "int",
                     nullable: true);
 
-                migrationBuilder.Sql(
+                migrationBuilder.SqlDeferred(
                     $"UPDATE {table} SET GenderNumber = CASE Gender WHEN N'Male' THEN 1 WHEN N'Female' THEN 2 END;");
 
                 migrationBuilder.AlterColumn<int>(

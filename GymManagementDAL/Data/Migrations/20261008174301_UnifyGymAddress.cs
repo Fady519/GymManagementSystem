@@ -24,7 +24,7 @@ namespace GymManagementDAL.Data.Migrations
                 nullable: true);
 
             // 2. Copy the current (possibly edited) English address into it.
-            migrationBuilder.Sql("UPDATE GymSettings SET Address = AddressEn;");
+            migrationBuilder.SqlDeferred("UPDATE GymSettings SET Address = AddressEn;");
 
             // 3. Now every row has a value, so the column can become required.
             migrationBuilder.AlterColumn<string>(
@@ -67,7 +67,7 @@ namespace GymManagementDAL.Data.Migrations
                 nullable: true);
 
             // We only have one address, so both languages get the same text (the admin can fix it later).
-            migrationBuilder.Sql("UPDATE GymSettings SET AddressEn = Address, AddressAr = Address;");
+            migrationBuilder.SqlDeferred("UPDATE GymSettings SET AddressEn = Address, AddressAr = Address;");
 
             migrationBuilder.AlterColumn<string>(
                 name: "AddressEn",

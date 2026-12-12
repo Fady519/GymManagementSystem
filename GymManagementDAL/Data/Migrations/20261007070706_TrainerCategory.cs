@@ -22,7 +22,7 @@ namespace GymManagementDAL.Data.Migrations
                 nullable: true);
 
             // 2) Old enum value -> category with the same name.
-            migrationBuilder.Sql("""
+            migrationBuilder.SqlDeferred("""
                 UPDATE t
                 SET t.CategoryId = c.Id
                 FROM Trainers t
@@ -86,7 +86,7 @@ namespace GymManagementDAL.Data.Migrations
                 defaultValue: 1);
 
             // Category name -> old enum value (unknown categories become General Fitness = 1).
-            migrationBuilder.Sql("""
+            migrationBuilder.SqlDeferred("""
                 UPDATE t
                 SET t.Specialities = CASE c.Name
                                          WHEN N'Yoga' THEN 2

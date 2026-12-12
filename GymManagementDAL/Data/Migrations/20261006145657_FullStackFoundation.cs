@@ -15,7 +15,7 @@ namespace GymManagementDAL.Data.Migrations
             // DATA FIX 1: the old app saved dates with DateTime.Now (Cairo time, UTC+3
             // for all existing rows). From now on every date is stored in UTC.
             // ---------------------------------------------------------------------
-            migrationBuilder.Sql(@"
+            migrationBuilder.SqlDeferred(@"
                 UPDATE Members        SET JoinDate    = DATEADD(HOUR, -3, JoinDate),    UpdatedAt = DATEADD(HOUR, -3, UpdatedAt);
                 UPDATE Trainers       SET HireDate    = DATEADD(HOUR, -3, HireDate),    UpdatedAt = DATEADD(HOUR, -3, UpdatedAt);
                 UPDATE Sessions       SET StartDate   = DATEADD(HOUR, -3, StartDate),   EndDate   = DATEADD(HOUR, -3, EndDate), UpdatedAt = DATEADD(HOUR, -3, UpdatedAt);
@@ -403,7 +403,7 @@ namespace GymManagementDAL.Data.Migrations
                 oldClrType: typeof(string),
                 oldType: "varchar(20)");
 
-            migrationBuilder.Sql("UPDATE Categories SET Name = 'General Fitness' WHERE Name = 'GeneralFitness';");
+            migrationBuilder.SqlDeferred("UPDATE Categories SET Name = 'General Fitness' WHERE Name = 'GeneralFitness';");
 
             migrationBuilder.AddPrimaryKey(
                 name: "PK_Memberships",
@@ -415,7 +415,7 @@ namespace GymManagementDAL.Data.Migrations
             // so they were expired immediately. Recalculate EndDate from StartDate and
             // fill the new snapshot columns from the plan.
             // ---------------------------------------------------------------------
-            migrationBuilder.Sql(@"
+            migrationBuilder.SqlDeferred(@"
                 UPDATE ms
                 SET ms.PlanName     = p.Name,
                     ms.PricePaid    = p.Price,
@@ -482,7 +482,7 @@ namespace GymManagementDAL.Data.Migrations
             // ---------------------------------------------------------------------
             // DATA MOVE: copy data into the new tables before dropping the old ones.
             // ---------------------------------------------------------------------
-            migrationBuilder.Sql(@"
+            migrationBuilder.SqlDeferred(@"
                 INSERT INTO Bookings (MemberId, SessionId, Status, CreatedAt, UpdatedAt)
                 SELECT MemberId, SessionId,
                        CASE WHEN IsAttended = 1 THEN 'Attended' ELSE 'Booked' END,
