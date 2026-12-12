@@ -13,7 +13,7 @@ export async function createCategory(body: SaveCategoryRequest): Promise<Categor
   return response.data;
 }
 
-/** PUT /api/categories/{id} (admin): rename. */
+/** PUT /api/categories/{id} (admin): names and descriptions in both languages. */
 export async function updateCategory(
   id: number,
   body: SaveCategoryRequest,

@@ -24,10 +24,19 @@ import { applyServerErrors } from "@/lib/form-errors";
 import { ApiError } from "@/lib/api-error";
 import { monthlyPrice } from "@/lib/format";
 import { isolate } from "@/lib/bidi";
+import { useLocalized } from "@/lib/localized";
 import type { PlanResponse } from "@/types";
 
 const FORM_ID = "plan-form";
-const FIELDS = ["name", "description", "durationDays", "price", "features"] as const;
+const FIELDS = [
+  "name",
+  "nameAr",
+  "description",
+  "descriptionAr",
+  "durationDays",
+  "price",
+  "features",
+] as const;
 
 /**
  * The API names feature errors like "features[2].textAr" (or "Features[2].TextAr"): point each one at
@@ -58,6 +67,7 @@ function PlanForm({ plan, save, onSaved }: PlanFormProps) {
   const tErrors = useTranslations("Plans.errors");
   const tValidation = useTranslations("Validation");
   const f = useFormat();
+  const l = useLocalized();
   // The rules with messages in the current language.
   const schema = useMemo(
     () => planSchema(tErrors, tValidation, f.money),
@@ -74,7 +84,9 @@ function PlanForm({ plan, save, onSaved }: PlanFormProps) {
     defaultValues: plan
       ? {
           name: plan.name,
+          nameAr: plan.nameAr ?? "",
           description: plan.description,
+          descriptionAr: plan.descriptionAr ?? "",
           durationDays: String(plan.durationDays),
           price: String(plan.price),
           features: plan.features.map((feature) => ({
@@ -82,7 +94,15 @@ function PlanForm({ plan, save, onSaved }: PlanFormProps) {
             textAr: feature.textAr ?? "",
           })),
         }
-      : { name: "", description: "", durationDays: "30", price: "", features: [] },
+      : {
+          name: "",
+          nameAr: "",
+          description: "",
+          descriptionAr: "",
+          durationDays: "30",
+          price: "",
+          features: [],
+        },
   });
 
   // Live preview of the monthly price, the number members compare plans by.
@@ -98,7 +118,9 @@ function PlanForm({ plan, save, onSaved }: PlanFormProps) {
         id: plan?.id ?? null,
         body: {
           name: values.name,
+          nameAr: values.nameAr || null,
           description: values.description,
+          descriptionAr: values.descriptionAr || null,
           durationDays: Number(values.durationDays),
           price: Number(values.price),
           features: toFeatureDtos(values.features),
@@ -106,8 +128,11 @@ function PlanForm({ plan, save, onSaved }: PlanFormProps) {
       });
       toast.success(plan ? t("updated") : t("created"), {
         description: plan
-          ? t("updatedDescription", { name: isolate(saved.name), price: f.money(saved.price) })
-          : t("createdDescription", { name: isolate(saved.name) }),
+          ? t("updatedDescription", {
+              name: isolate(l(saved.name, saved.nameAr)),
+              price: f.money(saved.price),
+            })
+          : t("createdDescription", { name: isolate(l(saved.name, saved.nameAr)) }),
       });
       onSaved();
     } catch (error) {
@@ -122,17 +147,35 @@ function PlanForm({ plan, save, onSaved }: PlanFormProps) {
     <form id={FORM_ID} onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-5">
       <FormError message={errors.root?.server?.message} />
 
-      <FormField id="plan-name" label={t("name")} error={errors.name?.message}>
-        <Input
-          {...fieldProps("plan-name", errors.name?.message)}
-          placeholder={t("namePlaceholder")}
-          maxLength={PLAN_NAME_MAX}
-          autoFocus
-          // Text side follows what is typed (Arabic or English); an empty box keeps the page side.
-          className="[unicode-bidi:plaintext]"
-          {...register("name")}
-        />
-      </FormField>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <FormField id="plan-name" label={t("name")} error={errors.name?.message}>
+          <Input
+            {...fieldProps("plan-name", errors.name?.message)}
+            placeholder={t("namePlaceholder")}
+            maxLength={PLAN_NAME_MAX}
+            autoFocus
+            dir="ltr"
+            lang="en"
+            {...register("name")}
+          />
+        </FormField>
+
+        <FormField
+          id="plan-name-ar"
+          label={t("nameAr")}
+          error={errors.nameAr?.message}
+          description={t("nameArHint")}
+        >
+          <Input
+            {...fieldProps("plan-name-ar", errors.nameAr?.message, true)}
+            placeholder={t("nameArPlaceholder")}
+            maxLength={PLAN_NAME_MAX}
+            dir="rtl"
+            lang="ar"
+            {...register("nameAr")}
+          />
+        </FormField>
+      </div>
 
       <FormField
         id="plan-description"
@@ -145,8 +188,26 @@ function PlanForm({ plan, save, onSaved }: PlanFormProps) {
           placeholder={t("descriptionPlaceholder")}
           maxLength={PLAN_DESCRIPTION_MAX}
           rows={3}
-          className="[unicode-bidi:plaintext]"
+          dir="ltr"
+          lang="en"
           {...register("description")}
+        />
+      </FormField>
+
+      <FormField
+        id="plan-description-ar"
+        label={t("descriptionAr")}
+        error={errors.descriptionAr?.message}
+        description={t("descriptionArHint")}
+      >
+        <Textarea
+          {...fieldProps("plan-description-ar", errors.descriptionAr?.message, true)}
+          placeholder={t("descriptionArPlaceholder")}
+          maxLength={PLAN_DESCRIPTION_MAX}
+          rows={3}
+          dir="rtl"
+          lang="ar"
+          {...register("descriptionAr")}
         />
       </FormField>
 
@@ -208,12 +269,13 @@ export function PlanFormSheet({ open, onOpenChange, plan }: PlanFormSheetProps) 
   const t = useTranslations("Plans.form");
   const tCommon = useTranslations("Common");
   const save = useSavePlan();
+  const l = useLocalized();
 
   return (
     <FormSheet
       open={open}
       onOpenChange={onOpenChange}
-      title={plan ? t("titleEdit", { name: isolate(plan.name) }) : t("titleNew")}
+      title={plan ? t("titleEdit", { name: isolate(l(plan.name, plan.nameAr)) }) : t("titleNew")}
       description={plan ? t("descriptionEdit") : t("descriptionNew")}
       formId={FORM_ID}
       submitLabel={plan ? tCommon("save") : t("submitNew")}

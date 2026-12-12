@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { Pencil, Plus, Tags, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DataTable, createColumns } from "@/components/data-table/data-table";
@@ -17,10 +17,16 @@ import { useDialogState } from "@/hooks/use-dialog-state";
 import { useFormat } from "@/hooks/use-format";
 import { toastError } from "@/lib/notify";
 import { isolate } from "@/lib/bidi";
+import { localized, localizedText } from "@/lib/localized";
 import type { CategoryResponse } from "@/types";
 import { Link } from "@/i18n/navigation";
 
 const col = createColumns<CategoryResponse>();
+
+/** The program's name in the page language (falling back to the other language). */
+function categoryName(category: CategoryResponse, locale: string): string {
+  return localizedText(locale, category.name, category.nameAr);
+}
 
 /** For rich messages: <bdi>name</bdi> keeps a stored name's own direction inside a translated sentence. */
 const bdi = (chunks: React.ReactNode) => <bdi>{chunks}</bdi>;
@@ -29,6 +35,7 @@ const bdi = (chunks: React.ReactNode) => <bdi>{chunks}</bdi>;
 export function CategoriesAdmin() {
   const t = useTranslations("Categories");
   const f = useFormat();
+  const locale = useLocale();
   const categories = useCategories();
   const deleteCategory = useDeleteCategory();
   const form = useDialogState<CategoryResponse>();
@@ -41,12 +48,19 @@ export function CategoriesAdmin() {
       col.columns([
         col.accessor("name", {
           header: t("columns.category"),
-          cell: ({ getValue }) => (
+          cell: ({ row }) => (
             <span className="flex items-center gap-3 font-medium">
               <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Tags className="size-4" />
               </span>
-              <bdi>{getValue()}</bdi>
+              <span className="min-w-0">
+                <bdi className="block">{categoryName(row.original, locale)}</bdi>
+                {localized(locale, row.original.description, row.original.descriptionAr) && (
+                  <bdi className="line-clamp-1 block text-xs font-normal text-muted-foreground">
+                    {localized(locale, row.original.description, row.original.descriptionAr)}
+                  </bdi>
+                )}
+              </span>
             </span>
           ),
         }),
@@ -78,7 +92,7 @@ export function CategoriesAdmin() {
           meta: { className: "w-12 text-end" },
           cell: ({ row }) => (
             <RowActions
-              label={t("actions.label", { name: isolate(row.original.name) })}
+              label={t("actions.label", { name: isolate(categoryName(row.original, locale)) })}
               actions={[
                 {
                   label: t("actions.rename"),
@@ -96,7 +110,7 @@ export function CategoriesAdmin() {
           ),
         }),
       ]),
-    [t, f, showForm, showDelete],
+    [t, f, locale, showForm, showDelete],
   );
 
   const data = categories.data;
@@ -156,12 +170,12 @@ export function CategoriesAdmin() {
       <ConfirmDialog
         open={confirmDelete.open}
         onOpenChange={confirmDelete.setOpen}
-        title={t("delete.title", { name: isolate(toDelete?.name ?? "") })}
+        title={t("delete.title", { name: isolate(toDelete ? categoryName(toDelete, locale) : "") })}
         description={
           toDelete && toDelete.trainersCount > 0
             ? t.rich("delete.hasTrainers", {
                 count: toDelete.trainersCount,
-                name: toDelete.name,
+                name: categoryName(toDelete, locale),
                 bdi,
               })
             : t("delete.description")
@@ -172,9 +186,13 @@ export function CategoriesAdmin() {
         onConfirm={() => {
           if (!toDelete) return;
           deleteCategory.mutate(toDelete.id, {
-            onSuccess: () => toast.success(t("delete.done", { name: isolate(toDelete.name) })),
+            onSuccess: () =>
+              toast.success(t("delete.done", { name: isolate(categoryName(toDelete, locale)) })),
             onError: (error) =>
-              toastError(t("delete.failed", { name: isolate(toDelete.name) }), error),
+              toastError(
+                t("delete.failed", { name: isolate(categoryName(toDelete, locale)) }),
+                error,
+              ),
             onSettled: () => confirmDelete.setOpen(false),
           });
         }}

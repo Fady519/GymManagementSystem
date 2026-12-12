@@ -33,6 +33,7 @@ import { useGymTime } from "@/hooks/use-gym-time";
 import type { GymTime } from "@/lib/gym-time";
 import { applyServerErrors } from "@/lib/form-errors";
 import { isolate, isolateLtr } from "@/lib/bidi";
+import { useLocalized } from "@/lib/localized";
 import type { SessionResponse } from "@/types";
 
 const FORM_ID = "session-form";
@@ -40,6 +41,7 @@ const FIELDS = [
   "categoryId",
   "trainerId",
   "description",
+  "descriptionAr",
   "date",
   "startTime",
   "endTime",
@@ -74,6 +76,7 @@ function defaultsFor(
       categoryId: String(session.categoryId),
       trainerId: String(session.trainerId),
       description: session.description,
+      descriptionAr: session.descriptionAr ?? "",
       date: start.date,
       startTime: start.time,
       endTime: gt.toInputs(session.endDate).time,
@@ -85,6 +88,7 @@ function defaultsFor(
     categoryId: "",
     trainerId: "",
     description: "",
+    descriptionAr: "",
     date: preset?.date ?? gt.today(),
     startTime,
     endTime: addMinutes(startTime, 60),
@@ -105,6 +109,7 @@ function SessionForm({ session, preset, save, onSaved }: SessionFormProps) {
   const tValidation = useTranslations("Validation");
   const tLength = useTranslations("Sessions.length");
   const f = useFormat();
+  const l = useLocalized();
   const gt = useGymTime();
   // The gym's limits (from the settings) and the rules with messages in the current language.
   const rules = useGymRules();
@@ -164,6 +169,7 @@ function SessionForm({ session, preset, save, onSaved }: SessionFormProps) {
           categoryId: Number(values.categoryId),
           trainerId: Number(values.trainerId),
           description: values.description,
+          descriptionAr: values.descriptionAr || null,
           capacity: Number(values.capacity),
           startDate: gt.toUtc(values.date, values.startTime),
           endDate: gt.toUtc(values.date, values.endTime),
@@ -171,7 +177,7 @@ function SessionForm({ session, preset, save, onSaved }: SessionFormProps) {
       });
       toast.success(session ? t("updated") : t("scheduled"), {
         description: t("savedDescription", {
-          category: isolate(saved.categoryName),
+          category: isolate(l(saved.categoryName, saved.categoryNameAr)),
           trainer: isolate(saved.trainerName),
           time: f.classTime(saved.startDate),
         }),
@@ -211,7 +217,7 @@ function SessionForm({ session, preset, save, onSaved }: SessionFormProps) {
                 <SelectContent>
                   {categories.data?.map((category) => (
                     <SelectItem key={category.id} value={String(category.id)}>
-                      <bdi>{category.name}</bdi>
+                      <bdi>{l(category.name, category.nameAr)}</bdi>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -265,9 +271,26 @@ function SessionForm({ session, preset, save, onSaved }: SessionFormProps) {
           placeholder={t("descriptionPlaceholder")}
           maxLength={DESCRIPTION_MAX}
           rows={2}
-          // Text side follows what is typed (Arabic or English); an empty box keeps the page side.
-          className="[unicode-bidi:plaintext]"
+          dir="ltr"
+          lang="en"
           {...register("description")}
+        />
+      </FormField>
+
+      <FormField
+        id="session-description-ar"
+        label={t("descriptionAr")}
+        error={errors.descriptionAr?.message}
+        description={t("descriptionArHint")}
+      >
+        <Textarea
+          {...fieldProps("session-description-ar", errors.descriptionAr?.message, true)}
+          placeholder={t("descriptionArPlaceholder")}
+          maxLength={DESCRIPTION_MAX}
+          rows={2}
+          dir="rtl"
+          lang="ar"
+          {...register("descriptionAr")}
         />
       </FormField>
 

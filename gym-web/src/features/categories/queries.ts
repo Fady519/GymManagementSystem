@@ -5,6 +5,7 @@ import {
   getCategories,
   updateCategory,
 } from "@/features/categories/api";
+import type { SaveCategoryRequest } from "@/types";
 
 export const categoryKeys = {
   all: ["categories"] as const,
@@ -17,12 +18,12 @@ export function useCategories() {
   });
 }
 
-/** Create (id = null) or rename a category. */
+/** Create (id = null) or edit a category (its names and descriptions in both languages). */
 export function useSaveCategory() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, name }: { id: number | null; name: string }) =>
-      id === null ? createCategory({ name }) : updateCategory(id, { name }),
+    mutationFn: ({ id, body }: { id: number | null; body: SaveCategoryRequest }) =>
+      id === null ? createCategory(body) : updateCategory(id, body),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: categoryKeys.all });
       // The trainers table shows each trainer's category name, so a rename must refresh it too.

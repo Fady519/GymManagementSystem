@@ -22,9 +22,15 @@ import { useListParams } from "@/hooks/use-list-params";
 import { monthlyPrice } from "@/lib/format";
 import { toastError } from "@/lib/notify";
 import { isolate } from "@/lib/bidi";
+import { localizedText } from "@/lib/localized";
 import type { PlanFeatureDto, PlanResponse } from "@/types";
 
 const col = createColumns<PlanResponse>();
+
+/** The plan's name in the page language (falling back to the other language). */
+function planName(plan: PlanResponse, locale: string): string {
+  return localizedText(locale, plan.name, plan.nameAr);
+}
 
 /** How many "what's included" lines the table shows before "+N more". */
 const FEATURES_SHOWN = 3;
@@ -111,10 +117,12 @@ export function PlansAdmin() {
           cell: ({ row }) => (
             <div className="max-w-md min-w-48">
               <p className="font-medium">
-                <bdi>{row.original.name}</bdi>
+                <bdi>{planName(row.original, locale)}</bdi>
               </p>
               <p className="line-clamp-1 text-xs text-muted-foreground">
-                <bdi>{row.original.description}</bdi>
+                <bdi>
+                  {localizedText(locale, row.original.description, row.original.descriptionAr)}
+                </bdi>
               </p>
               <PlanFeatureChips features={row.original.features} locale={locale} />
             </div>
@@ -150,7 +158,7 @@ export function PlansAdmin() {
                 <Switch
                   checked={plan.isActive}
                   disabled={busy}
-                  aria-label={t("onSaleLabel", { name: isolate(plan.name) })}
+                  aria-label={t("onSaleLabel", { name: isolate(planName(plan, locale)) })}
                   onCheckedChange={(isActive) =>
                     changeStatus(
                       { id: plan.id, isActive },
@@ -158,8 +166,8 @@ export function PlansAdmin() {
                         onSuccess: (saved) =>
                           toast.success(
                             saved.isActive
-                              ? t("status.onSale", { name: isolate(saved.name) })
-                              : t("status.hidden", { name: isolate(saved.name) }),
+                              ? t("status.onSale", { name: isolate(planName(saved, locale)) })
+                              : t("status.hidden", { name: isolate(planName(saved, locale)) }),
                             {
                               description: saved.isActive
                                 ? t("status.onSaleDescription")
@@ -184,7 +192,7 @@ export function PlansAdmin() {
           meta: { className: "w-12 text-end" },
           cell: ({ row }) => (
             <RowActions
-              label={t("actions.label", { name: isolate(row.original.name) })}
+              label={t("actions.label", { name: isolate(planName(row.original, locale)) })}
               actions={[
                 { label: t("actions.edit"), icon: Pencil, onSelect: () => showForm(row.original) },
                 {
@@ -291,7 +299,7 @@ export function PlansAdmin() {
       <ConfirmDialog
         open={confirmDelete.open}
         onOpenChange={confirmDelete.setOpen}
-        title={t("delete.title", { name: isolate(toDelete?.name ?? "") })}
+        title={t("delete.title", { name: isolate(toDelete ? planName(toDelete, locale) : "") })}
         description={t("delete.description")}
         confirmLabel={t("actions.delete")}
         destructive
@@ -299,9 +307,10 @@ export function PlansAdmin() {
         onConfirm={() => {
           if (!toDelete) return;
           deletePlan.mutate(toDelete.id, {
-            onSuccess: () => toast.success(t("delete.done", { name: isolate(toDelete.name) })),
+            onSuccess: () =>
+              toast.success(t("delete.done", { name: isolate(planName(toDelete, locale)) })),
             onError: (error) =>
-              toastError(t("delete.failed", { name: isolate(toDelete.name) }), error),
+              toastError(t("delete.failed", { name: isolate(planName(toDelete, locale)) }), error),
             onSettled: () => confirmDelete.setOpen(false),
           });
         }}

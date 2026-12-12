@@ -64,6 +64,11 @@ export function sessionSchema(
         .trim()
         .min(DESCRIPTION_MIN, t("descriptionMin", { min: DESCRIPTION_MIN }))
         .max(DESCRIPTION_MAX, t("descriptionMax", { max: DESCRIPTION_MAX })),
+      // Optional Arabic text shown to Arabic visitors (falls back to the English one).
+      descriptionAr: z
+        .string()
+        .trim()
+        .max(DESCRIPTION_MAX, t("descriptionMax", { max: DESCRIPTION_MAX })),
       date: z.string().min(1, t("date")),
       startTime: z.string().min(1, t("startTime")),
       endTime: z.string().min(1, t("endTime")),

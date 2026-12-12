@@ -1,5 +1,6 @@
 import type { useTranslations } from "next-intl";
 import { z } from "zod";
+import { localizedText } from "@/lib/localized";
 import { validationRules, type ValidationText } from "@/lib/validation";
 import type { PlanFeatureDto } from "@/types";
 
@@ -37,10 +38,20 @@ export function planSchema(
       .trim()
       .min(PLAN_NAME_MIN, t("nameMin", { min: PLAN_NAME_MIN }))
       .max(PLAN_NAME_MAX, t("nameMax", { max: PLAN_NAME_MAX })),
+    // Optional Arabic name: same length rules as the English one when given.
+    nameAr: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || v.length >= PLAN_NAME_MIN, t("nameMin", { min: PLAN_NAME_MIN }))
+      .refine((v) => v.length <= PLAN_NAME_MAX, t("nameMax", { max: PLAN_NAME_MAX })),
     description: z
       .string()
       .trim()
       .min(PLAN_DESCRIPTION_MIN, t("descriptionMin", { min: PLAN_DESCRIPTION_MIN }))
+      .max(PLAN_DESCRIPTION_MAX, t("descriptionMax", { max: PLAN_DESCRIPTION_MAX })),
+    descriptionAr: z
+      .string()
+      .trim()
       .max(PLAN_DESCRIPTION_MAX, t("descriptionMax", { max: PLAN_DESCRIPTION_MAX })),
     durationDays: rules.wholeNumber(1, PLAN_DAYS_MAX),
     // EGP with at most 2 decimals, e.g. "1250" or "99.50".
@@ -63,7 +74,5 @@ export function toFeatureDtos(features: PlanValues["features"]): PlanFeatureDto[
 
 /** A feature's text in the page language, falling back to the other language. */
 export function featureText(feature: PlanFeatureDto, locale: string): string {
-  return (
-    (locale === "ar" ? feature.textAr || feature.textEn : feature.textEn || feature.textAr) ?? ""
-  );
+  return localizedText(locale, feature.textEn, feature.textAr);
 }
