@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch, type Path } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -9,22 +9,43 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FormError, FormField, fieldProps } from "@/components/shared/form-field";
 import { FormSheet } from "@/components/shared/form-sheet";
+import { PlanFeaturesField } from "@/features/plans/components/plan-features-field";
 import { useSavePlan } from "@/features/plans/queries";
 import {
   PLAN_DAYS_MAX,
   PLAN_DESCRIPTION_MAX,
   PLAN_NAME_MAX,
   planSchema,
+  toFeatureDtos,
   type PlanValues,
 } from "@/features/plans/schemas";
 import { useFormat } from "@/hooks/use-format";
 import { applyServerErrors } from "@/lib/form-errors";
+import { ApiError } from "@/lib/api-error";
 import { monthlyPrice } from "@/lib/format";
 import { isolate } from "@/lib/bidi";
 import type { PlanResponse } from "@/types";
 
 const FORM_ID = "plan-form";
-const FIELDS = ["name", "description", "durationDays", "price"] as const;
+const FIELDS = ["name", "description", "durationDays", "price", "features"] as const;
+
+/**
+ * The API names feature errors like "features[2].textAr" (or "Features[2].TextAr"): point each one at
+ * its box. Note: the API drops lines empty in both languages, so the row numbers match the form only
+ * when there are no empty rows in between (the form's own rules catch the same mistakes first anyway).
+ */
+function featureAliases(error: unknown): Partial<Record<string, Path<PlanValues>>> {
+  const aliases: Partial<Record<string, Path<PlanValues>>> = {};
+  if (!(error instanceof ApiError)) return aliases;
+  for (const key of Object.keys(error.fieldErrors)) {
+    const match = /^features\[(\d+)\]\.text(en|ar)$/i.exec(key);
+    if (match) {
+      aliases[key] =
+        `features.${Number(match[1])}.text${match[2].toLowerCase() === "en" ? "En" : "Ar"}` as Path<PlanValues>;
+    }
+  }
+  return aliases;
+}
 
 type PlanFormProps = {
   plan: PlanResponse | null;
@@ -56,8 +77,12 @@ function PlanForm({ plan, save, onSaved }: PlanFormProps) {
           description: plan.description,
           durationDays: String(plan.durationDays),
           price: String(plan.price),
+          features: plan.features.map((feature) => ({
+            textEn: feature.textEn ?? "",
+            textAr: feature.textAr ?? "",
+          })),
         }
-      : { name: "", description: "", durationDays: "30", price: "" },
+      : { name: "", description: "", durationDays: "30", price: "", features: [] },
   });
 
   // Live preview of the monthly price, the number members compare plans by.
@@ -76,6 +101,7 @@ function PlanForm({ plan, save, onSaved }: PlanFormProps) {
           description: values.description,
           durationDays: Number(values.durationDays),
           price: Number(values.price),
+          features: toFeatureDtos(values.features),
         },
       });
       toast.success(plan ? t("updated") : t("created"), {
@@ -85,7 +111,10 @@ function PlanForm({ plan, save, onSaved }: PlanFormProps) {
       });
       onSaved();
     } catch (error) {
-      applyServerErrors(error, setError, FIELDS, { codes: { "Plan.NameTaken": "name" } });
+      applyServerErrors(error, setError, FIELDS, {
+        codes: { "Plan.NameTaken": "name" },
+        aliases: featureAliases(error),
+      });
     }
   };
 
@@ -158,6 +187,10 @@ function PlanForm({ plan, save, onSaved }: PlanFormProps) {
             {...register("price")}
           />
         </FormField>
+      </div>
+
+      <div className="border-t pt-5">
+        <PlanFeaturesField control={control} register={register} errors={errors.features} />
       </div>
     </form>
   );

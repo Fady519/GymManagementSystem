@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { BadgePercent, Pencil, Plus, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { BadgePercent, Check, Pencil, Plus, Trash2 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -15,15 +15,44 @@ import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { PlanFormSheet } from "@/features/plans/components/plan-form-sheet";
 import { useDeletePlan, usePlans, useSetPlanStatus } from "@/features/plans/queries";
+import { featureText } from "@/features/plans/schemas";
 import { useDialogState } from "@/hooks/use-dialog-state";
 import { useFormat } from "@/hooks/use-format";
 import { useListParams } from "@/hooks/use-list-params";
 import { monthlyPrice } from "@/lib/format";
 import { toastError } from "@/lib/notify";
 import { isolate } from "@/lib/bidi";
-import type { PlanResponse } from "@/types";
+import type { PlanFeatureDto, PlanResponse } from "@/types";
 
 const col = createColumns<PlanResponse>();
+
+/** How many "what's included" lines the table shows before "+N more". */
+const FEATURES_SHOWN = 3;
+
+/** A plan's features as small chips in the page language (falling back to the other language). */
+function PlanFeatureChips({ features, locale }: { features: PlanFeatureDto[]; locale: string }) {
+  const t = useTranslations("Plans");
+  if (features.length === 0) return null;
+  const extra = features.length - FEATURES_SHOWN;
+  return (
+    <ul className="mt-1.5 flex flex-wrap gap-1" aria-label={t("columns.features")}>
+      {features.slice(0, FEATURES_SHOWN).map((feature, i) => (
+        <li
+          key={i}
+          className="inline-flex max-w-48 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
+        >
+          <Check className="size-3 shrink-0 text-success" aria-hidden />
+          <bdi className="truncate">{featureText(feature, locale)}</bdi>
+        </li>
+      ))}
+      {extra > 0 && (
+        <li className="rounded-full px-1.5 py-0.5 text-xs text-muted-foreground">
+          {t("moreFeatures", { count: extra })}
+        </li>
+      )}
+    </ul>
+  );
+}
 
 type StatusFilter = "all" | "active" | "inactive";
 const STATUS_FILTERS: StatusFilter[] = ["all", "active", "inactive"];
@@ -35,6 +64,7 @@ const STATUS_FILTERS: StatusFilter[] = ["all", "active", "inactive"];
  */
 export function PlansAdmin() {
   const t = useTranslations("Plans");
+  const locale = useLocale();
   const f = useFormat();
   const params = useListParams();
   const rawStatus = params.string("status");
@@ -86,6 +116,7 @@ export function PlansAdmin() {
               <p className="line-clamp-1 text-xs text-muted-foreground">
                 <bdi>{row.original.description}</bdi>
               </p>
+              <PlanFeatureChips features={row.original.features} locale={locale} />
             </div>
           ),
         }),
@@ -167,7 +198,7 @@ export function PlansAdmin() {
           ),
         }),
       ]),
-    [t, f, changeStatus, statusPending, statusVars, showForm, showDelete],
+    [t, f, locale, changeStatus, statusPending, statusVars, showForm, showDelete],
   );
 
   const toDelete = confirmDelete.item;
