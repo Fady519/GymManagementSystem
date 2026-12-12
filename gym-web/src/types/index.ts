@@ -123,6 +123,17 @@ export type CheckInResponsePagedResult = Omit<Schemas["CheckInResponsePagedResul
   items: CheckInResponse[];
 };
 
+// Visits (a member's check-ins) and the admin reports page
+export type VisitItem = WithNullable<Schemas["VisitItem"], "denyReason">;
+export type VisitsResponse = Omit<Schemas["VisitsResponse"], "items"> & {
+  items: Omit<Schemas["VisitItemPagedResult"], "items"> & { items: VisitItem[] };
+};
+export type ReportResponse = Schemas["ReportResponse"];
+export type RevenueByDay = Schemas["RevenueByDay"];
+export type RevenueByPlan = Schemas["RevenueByPlan"];
+export type RevenueByMethod = Schemas["RevenueByMethod"];
+export type TrainerReportRow = Schemas["TrainerReportRow"];
+
 // Exports
 export type ExportFormat = Schemas["ExportFormat"];
 
@@ -140,6 +151,11 @@ export type PublicTrainerResponse = Schemas["PublicTrainerResponse"];
 // Member portal
 export type CheckInCodeResponse = Schemas["CheckInCodeResponse"];
 export type UpdateMyProfileRequest = WithNullable<Schemas["UpdateMyProfileRequest"], "address">;
+
+// Printable documents: membership card and payment receipts
+export type GymHeaderDto = Schemas["GymHeaderDto"];
+export type MembershipCardResponse = Schemas["MembershipCardResponse"];
+export type ReceiptResponse = Schemas["ReceiptResponse"];
 
 // Login accounts (Super admin only)
 export type UserResponse = Schemas["UserResponse"];

@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Camera,
   ClipboardList,
+  IdCard,
   KeyRound,
   Loader2,
   Mail,
@@ -45,6 +46,7 @@ import {
   OverviewTab,
   PaymentsTab,
 } from "@/features/members/components/member-tabs";
+import { MemberVisits } from "@/features/visits/components/member-visits";
 import { isolate } from "@/lib/bidi";
 import {
   useDeleteMember,
@@ -63,7 +65,7 @@ import { isAlreadyActivated, toastError } from "@/lib/notify";
 import type { MemberResponse } from "@/types";
 import { Link, useRouter } from "@/i18n/navigation";
 
-const TABS = ["overview", "memberships", "bookings", "payments", "health"] as const;
+const TABS = ["overview", "memberships", "bookings", "visits", "payments", "health"] as const;
 type Tab = (typeof TABS)[number];
 
 function DetailsSkeleton() {
@@ -211,6 +213,7 @@ function AccountPanel({
 function MemberProfile({ member }: { member: MemberResponse }) {
   const t = useTranslations("Members.details");
   const tList = useTranslations("Members.list");
+  const tCard = useTranslations("Documents.card");
   const f = useFormat();
   const router = useRouter();
   const params = useListParams();
@@ -286,6 +289,11 @@ function MemberProfile({ member }: { member: MemberResponse }) {
             <Button variant="outline" onClick={() => edit.show(member)}>
               <Pencil /> {t("edit")}
             </Button>
+            <Button variant="outline" asChild>
+              <Link href={`/dashboard/members/${member.id}/card`}>
+                <IdCard /> {tCard("open")}
+              </Link>
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon" aria-label={t("moreActions")}>
@@ -334,6 +342,9 @@ function MemberProfile({ member }: { member: MemberResponse }) {
         </TabsContent>
         <TabsContent value="bookings" className="mt-4">
           <BookingsTab member={member} />
+        </TabsContent>
+        <TabsContent value="visits" className="mt-4">
+          <MemberVisits memberId={member.id} />
         </TabsContent>
         <TabsContent value="payments" className="mt-4">
           <PaymentsTab member={member} />

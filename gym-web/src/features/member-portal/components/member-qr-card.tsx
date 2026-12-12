@@ -1,7 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Lock, RefreshCw, ShieldCheck, Sun, TriangleAlert } from "lucide-react";
+import {
+  Check,
+  Copy,
+  IdCard,
+  Lock,
+  RefreshCw,
+  ShieldCheck,
+  Sun,
+  TriangleAlert,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
@@ -20,6 +29,7 @@ import {
 } from "@/features/member-portal/queries";
 import { toastError } from "@/lib/notify";
 import { cn } from "@/lib/utils";
+import { Link } from "@/i18n/navigation";
 
 /**
  * The member's personal check-in QR code (GET /api/me/qr). The front desk scans it on the
@@ -27,6 +37,7 @@ import { cn } from "@/lib/utils";
  */
 export function MemberQrCard() {
   const t = useTranslations("MemberPortal.qr");
+  const tCard = useTranslations("Documents.card");
   const { user } = useAuth();
   const qr = useMyQrCode();
   const memberships = useMyMemberships();
@@ -57,7 +68,17 @@ export function MemberQrCard() {
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <PageHeader title={t("title")} description={t("subtitle")} />
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        actions={
+          <Button variant="outline" asChild>
+            <Link href="/me/qr/card">
+              <IdCard /> {tCard("printCard")}
+            </Link>
+          </Button>
+        }
+      />
 
       {qr.isPending ? (
         <Skeleton className="h-[30rem] rounded-xl" />
