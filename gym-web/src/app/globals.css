@@ -243,3 +243,47 @@ html[lang="ar"] {
     color: var(--warning-text);
   }
 }
+
+/* Keeps background colours when printing (the membership card's brand band, logos on white). */
+@utility print-exact {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/*
+ * Printing (membership card, receipts, reports): always white paper, even from dark mode.
+ * The light theme values are repeated here for the dark class; the brand colour still applies.
+ * Pages hide their own buttons with print:hidden and the app shell hides its chrome.
+ */
+@media print {
+  @page {
+    margin: 10mm;
+  }
+  .dark {
+    color-scheme: light;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.17 0.02 269);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.17 0.02 269);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.17 0.02 269);
+    --primary-text: var(--primary);
+    --secondary: oklch(0.965 0.01 269);
+    --secondary-foreground: oklch(0.3 0.12 269);
+    --muted: oklch(0.967 0.004 269);
+    --muted-foreground: oklch(0.52 0.02 269);
+    --accent: oklch(0.95 0.03 269);
+    --accent-foreground: oklch(0.3 0.15 269);
+    --destructive: oklch(0.577 0.245 27.325);
+    --success: oklch(0.6 0.15 155);
+    --warning: oklch(0.75 0.16 75);
+    --warning-text: oklch(0.555 0.163 49);
+    --info: oklch(0.6 0.13 240);
+    --border: oklch(0.92 0.008 269);
+    --input: oklch(0.92 0.008 269);
+  }
+  /* Toasts that happen to be on screen don't belong on paper. */
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+}

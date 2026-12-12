@@ -78,8 +78,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-svh flex-1 lg:grid lg:grid-cols-[16rem_1fr]">
-      <aside className="sticky top-0 hidden h-svh flex-col gap-6 border-e bg-sidebar p-4 lg:flex">
+    <div className="min-h-svh flex-1 lg:grid lg:grid-cols-[16rem_1fr] print:block! print:min-h-0">
+      {/* print:hidden: printed pages (card, receipt, reports) show only their content, no app chrome. */}
+      <aside className="sticky top-0 hidden h-svh flex-col gap-6 border-e bg-sidebar p-4 lg:flex print:hidden!">
         <div className="px-2 pt-1">
           <Logo />
         </div>
@@ -87,7 +88,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur lg:px-8 print:hidden">
           <Button
             variant="ghost"
             size="icon-lg"
@@ -110,7 +111,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* key={pathname}: each page starts fresh, with a small fade-in. */}
         <main
           key={pathname}
-          className="flex-1 animate-in px-4 py-6 duration-300 fade-in-0 lg:px-8 lg:py-8"
+          className="flex-1 animate-in px-4 py-6 duration-300 fade-in-0 lg:px-8 lg:py-8 print:animate-none print:p-0!"
         >
           {children}
         </main>
