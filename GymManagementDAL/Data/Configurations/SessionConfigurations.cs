@@ -9,6 +9,7 @@ namespace GymManagementDAL.Data.Configurations
         public void Configure(EntityTypeBuilder<Session> builder)
         {
             builder.Property(x => x.Description).HasMaxLength(500).IsUnicode();
+            builder.Property(x => x.DescriptionAr).HasMaxLength(500).IsUnicode();
 
             // Enums are stored as text ("Scheduled") so the table is readable in SQL.
             builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);

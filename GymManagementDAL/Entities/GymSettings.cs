@@ -40,6 +40,18 @@ namespace GymManagementDAL.Entities
         /// <summary>Optional brand colour (#RRGGBB) used as the website's primary colour. Null = the default theme.</summary>
         public string? BrandColor { get; set; }
 
+        /// <summary>Uploaded logo file name (uploads/branding). Null = the built-in logo.</summary>
+        public string? LogoFile { get; set; }
+
+        /// <summary>Uploaded hero image file name (uploads/branding). Null = the built-in hero image.</summary>
+        public string? HeroImageFile { get; set; }
+
+        /// <summary>Optional Google Maps embed link (https://www.google.com/maps/embed?pb=...) for the contact section.</summary>
+        public string? MapEmbedUrl { get; set; }
+
+        /// <summary>Members get an expiry reminder email this many days before their membership ends.</summary>
+        public int ExpiryReminderDays { get; set; } = 3;
+
         // ---- Business rules (were the SessionRules / MembershipRules appsettings sections) ----
 
         /// <summary>Max people in one session. The Sessions table also allows at most 25.</summary>

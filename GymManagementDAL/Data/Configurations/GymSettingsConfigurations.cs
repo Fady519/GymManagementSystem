@@ -18,6 +18,7 @@ namespace GymManagementDAL.Data.Configurations
                 t.HasCheckConstraint("CK_GymSettings_SessionCapacity", "MaxSessionCapacity BETWEEN 1 AND 25");
                 t.HasCheckConstraint("CK_GymSettings_SessionMinutes", "MinSessionMinutes >= 5 AND MaxSessionMinutes >= MinSessionMinutes");
                 t.HasCheckConstraint("CK_GymSettings_CancellationHours", "CancellationDeadlineHours BETWEEN 0 AND 72");
+                t.HasCheckConstraint("CK_GymSettings_ExpiryReminderDays", "ExpiryReminderDays BETWEEN 0 AND 30");
                 t.HasCheckConstraint("CK_GymSettings_FreezeDays",
                     "MinFreezeDays >= 1 AND MaxFreezeDays >= MinFreezeDays AND MaxTotalFreezeDays >= MaxFreezeDays");
                 t.HasCheckConstraint("CK_GymSettings_BrandColor",
@@ -47,6 +48,10 @@ namespace GymManagementDAL.Data.Configurations
             builder.Property(x => x.AboutEn).HasMaxLength(1000).IsUnicode();
             builder.Property(x => x.AboutAr).HasMaxLength(1000).IsUnicode();
             builder.Property(x => x.BrandColor).HasMaxLength(7).IsUnicode(false);
+            builder.Property(x => x.LogoFile).HasMaxLength(200);
+            builder.Property(x => x.HeroImageFile).HasMaxLength(200);
+            builder.Property(x => x.MapEmbedUrl).HasMaxLength(1000).IsUnicode(false);
+            builder.Property(x => x.ExpiryReminderDays).HasDefaultValue(3);
 
             // Defaults = the old appsettings values (SessionRules / MembershipRules), so an existing
             // database gets exactly the rules it had before.
@@ -78,6 +83,7 @@ namespace GymManagementDAL.Data.Configurations
                 MinFreezeDays = 3,
                 MaxFreezeDays = 30,
                 MaxTotalFreezeDays = 30,
+                ExpiryReminderDays = 3,
                 CreatedAt = new DateTime(2026, 10, 8, 0, 0, 0, DateTimeKind.Utc),
             });
         }

@@ -2,8 +2,11 @@ namespace GymManagementDAL.Entities
 {
     public class Plan : BaseEntity, ISoftDeletable
     {
+        /// <summary>The English name (required). NameAr is the optional Arabic name; the website falls back to the other language.</summary>
         public string Name { get; set; } = null!;
+        public string? NameAr { get; set; }
         public string Description { get; set; } = null!;
+        public string? DescriptionAr { get; set; }
         public int DurationDays { get; set; }
         public decimal Price { get; set; }
         public bool IsActive { get; set; }

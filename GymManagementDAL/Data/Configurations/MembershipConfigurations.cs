@@ -14,6 +14,7 @@ namespace GymManagementDAL.Data.Configurations
             builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
 
             builder.Property(x => x.PlanName).HasMaxLength(50).IsUnicode();
+            builder.Property(x => x.PlanNameAr).HasMaxLength(50).IsUnicode();
             builder.Property(x => x.PricePaid).HasPrecision(10, 2);
             builder.Property(x => x.CancellationReason).HasMaxLength(200).IsUnicode();
             builder.Property(x => x.TotalFrozenDays).HasDefaultValue(0);

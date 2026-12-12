@@ -1,28 +1,36 @@
 [
     {
         "Name": "Basic Plan",
+        "NameAr": "الباقة الأساسية",
         "Description": "Access to gym equipment during staffed hours",
+        "DescriptionAr": "استخدام أجهزة الصالة خلال ساعات العمل",
         "DurationDays": 30,
         "Price": 300.0,
         "IsActive": true
     },
     {
         "Name": "Standard Plan",
+        "NameAr": "الباقة القياسية",
         "Description": "Includes gym equipment and 2 group classes per week",
+        "DescriptionAr": "أجهزة الصالة وحصتان جماعيتان أسبوعيًا",
         "DurationDays": 60,
         "Price": 500.0,
         "IsActive": true
     },
     {
         "Name": "Premium Plan",
+        "NameAr": "الباقة المميزة",
         "Description": "Unlimited access to equipment, classes, and sauna",
+        "DescriptionAr": "استخدام غير محدود للأجهزة والحصص والساونا",
         "DurationDays": 90,
         "Price": 900.0,
         "IsActive": true
     },
     {
         "Name": "Annual Plan",
+        "NameAr": "الباقة السنوية",
         "Description": "Full year access with personal trainer sessions",
+        "DescriptionAr": "اشتراك عام كامل مع جلسات مدرب شخصي",
         "DurationDays": 365,
         "Price": 3000.0,
         "IsActive": true

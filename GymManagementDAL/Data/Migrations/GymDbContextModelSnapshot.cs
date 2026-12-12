@@ -78,11 +78,26 @@ namespace GymManagementDAL.Data.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("DescriptionAr")
+                        .HasMaxLength(300)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("NameAr")
                         .HasMaxLength(50)
                         .IsUnicode(true)
                         .HasColumnType("nvarchar(50)");
@@ -201,6 +216,11 @@ namespace GymManagementDAL.Data.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(100)");
 
+                    b.Property<int>("ExpiryReminderDays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(3);
+
                     b.Property<string>("FacebookUrl")
                         .HasMaxLength(300)
                         .IsUnicode(true)
@@ -211,6 +231,10 @@ namespace GymManagementDAL.Data.Migrations
                         .HasMaxLength(100)
                         .IsUnicode(true)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("HeroImageFile")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("HeroSubtitleAr")
                         .HasMaxLength(300)
@@ -236,6 +260,15 @@ namespace GymManagementDAL.Data.Migrations
                         .HasMaxLength(300)
                         .IsUnicode(true)
                         .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("LogoFile")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("MapEmbedUrl")
+                        .HasMaxLength(1000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)");
 
                     b.Property<string>("MapUrl")
                         .HasMaxLength(500)
@@ -306,6 +339,8 @@ namespace GymManagementDAL.Data.Migrations
 
                             t.HasCheckConstraint("CK_GymSettings_Email", "Email LIKE '_%@_%._%'");
 
+                            t.HasCheckConstraint("CK_GymSettings_ExpiryReminderDays", "ExpiryReminderDays BETWEEN 0 AND 30");
+
                             t.HasCheckConstraint("CK_GymSettings_FreezeDays", "MinFreezeDays >= 1 AND MaxFreezeDays >= MinFreezeDays AND MaxTotalFreezeDays >= MaxFreezeDays");
 
                             t.HasCheckConstraint("CK_GymSettings_SessionCapacity", "MaxSessionCapacity BETWEEN 1 AND 25");
@@ -323,6 +358,7 @@ namespace GymManagementDAL.Data.Migrations
                             CancellationDeadlineHours = 2,
                             CreatedAt = new DateTime(2026, 10, 8, 0, 0, 0, 0, DateTimeKind.Utc),
                             Email = "hello@powerfitness.eg",
+                            ExpiryReminderDays = 3,
                             GymName = "Power Fitness",
                             MapUrl = "https://maps.google.com/?q=Abbas+El+Akkad+Nasr+City+Cairo",
                             MaxFreezeDays = 30,
@@ -446,6 +482,14 @@ namespace GymManagementDAL.Data.Migrations
                     b.Property<string>("Photo")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("PreferredLanguage")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(5)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(5)")
+                        .HasDefaultValue("en");
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
@@ -627,6 +671,9 @@ namespace GymManagementDAL.Data.Migrations
                     b.Property<DateTime>("EndDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("ExpiryReminderSentAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("FrozenUntil")
                         .HasColumnType("datetime2");
 
@@ -638,6 +685,11 @@ namespace GymManagementDAL.Data.Migrations
 
                     b.Property<string>("PlanName")
                         .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PlanNameAr")
                         .HasMaxLength(50)
                         .IsUnicode(true)
                         .HasColumnType("nvarchar(50)");
@@ -852,6 +904,11 @@ namespace GymManagementDAL.Data.Migrations
                         .IsUnicode(true)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("DescriptionAr")
+                        .HasMaxLength(200)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<int>("DurationDays")
                         .HasColumnType("int");
 
@@ -869,6 +926,11 @@ namespace GymManagementDAL.Data.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("NameAr")
                         .HasMaxLength(50)
                         .IsUnicode(true)
                         .HasColumnType("nvarchar(50)");
@@ -920,6 +982,11 @@ namespace GymManagementDAL.Data.Migrations
 
                     b.Property<string>("Description")
                         .IsRequired()
+                        .HasMaxLength(500)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("DescriptionAr")
                         .HasMaxLength(500)
                         .IsUnicode(true)
                         .HasColumnType("nvarchar(500)");

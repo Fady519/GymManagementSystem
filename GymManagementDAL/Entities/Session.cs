@@ -5,6 +5,9 @@ namespace GymManagementDAL.Entities
     public class Session : BaseEntity
     {
         public string Description { get; set; } = null!;
+
+        /// <summary>Optional Arabic description (the portals fall back to Description).</summary>
+        public string? DescriptionAr { get; set; }
         public int Capacity { get; set; }
 
         /// <summary>UTC.</summary>

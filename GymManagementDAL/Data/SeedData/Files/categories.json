@@ -1,6 +1,6 @@
 [
-  { "Name": "General Fitness" },
-  { "Name": "Yoga" },
-  { "Name": "Boxing" },
-  { "Name": "CrossFit" }
+  { "Name": "General Fitness", "NameAr": "لياقة عامة" },
+  { "Name": "Yoga", "NameAr": "يوجا" },
+  { "Name": "Boxing", "NameAr": "ملاكمة" },
+  { "Name": "CrossFit", "NameAr": "كروس فت" }
 ]

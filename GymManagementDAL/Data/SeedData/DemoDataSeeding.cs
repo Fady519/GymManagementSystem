@@ -316,6 +316,7 @@ namespace GymManagementDAL.Data.SeedData
                     Member = member,
                     Plan = plan,
                     PlanName = plan.Name,
+                    PlanNameAr = plan.NameAr,
                     PricePaid = plan.Price,
                     DurationDays = plan.DurationDays,
                     StartDate = start,

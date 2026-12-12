@@ -14,6 +14,8 @@ namespace GymManagementDAL.Data.Configurations
         {
             builder.Property(x => x.Name).HasMaxLength(50).IsUnicode();
             builder.Property(x => x.Description).HasMaxLength(200).IsUnicode();
+            builder.Property(x => x.NameAr).HasMaxLength(50).IsUnicode();
+            builder.Property(x => x.DescriptionAr).HasMaxLength(200).IsUnicode();
             builder.Property(x => x.Price).HasPrecision(10, 2);
 
             // Feature lines as a JSON array in one nvarchar column ([{"textEn":"...","textAr":"..."}]).

@@ -24,6 +24,7 @@ namespace GymManagementDAL.Entities
         // existing memberships keep what the member actually paid for.
 
         public string PlanName { get; set; } = null!;
+        public string? PlanNameAr { get; set; }
         public decimal PricePaid { get; set; }
         public int DurationDays { get; set; }
 
@@ -49,6 +50,9 @@ namespace GymManagementDAL.Entities
         public int TotalFrozenDays { get; set; }
 
         #endregion
+
+        /// <summary>UTC. When the "your membership ends soon" email was sent (null = not yet), so it is sent once.</summary>
+        public DateTime? ExpiryReminderSentAt { get; set; }
 
         public ICollection<Payment> Payments { get; set; } = new List<Payment>();
         public ICollection<MembershipFreeze> Freezes { get; set; } = new List<MembershipFreeze>();

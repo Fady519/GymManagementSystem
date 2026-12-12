@@ -11,6 +11,7 @@ namespace GymManagementDAL.Data.Configurations
             // Identity already configures its own columns (Email, PasswordHash...). We add ours.
             builder.Property(x => x.FullName).HasMaxLength(100).IsUnicode();
             builder.Property(x => x.Photo).HasMaxLength(200);
+            builder.Property(x => x.PreferredLanguage).HasMaxLength(5).IsUnicode(false).HasDefaultValue("en");
             builder.Property(x => x.CreatedAt).HasDefaultValueSql("SYSUTCDATETIME()");
 
             // Same relationship Identity already has (AspNetUserRoles.UserId); we only add the navigation.

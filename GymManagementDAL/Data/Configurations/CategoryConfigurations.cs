@@ -9,6 +9,9 @@ namespace GymManagementDAL.Data.Configurations
         public void Configure(EntityTypeBuilder<Category> builder)
         {
             builder.Property(x => x.Name).HasMaxLength(50).IsUnicode();
+            builder.Property(x => x.NameAr).HasMaxLength(50).IsUnicode();
+            builder.Property(x => x.Description).HasMaxLength(300).IsUnicode();
+            builder.Property(x => x.DescriptionAr).HasMaxLength(300).IsUnicode();
 
             builder.HasIndex(x => x.Name).IsUnique().HasFilter("[IsDeleted] = 0");
 

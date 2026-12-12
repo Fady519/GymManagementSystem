@@ -26,6 +26,9 @@ namespace GymManagementDAL.Entities.Identity
 
         public DateTime CreatedAt { get; set; }
 
+        /// <summary>"en" or "ar": the language of the emails this user receives (taken from the website language they use).</summary>
+        public string PreferredLanguage { get; set; } = "en";
+
         /// <summary>The user's role links (AspNetUserRoles). Lets us load users + roles in one query.</summary>
         public ICollection<IdentityUserRole<int>> UserRoles { get; set; } = new List<IdentityUserRole<int>>();
     }
