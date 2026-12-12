@@ -31,7 +31,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
+import { InviteLinkDialog, useInviteLinkDialog } from "@/components/shared/invite-link-dialog";
 import { QueryError } from "@/components/shared/query-error";
+import { TemporaryPasswordDialog } from "@/components/shared/temporary-password";
 import { HealthRecordSheet } from "@/features/members/components/health-record-sheet";
 import { MemberAvatar } from "@/features/members/components/member-avatar";
 import { MemberEditSheet } from "@/features/members/components/member-edit-sheet";
@@ -49,6 +51,7 @@ import {
   useDeleteMemberPhoto,
   useMember,
   useSendMemberInvite,
+  useSetMemberTemporaryPassword,
   useUploadMemberPhoto,
 } from "@/features/members/queries";
 import { PHOTO_TYPES, photoProblem } from "@/features/members/schemas";
@@ -56,7 +59,7 @@ import { useDialogState } from "@/hooks/use-dialog-state";
 import { useFormat } from "@/hooks/use-format";
 import { useListParams } from "@/hooks/use-list-params";
 import { ApiError } from "@/lib/api-error";
-import { isAlreadyActivated, toastError, toastInvite } from "@/lib/notify";
+import { isAlreadyActivated, toastError } from "@/lib/notify";
 import type { MemberResponse } from "@/types";
 import { Link, useRouter } from "@/i18n/navigation";
 
@@ -160,6 +163,51 @@ function ProfilePhoto({ member }: { member: MemberResponse }) {
   );
 }
 
+/** The online account: invite (or resend it) by email, or set a temporary password. */
+function AccountPanel({
+  member,
+  inviting,
+  onInvite,
+  onTemporaryPassword,
+}: {
+  member: MemberResponse;
+  inviting: boolean;
+  onInvite: () => void;
+  onTemporaryPassword: () => void;
+}) {
+  const t = useTranslations("Members.account");
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <KeyRound className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-semibold">{t("title")}</h2>
+            <p className="text-sm text-muted-foreground">
+              {member.hasAccount ? t("hasAccount") : t("noAccount")}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant={member.hasAccount ? "outline" : "default"}
+            onClick={onInvite}
+            disabled={inviting}
+          >
+            {inviting ? <Loader2 className="animate-spin" /> : <Mail />}
+            {member.hasAccount ? t("resendInvite") : t("sendInvite")}
+          </Button>
+          <Button variant="outline" onClick={onTemporaryPassword}>
+            <KeyRound /> {t("temporaryPassword")}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function MemberProfile({ member }: { member: MemberResponse }) {
   const t = useTranslations("Members.details");
   const tList = useTranslations("Members.list");
@@ -170,16 +218,23 @@ function MemberProfile({ member }: { member: MemberResponse }) {
   const tab: Tab = (TABS as readonly string[]).includes(rawTab) ? (rawTab as Tab) : "overview";
 
   const invite = useSendMemberInvite();
+  const setTemporaryPassword = useSetMemberTemporaryPassword();
+  const inviteLink = useInviteLinkDialog();
   const deleteMember = useDeleteMember();
   const edit = useDialogState<MemberResponse>();
   const health = useDialogState<MemberResponse>();
   const confirmDelete = useDialogState<MemberResponse>();
+  const temporaryPassword = useDialogState<MemberResponse>();
   const name = isolate(member.name);
 
   const sendInvite = () =>
     invite.mutate(member.id, {
       onSuccess: (result) =>
-        toastInvite(result.member.name, result.member.email, result.inviteSent),
+        inviteLink.report(result, {
+          name: result.member.name,
+          email: result.member.email,
+          phone: result.member.phone,
+        }),
       onError: (error) =>
         isAlreadyActivated(error)
           ? toast.info(t("alreadyActive", { name }), { description: t("alreadyActiveBody") })
@@ -231,12 +286,6 @@ function MemberProfile({ member }: { member: MemberResponse }) {
             <Button variant="outline" onClick={() => edit.show(member)}>
               <Pencil /> {t("edit")}
             </Button>
-            {!member.hasAccount && (
-              <Button onClick={sendInvite} disabled={invite.isPending}>
-                {invite.isPending ? <Loader2 className="animate-spin" /> : <KeyRound />}
-                {t("giveAccess")}
-              </Button>
-            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon" aria-label={t("moreActions")}>
@@ -250,14 +299,6 @@ function MemberProfile({ member }: { member: MemberResponse }) {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                {member.hasAccount && (
-                  <>
-                    <DropdownMenuItem onSelect={sendInvite} disabled={invite.isPending}>
-                      <Mail /> {t("resendInvite")}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                  </>
-                )}
                 <DropdownMenuItem variant="destructive" onSelect={() => confirmDelete.show(member)}>
                   <Trash2 /> {tList("delete")}
                 </DropdownMenuItem>
@@ -266,6 +307,13 @@ function MemberProfile({ member }: { member: MemberResponse }) {
           </div>
         </CardContent>
       </Card>
+
+      <AccountPanel
+        member={member}
+        inviting={invite.isPending}
+        onInvite={sendInvite}
+        onTemporaryPassword={() => temporaryPassword.show(member)}
+      />
 
       <Tabs
         value={tab}
@@ -297,6 +345,13 @@ function MemberProfile({ member }: { member: MemberResponse }) {
 
       <MemberEditSheet open={edit.open} onOpenChange={edit.setOpen} member={member} />
       <HealthRecordSheet open={health.open} onOpenChange={health.setOpen} member={member} />
+      <InviteLinkDialog {...inviteLink.dialogProps} />
+      <TemporaryPasswordDialog
+        open={temporaryPassword.open}
+        onOpenChange={temporaryPassword.setOpen}
+        name={member.name}
+        onSubmit={(password) => setTemporaryPassword.mutateAsync({ id: member.id, password })}
+      />
       <ConfirmDialog
         open={confirmDelete.open}
         onOpenChange={confirmDelete.setOpen}

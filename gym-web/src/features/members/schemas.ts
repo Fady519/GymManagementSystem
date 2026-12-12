@@ -1,5 +1,6 @@
 import type { useTranslations } from "next-intl";
 import { z } from "zod";
+import { accountSetupSchema } from "@/components/shared/temporary-password";
 import {
   addressFields,
   ageOn,
@@ -14,6 +15,7 @@ import {
   NAME_MIN,
   NAME_PATTERN,
   PHONE_PATTERN,
+  type ValidationText,
 } from "@/lib/validation";
 
 export type MemberErrorText = ReturnType<typeof useTranslations<"Members.errors">>;
@@ -105,13 +107,19 @@ function checkSection(
 
 /**
  * The add-member wizard: personal data is required, address and health are optional (left
- * empty = skipped). Pass the "Members.errors" translator so the messages are in the UI language.
+ * empty = skipped). Pass the "Members.errors" translator so the messages are in the UI language,
+ * and the "Validation" one for the online account's temporary password.
  */
-export function createMemberSchema(t: MemberErrorText) {
+export function createMemberSchema(t: MemberErrorText, tValidation: ValidationText) {
   const address = addressRules(t);
   const health = healthRules(t);
   return z
-    .object({ ...personalFields(t), address: addressFields, healthRecord: healthFields })
+    .object({
+      ...personalFields(t),
+      address: addressFields,
+      healthRecord: healthFields,
+      account: accountSetupSchema(tValidation),
+    })
     .superRefine((values, ctx) => {
       checkSection(ctx, "address", values.address, address, !isAddressEmpty(values.address));
       checkSection(

@@ -14,13 +14,25 @@ export type PickedPhoto = { file: File; preview: string };
 type PhotoPickerProps = {
   value: PickedPhoto | null;
   onChange: (value: PickedPhoto | null) => void;
+  /** The photo already saved (editing), shown until a new one is picked. */
+  currentUrl?: string | null;
+  /** Called by "Remove" when the saved photo is shown (the caller deletes it on save). */
+  onRemoveCurrent?: () => void;
+  /** Other wording for someone who isn't a member (e.g. a trainer). */
+  texts?: { title?: string; rules?: string; previewAlt?: string };
 };
 
 /**
  * Pick a photo (click or drag & drop), check it, and preview it before anything is uploaded.
  * The preview is read into a data: URL with FileReader, so there's no object URL to clean up.
  */
-export function PhotoPicker({ value, onChange }: PhotoPickerProps) {
+export function PhotoPicker({
+  value,
+  onChange,
+  currentUrl = null,
+  onRemoveCurrent,
+  texts,
+}: PhotoPickerProps) {
   const t = useTranslations("Members.photo");
   const tErrors = useTranslations("Members.errors");
   const f = useFormat();
@@ -71,7 +83,14 @@ export function PhotoPicker({ value, onChange }: PhotoPickerProps) {
           // eslint-disable-next-line @next/next/no-img-element -- a local data: preview, next/image can't optimize it
           <img
             src={value.preview}
-            alt={t("previewAlt")}
+            alt={texts?.previewAlt ?? t("previewAlt")}
+            className="size-28 shrink-0 rounded-full object-cover ring-4 ring-primary/15"
+          />
+        ) : currentUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- an uploaded photo served by the API
+          <img
+            src={currentUrl}
+            alt={texts?.previewAlt ?? t("previewAlt")}
             className="size-28 shrink-0 rounded-full object-cover ring-4 ring-primary/15"
           />
         ) : (
@@ -93,21 +112,28 @@ export function PhotoPicker({ value, onChange }: PhotoPickerProps) {
             </>
           ) : (
             <>
-              <p className="font-medium">{t("title")}</p>
-              <p className="text-sm text-muted-foreground">{t("rules")}</p>
+              <p className="font-medium">{texts?.title ?? t("title")}</p>
+              <p className="text-sm text-muted-foreground">{texts?.rules ?? t("rules")}</p>
             </>
           )}
           <div className="mt-2 flex flex-wrap justify-center gap-2 sm:justify-start">
             <Button variant="outline" size="sm" asChild>
               <label htmlFor={inputId} className="cursor-pointer">
-                <ImageUp /> {value ? t("change") : t("choose")}
+                <ImageUp /> {value || currentUrl ? t("change") : t("choose")}
               </label>
             </Button>
-            {value && (
+            {value ? (
               // type="button": inside a form, a button without a type would submit the form.
               <Button type="button" variant="ghost" size="sm" onClick={() => onChange(null)}>
                 <Trash2 /> {t("remove")}
               </Button>
+            ) : (
+              currentUrl &&
+              onRemoveCurrent && (
+                <Button type="button" variant="ghost" size="sm" onClick={onRemoveCurrent}>
+                  <Trash2 /> {t("remove")}
+                </Button>
+              )
             )}
           </div>
         </div>

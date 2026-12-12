@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { FormProvider, useForm, useWatch, type Path } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
   ArrowRight,
+  Camera,
   Check,
   HeartPulse,
+  KeyRound,
   Loader2,
   MapPin,
   UserPlus,
@@ -20,13 +22,23 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FormError, FormField, fieldProps } from "@/components/shared/form-field";
+import { InviteLinkDialog, useInviteLinkDialog } from "@/components/shared/invite-link-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { AddressFieldset, GenderField } from "@/components/shared/person-fields";
+import {
+  AccountSetupFieldset,
+  DEFAULT_ACCOUNT_SETUP,
+} from "@/components/shared/temporary-password";
 import { HealthFieldset } from "@/features/members/components/health-fieldset";
 import { MemberAvatar } from "@/features/members/components/member-avatar";
 import { PhotoPicker, type PickedPhoto } from "@/features/members/components/photo-picker";
 import { isolate } from "@/lib/bidi";
-import { useCreateMember, useUploadMemberPhoto } from "@/features/members/queries";
+import {
+  useCreateMember,
+  useSendMemberInvite,
+  useSetMemberTemporaryPassword,
+  useUploadMemberPhoto,
+} from "@/features/members/queries";
 import { createMemberSchema, type CreateMemberValues } from "@/features/members/schemas";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
@@ -44,7 +56,7 @@ import {
 } from "@/lib/validation";
 import { Link, useRouter } from "@/i18n/navigation";
 
-type StepKey = "personal" | "address" | "health" | "photo";
+type StepKey = "personal" | "address" | "health" | "photo" | "account";
 
 type Step = {
   /** Its title and description are under Members.wizard.steps.<key>. */
@@ -79,8 +91,12 @@ const STEPS: Step[] = [
       "healthRecord.note",
     ],
   },
-  { key: "photo", icon: UserPlus, optional: true, fields: [] },
+  { key: "photo", icon: Camera, optional: true, fields: [] },
+  { key: "account", icon: KeyRound, optional: false, fields: ["account.mode", "account.password"] },
 ];
+
+/** Members always have an email, so they can get an online account; skipping is still possible. */
+const MEMBER_ACCOUNT_MODES = ["invite", "password", "none"] as const;
 
 const ALL_FIELDS = STEPS.flatMap((step) => step.fields);
 const LAST = STEPS.length - 1;
@@ -103,7 +119,7 @@ function Stepper({
   const t = useTranslations("Members.wizard.steps");
   const f = useFormat();
   return (
-    <ol className="grid grid-cols-4 gap-2">
+    <ol className="grid grid-cols-5 gap-2">
       {STEPS.map((step, index) => {
         const done = index < current;
         const active = index === current;
@@ -184,6 +200,10 @@ function SummaryCard({ photo }: { photo: PickedPhoto | null }) {
     { label: tForm("gender"), value: values.gender ? tEnums(`Gender.${values.gender}`) : null },
     { label: t("address"), value: address, dir: "auto" },
     { label: t("health"), value: health },
+    {
+      label: t("account"),
+      value: values.account?.mode ? t(`accountValue.${values.account.mode}`) : null,
+    },
   ];
 
   return (
@@ -221,23 +241,31 @@ function SummaryCard({ photo }: { photo: PickedPhoto | null }) {
 }
 
 /**
- * Adding a member at reception, in four short steps. One form holds every step's fields;
- * "Next" only checks the fields of the current step. The member is created with one request
- * at the end, then the photo (if any) is uploaded with a second one.
+ * Adding a member at reception, in five short steps. One form holds every step's fields;
+ * "Next" only checks the fields of the current step. At the end the member is created, the
+ * photo (if any) is uploaded, and their online account is set up (invite email by default, or a
+ * temporary password). If the invite email can't be sent, the link is shown to share by hand.
  */
 export function MemberCreateWizard() {
   const t = useTranslations("Members.wizard");
   const tForm = useTranslations("Members.form");
   const tErrors = useTranslations("Members.errors");
+  const tValidation = useTranslations("Validation");
   const router = useRouter();
   const create = useCreateMember();
   const upload = useUploadMemberPhoto();
+  const invite = useSendMemberInvite();
+  const temporaryPassword = useSetMemberTemporaryPassword();
+  const inviteLink = useInviteLinkDialog();
   const [step, setStep] = useState(0);
   const [reached, setReached] = useState(0);
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
+  /** Set while the invite-link dialog is open: we go to this profile when it closes. */
+  const [nextProfile, setNextProfile] = useState<number | null>(null);
 
+  const schema = useMemo(() => createMemberSchema(tErrors, tValidation), [tErrors, tValidation]);
   const form = useForm<CreateMemberValues>({
-    resolver: zodResolver(createMemberSchema(tErrors)),
+    resolver: zodResolver(schema),
     defaultValues: {
       name: "",
       email: "",
@@ -245,6 +273,7 @@ export function MemberCreateWizard() {
       dateOfBirth: "",
       address: EMPTY_ADDRESS,
       healthRecord: EMPTY_HEALTH,
+      account: DEFAULT_ACCOUNT_SETUP,
     },
   });
   const {
@@ -259,7 +288,13 @@ export function MemberCreateWizard() {
 
   const [address, healthRecord] = useWatch({ control, name: ["address", "healthRecord"] });
   const sectionEmpty =
-    step === 1 ? isAddressEmpty(address) : step === 2 ? isHealthEmpty(healthRecord) : false;
+    step === 1
+      ? isAddressEmpty(address)
+      : step === 2
+        ? isHealthEmpty(healthRecord)
+        : step === 3
+          ? !photo
+          : false;
 
   const goTo = (next: number) => {
     setStep(next);
@@ -303,9 +338,38 @@ export function MemberCreateWizard() {
       }
     }
 
-    toast.success(t("created", { name: isolate(memberName) }), {
-      description: t("createdBody"),
-    });
+    const name = isolate(memberName);
+    const { account } = values;
+    if (account.mode === "invite") {
+      toast.success(t("created", { name }));
+      try {
+        const result = await invite.mutateAsync(memberId);
+        const shown = inviteLink.report(result, {
+          name: result.member.name,
+          email: result.member.email,
+          phone: result.member.phone,
+        });
+        // The email didn't go out: stay here with the link dialog, open the profile when it closes.
+        if (shown) {
+          setNextProfile(memberId);
+          return;
+        }
+      } catch (error) {
+        toastError(t("accountFailed"), error);
+      }
+    } else if (account.mode === "password") {
+      try {
+        await temporaryPassword.mutateAsync({ id: memberId, password: account.password });
+        toast.success(t("created", { name }), {
+          description: t("createdWithPassword", { name }),
+        });
+      } catch (error) {
+        toast.success(t("created", { name }));
+        toastError(t("accountFailed"), error);
+      }
+    } else {
+      toast.success(t("created", { name }), { description: t("createdBody") });
+    }
     router.push(`/dashboard/members/${memberId}`);
   };
 
@@ -426,6 +490,13 @@ export function MemberCreateWizard() {
                 {step === 1 && <AddressFieldset showHeading={false} />}
                 {step === 2 && <HealthFieldset />}
                 {step === 3 && <PhotoPicker value={photo} onChange={setPhoto} />}
+                {step === 4 && (
+                  <AccountSetupFieldset
+                    modes={MEMBER_ACCOUNT_MODES}
+                    idPrefix="member"
+                    legend={t("accountLegend")}
+                  />
+                )}
 
                 <div className="flex items-center justify-between gap-3 border-t pt-5">
                   <Button
@@ -457,6 +528,14 @@ export function MemberCreateWizard() {
           <SummaryCard photo={photo} />
         </FormProvider>
       </div>
+
+      <InviteLinkDialog
+        {...inviteLink.dialogProps}
+        onOpenChange={(open) => {
+          inviteLink.dialogProps.onOpenChange(open);
+          if (!open && nextProfile !== null) router.push(`/dashboard/members/${nextProfile}`);
+        }}
+      />
     </div>
   );
 }

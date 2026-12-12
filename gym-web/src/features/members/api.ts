@@ -11,6 +11,7 @@ import type {
   MembershipResponsePagedResult,
   MyBookingItemPagedResult,
   PaymentResponse,
+  TemporaryPasswordRequest,
   UpdateMemberRequest,
 } from "@/types";
 
@@ -118,8 +119,27 @@ export async function getMemberBookings(
   return response.data;
 }
 
-/** POST /api/members/{id}/account: create the online account and email the invite (or resend it). */
+/**
+ * POST /api/members/{id}/account: create the online account and email the invite (or resend it).
+ * inviteLink is set only when the email could not be sent, so staff can share it themselves.
+ */
 export async function sendMemberInvite(id: number): Promise<MemberWithAccountResponse> {
   const response = await apiClient.post<MemberWithAccountResponse>(`/api/members/${id}/account`);
+  return response.data;
+}
+
+/**
+ * POST /api/members/{id}/account/temporary-password: creates the account if needed (or resets a
+ * forgotten password) with a password staff tell the member; they must change it at first login.
+ */
+export async function setMemberTemporaryPassword(
+  id: number,
+  password: string,
+): Promise<MemberWithAccountResponse> {
+  const body: TemporaryPasswordRequest = { password };
+  const response = await apiClient.post<MemberWithAccountResponse>(
+    `/api/members/${id}/account/temporary-password`,
+    body,
+  );
   return response.data;
 }

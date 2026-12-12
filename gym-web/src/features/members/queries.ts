@@ -17,6 +17,7 @@ import {
   getMembers,
   saveHealthRecord,
   sendMemberInvite,
+  setMemberTemporaryPassword,
   updateMember,
   uploadMemberPhoto,
   type MemberBookingsParams,
@@ -153,6 +154,15 @@ export function useSendMemberInvite() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => sendMemberInvite(id),
+    onSuccess: (result) => storeMember(queryClient, result.member),
+  });
+}
+
+export function useSetMemberTemporaryPassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, password }: { id: number; password: string }) =>
+      setMemberTemporaryPassword(id, password),
     onSuccess: (result) => storeMember(queryClient, result.member),
   });
 }
