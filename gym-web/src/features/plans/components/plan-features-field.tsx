@@ -53,7 +53,7 @@ export function PlanFeaturesField({
             const enId = `plan-feature-${field.id}-en`;
             const arId = `plan-feature-${field.id}-ar`;
             return (
-              <li key={field.id} className="grid gap-2 rounded-lg border p-3">
+              <li key={field.id} className="grid gap-2 rounded-xl border p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium text-muted-foreground">
                     {t("row", { number })}

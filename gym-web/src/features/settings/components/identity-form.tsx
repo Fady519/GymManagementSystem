@@ -230,7 +230,7 @@ function BrandColorField({
         </Button>
       </div>
 
-      <div className="grid gap-3 rounded-lg border bg-muted/40 p-4">
+      <div className="grid gap-3 rounded-xl border bg-muted/40 p-4">
         <p className="text-sm font-medium">{t("preview")}</p>
         {color ? (
           <div className="flex flex-wrap items-center gap-3">
@@ -252,7 +252,7 @@ function BrandColorField({
           <p className="text-sm text-muted-foreground">{t("empty")}</p>
         )}
         {lowContrast && (
-          <p className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning/10 p-2.5 text-sm">
+          <p className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm">
             <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
             {t("lowContrast")}
           </p>

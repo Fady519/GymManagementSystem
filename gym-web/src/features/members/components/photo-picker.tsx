@@ -74,7 +74,7 @@ export function PhotoPicker({
           pick(event.dataTransfer.files[0]);
         }}
         className={cn(
-          "flex flex-col items-center gap-4 rounded-xl border-2 border-dashed p-6 text-center transition-colors sm:flex-row sm:text-start",
+          "flex flex-col items-center gap-4 rounded-xl border-2 border-dashed p-4 text-center transition-colors sm:flex-row sm:text-start",
           dragging ? "border-primary bg-primary/5" : "border-border",
           error && "border-destructive/60",
         )}

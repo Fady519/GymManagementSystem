@@ -61,8 +61,8 @@ function stateOf(user: UserResponse): AccountState {
 
 const STATE_STYLE: Record<AccountState, string> = {
   active: "border-success/30 bg-success/10 text-success",
-  invitePending: "border-warning/30 bg-warning/10 text-amber-700 dark:text-warning",
-  locked: "border-warning/30 bg-warning/10 text-amber-700 dark:text-warning",
+  invitePending: "border-warning/30 bg-warning/10 text-warning",
+  locked: "border-warning/30 bg-warning/10 text-warning",
   disabled: "border-destructive/30 bg-destructive/10 text-destructive",
 };
 

@@ -71,7 +71,7 @@ function DetailsSkeleton() {
   return (
     <div className="space-y-6" aria-busy="true" aria-label={t("loading")}>
       <Skeleton className="h-8 w-40" />
-      <div className="flex items-center gap-5 rounded-xl border p-6">
+      <div className="flex items-center gap-5 rounded-xl border p-4">
         <Skeleton className="size-20 rounded-full" />
         <div className="space-y-2">
           <Skeleton className="h-7 w-56" />

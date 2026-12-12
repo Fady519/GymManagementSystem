@@ -206,7 +206,7 @@ export function HoursForm({
       >
         <FormError message={specialRootError} />
         {special.fields.length === 0 ? (
-          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+          <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">
             {t("special.empty")}
           </p>
         ) : (
@@ -225,7 +225,7 @@ export function HoursForm({
                 const number = f.number(i + 1);
                 const ended = !!row.endDate && row.endDate < today;
                 return (
-                  <li key={field.id} className="grid gap-4 rounded-lg border p-4">
+                  <li key={field.id} className="grid gap-4 rounded-xl border p-4">
                     <div className="flex items-center justify-between gap-3">
                       <p className="flex items-center gap-2 text-sm font-medium">
                         {t("special.rowTitle", { number })}
