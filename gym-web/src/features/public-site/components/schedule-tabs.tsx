@@ -7,15 +7,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFormat } from "@/hooks/use-format";
+import { useGymTime } from "@/hooks/use-gym-time";
 import { Link } from "@/i18n/navigation";
-import { cairoDayKey, GYM_TIME_ZONE, intlLocale } from "@/lib/format";
+import { intlLocale } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { SessionResponse } from "@/types";
 
 const MAX_DAYS = 7;
 
 /**
- * The coming classes grouped by Cairo day, one tab per day (up to 7 days).
+ * The coming classes grouped by gym-local day, one tab per day (up to 7 days).
  * "Book" opens the member booking page for that class; visitors who aren't logged in are sent to
  * the login page first and come back to it after signing in.
  */
@@ -25,12 +26,13 @@ export function ScheduleTabs({ sessions }: { sessions: SessionResponse[] }) {
   const tFormat = useTranslations("Format");
   const locale = useLocale();
   const f = useFormat();
+  const gt = useGymTime();
 
-  // Group by day in Cairo time ("2026-10-08" -> classes), keeping the API's soonest-first order.
+  // Group by day in gym time ("2026-10-08" -> classes), keeping the API's soonest-first order.
   const days = useMemo(() => {
     const groups = new Map<string, SessionResponse[]>();
     for (const session of sessions) {
-      const key = cairoDayKey(session.startDate);
+      const key = gt.dayKey(session.startDate);
       if (!groups.has(key)) {
         if (groups.size === MAX_DAYS) break;
         groups.set(key, []);
@@ -38,16 +40,16 @@ export function ScheduleTabs({ sessions }: { sessions: SessionResponse[] }) {
       groups.get(key)!.push(session);
     }
     return [...groups.entries()].map(([key, items]) => ({ key, items }));
-  }, [sessions]);
+  }, [sessions, gt]);
 
   const weekday = new Intl.DateTimeFormat(intlLocale(locale), {
     weekday: "short",
-    timeZone: GYM_TIME_ZONE,
+    timeZone: gt.timeZone,
   });
   const dayNumber = new Intl.DateTimeFormat(intlLocale(locale), {
     day: "numeric",
     month: "short",
-    timeZone: GYM_TIME_ZONE,
+    timeZone: gt.timeZone,
   });
 
   return (

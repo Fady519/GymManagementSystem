@@ -25,8 +25,8 @@ import { useBookSession, useMyBookings, useMyMemberships } from "@/features/memb
 import { useSessions } from "@/features/sessions/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
-import { addDays, cairoToday, cairoToUtc } from "@/lib/cairo-time";
-import { cairoDayKey } from "@/lib/format";
+import { useGymTime } from "@/hooks/use-gym-time";
+import { addDays } from "@/lib/gym-time";
 import { toastError } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import type { MembershipResponse, MyBookingItem, SessionResponse } from "@/types";
@@ -49,13 +49,14 @@ function sessionFromUrl(): number | null {
 export function MemberClasses() {
   const t = useTranslations("MemberPortal.classes");
   const f = useFormat();
+  const gt = useGymTime();
   const now = useNow();
   const [categoryId, setCategoryId] = useState<string>(ALL);
   const [day, setDay] = useState<string>(ALL);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [highlightId] = useState(sessionFromUrl);
 
-  const today = now ? cairoToday(now) : null;
+  const today = now ? gt.today(now) : null;
   const days = today ? Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(today, i)) : [];
 
   const categories = useCategories();
@@ -66,8 +67,8 @@ export function MemberClasses() {
       state: "Upcoming",
       trainerId: null,
       categoryId: categoryId === ALL ? null : Number(categoryId),
-      from: day === ALL ? null : cairoToUtc(day),
-      to: today ? cairoToUtc(day === ALL ? addDays(today, DAYS_AHEAD) : addDays(day, 1)) : null,
+      from: day === ALL ? null : gt.toUtc(day),
+      to: today ? gt.toUtc(day === ALL ? addDays(today, DAYS_AHEAD) : addDays(day, 1)) : null,
       page: 1,
       pageSize,
     },
@@ -92,15 +93,15 @@ export function MemberClasses() {
     (m) => m.state === "Active" || m.state === "Upcoming" || m.state === "Frozen",
   );
 
-  // Classes grouped by Cairo day, in the API's soonest-first order.
+  // Classes grouped by gym-local day, in the API's soonest-first order.
   const groups = useMemo(() => {
     const map = new Map<string, SessionResponse[]>();
     for (const s of sessions.data?.items ?? []) {
-      const key = cairoDayKey(s.startDate);
+      const key = gt.dayKey(s.startDate);
       map.set(key, [...(map.get(key) ?? []), s]);
     }
     return [...map.entries()];
-  }, [sessions.data]);
+  }, [sessions.data, gt]);
 
   return (
     <div className="space-y-6">
@@ -140,8 +141,8 @@ export function MemberClasses() {
           </DayChip>
           {days.map((d) => (
             <DayChip key={d} active={day === d} onClick={() => setDay(d)}>
-              {/* Noon UTC keeps the date the same in Cairo whatever the time zone. */}
-              {f.day(`${d}T12:00:00Z`)}
+              {/* Noon gym time is that same calendar day in the gym's time zone. */}
+              {f.day(gt.toUtc(d, "12:00"))}
             </DayChip>
           ))}
         </div>

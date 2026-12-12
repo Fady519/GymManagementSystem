@@ -48,6 +48,7 @@ import {
 } from "@/features/dashboard/range";
 import { membershipKeys } from "@/features/memberships/queries";
 import { useFormat } from "@/hooks/use-format";
+import { useGymTime } from "@/hooks/use-gym-time";
 import { useListParams } from "@/hooks/use-list-params";
 import { useNow } from "@/hooks/use-now";
 import { firstName } from "@/lib/format";
@@ -79,14 +80,7 @@ function BreakdownRow({
         <Icon className="size-4 text-muted-foreground" />
         {label}
       </span>
-      <span
-        className={cn(
-          "font-semibold tabular-nums",
-          highlight && "text-warning",
-        )}
-      >
-        {value}
-      </span>
+      <span className={cn("font-semibold tabular-nums", highlight && "text-warning")}>{value}</span>
     </li>
   );
 }
@@ -210,6 +204,7 @@ function TodayCard({ data }: { data: AnalyticsSummaryResponse }) {
 export function AdminOverview() {
   const t = useTranslations("Dashboard");
   const f = useFormat();
+  const gt = useGymTime();
   const now = useNow();
   const { user } = useAuth();
   const summary = useAnalyticsSummary();
@@ -219,7 +214,7 @@ export function AdminOverview() {
   const params = useListParams();
   const rawRange = params.string("range", DEFAULT_RANGE);
   const rangeKey = isDashboardRange(rawRange) ? rawRange : DEFAULT_RANGE;
-  const range = resolveRange(rangeKey);
+  const range = resolveRange(rangeKey, gt.today());
   const rangeText = t(`ranges.${rangeKey}.text`);
 
   // The greeting needs the clock, which is only known in the browser (useNow is null before that).

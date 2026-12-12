@@ -28,7 +28,8 @@ import { useCheckIns } from "@/features/check-ins/queries";
 import { MemberAvatar } from "@/features/members/components/member-avatar";
 import { useFormat } from "@/hooks/use-format";
 import { pageSizeFrom, useClampPage, useListParams } from "@/hooks/use-list-params";
-import { addDays, cairoToday, isPlainDate, startOfMonth, startOfWeek } from "@/lib/cairo-time";
+import { useGymTime } from "@/hooks/use-gym-time";
+import { addDays, isPlainDate, startOfMonth, startOfWeek } from "@/lib/gym-time";
 import type { CheckInResponse, CheckInResult } from "@/types";
 import { Link } from "@/i18n/navigation";
 
@@ -39,9 +40,11 @@ const DEFAULT_PAGE_SIZE = 20;
 const RANGES = ["today", "week", "month", "30d", "all", "custom"] as const;
 type Range = (typeof RANGES)[number];
 
-/** A period -> the gym-local days (both inclusive) the check-ins API filters with. */
-function rangeToDays(range: Range, customFrom: string, customTo: string) {
-  const today = cairoToday();
+/**
+ * A period -> the gym-local days (both inclusive) the check-ins API filters with.
+ * `today` is the gym's today (useGymTime().today()).
+ */
+function rangeToDays(range: Range, customFrom: string, customTo: string, today: string) {
   switch (range) {
     case "today":
       return { from: today, to: today };
@@ -67,6 +70,7 @@ export function CheckInsLog() {
   const tResult = useTranslations("Enums.CheckInResult");
   const tReason = useTranslations("Enums.CheckInDenyReason");
   const f = useFormat();
+  const gt = useGymTime();
   const params = useListParams();
   const rawRange = params.string("range", "today");
   const range: Range = (RANGES as readonly string[]).includes(rawRange)
@@ -82,7 +86,7 @@ export function CheckInsLog() {
   const page = params.number("page", 1);
   const pageSize = pageSizeFrom(params, DEFAULT_PAGE_SIZE);
 
-  const days = rangeToDays(range, customFrom, customTo);
+  const days = rangeToDays(range, customFrom, customTo, gt.today());
   const badCustomRange =
     range === "custom" && days.from !== null && days.to !== null && days.to < days.from;
   const base: CheckInFilters = {
@@ -173,8 +177,8 @@ export function CheckInsLog() {
   const filtered = range !== "today" || Boolean(result || memberId);
   const reset = () =>
     params.set({ range: null, from: null, to: null, result: null, memberId: null });
-  // Plain "YYYY-MM-DD" days: noon UTC is the same calendar day in Cairo, so f.date shows that day.
-  const plainDate = (day: string) => f.date(`${day}T12:00:00Z`);
+  // Plain "YYYY-MM-DD" days: noon gym time is that same calendar day, so f.date shows that day.
+  const plainDate = (day: string) => f.date(gt.toUtc(day, "12:00"));
   const periodText =
     range === "custom" && days.from && days.to && !badCustomRange
       ? t("log.customPeriod", { from: plainDate(days.from), to: plainDate(days.to) })

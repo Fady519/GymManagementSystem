@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useGymTimeZone } from "@/hooks/use-gym-time";
 import {
   dayPart,
   formatClassTime,
@@ -16,8 +17,9 @@ import {
 import { isolateLtr } from "@/lib/bidi";
 
 /**
- * The formatters from lib/format, already set to the current language, plus the ones that need
- * words ("3 months", "Good morning"). Works in client components and in non-async server components.
+ * The formatters from lib/format, already set to the current language and to the gym's time zone
+ * (from the gym settings, see useGymTimeZone), plus the ones that need words ("3 months",
+ * "Good morning"). Works in client components and in non-async server components.
  *
  *   const f = useFormat();
  *   f.money(1200)    // "EGP 1,200"  |  "1,200 ج.م."
@@ -26,10 +28,14 @@ import { isolateLtr } from "@/lib/bidi";
 export function useFormat() {
   const locale = useLocale();
   const t = useTranslations("Format");
+  const timeZone = useGymTimeZone();
 
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const zone = { locale, timeZone };
+    return {
       locale,
+      /** The gym's IANA time zone, e.g. "Africa/Cairo" (for one-off Intl formatters). */
+      timeZone,
       money: (amount: number) => formatMoney(amount, locale),
       number: (value: number) => formatNumber(value, locale),
       /**
@@ -37,14 +43,14 @@ export function useFormat() {
        * jump to the other side of the number ("%31").
        */
       percent: (value: number) => isolateLtr(`${formatNumber(value, locale)}%`),
-      date: (utc: string | Date) => formatDate(utc, locale),
-      dateTime: (utc: string | Date) => formatDateTime(utc, locale),
-      day: (utc: string | Date) => formatDay(utc, locale),
-      longDay: (utc: string | Date) => formatLongDay(utc, locale),
-      weekday: (utc: string | Date) => formatWeekday(utc, locale),
-      dayMonth: (utc: string | Date) => formatDayMonth(utc, locale),
-      time: (utc: string | Date) => formatTime(utc, locale),
-      classTime: (utc: string | Date) => formatClassTime(utc, locale),
+      date: (utc: string | Date) => formatDate(utc, zone),
+      dateTime: (utc: string | Date) => formatDateTime(utc, zone),
+      day: (utc: string | Date) => formatDay(utc, zone),
+      longDay: (utc: string | Date) => formatLongDay(utc, zone),
+      weekday: (utc: string | Date) => formatWeekday(utc, zone),
+      dayMonth: (utc: string | Date) => formatDayMonth(utc, zone),
+      time: (utc: string | Date) => formatTime(utc, zone),
+      classTime: (utc: string | Date) => formatClassTime(utc, zone),
       days: (count: number) => t("days", { count }),
       /** A plan length in words: 30 -> "1 month", 365 -> "1 year", 10 -> "10 days". */
       duration: (days: number) =>
@@ -54,8 +60,7 @@ export function useFormat() {
             ? t("months", { count: days / 30 })
             : t("days", { count: days }),
       /** Browser only: uses the clock. */
-      greeting: (now?: Date) => t(`greeting.${dayPart(now)}`),
-    }),
-    [locale, t],
-  );
+      greeting: (now?: Date) => t(`greeting.${dayPart(timeZone, now)}`),
+    };
+  }, [locale, t, timeZone]);
 }

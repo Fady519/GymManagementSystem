@@ -76,7 +76,7 @@ function useChartFormat() {
       year: "numeric",
       timeZone: "UTC",
     });
-    /** "2026-10-01" -> a Date at noon UTC: the same calendar day in Cairo, whatever the season. */
+    /** "2026-10-01" -> a Date at noon UTC, formatted in UTC: always that same calendar day. */
     const plain = (date: string) => {
       const [y, m, d] = date.split("-").map(Number);
       return new Date(Date.UTC(y, m - 1, d || 1, 12));

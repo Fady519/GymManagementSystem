@@ -1554,7 +1554,7 @@
       "stats": "{classes, plural, =0 {لا توجد حصص} one {حصة واحدة} two {حصتان} few {{classes, number, latn} حصص} many {{classes, number, latn} حصة} other {{classes, number, latn} حصة}} · {booked, plural, =0 {لا توجد حجوزات} one {حجز واحد} two {حجزان} few {{booked, number, latn} حجوزات} many {{booked, number, latn} حجزًا} other {{booked, number, latn} حجز}} · نسبة الإشغال {fill}",
       "cancelled": "{count, plural, one {حصة واحدة ملغاة} two {حصتان ملغاتان} few {{count, number, latn} حصص ملغاة} many {{count, number, latn} حصة ملغاة} other {{count, number, latn} حصة ملغاة}}",
       "loadError": "تعذّر تحميل هذا الأسبوع",
-      "tip": "تلميح: انقر على خانة فارغة لجدولة حصة في ذلك الموعد. جميع المواعيد بتوقيت القاهرة."
+      "tip": "تلميح: انقر على خانة فارغة لجدولة حصة في ذلك الموعد. جميع المواعيد بتوقيت النادي ({zone})."
     },
     "empty": {
       "filteredTitle": "لا توجد حصص مطابقة",
@@ -1618,7 +1618,7 @@
       "end": "ينتهي",
       "lengthHint": "مدة الحصة: {length}",
       "lengthRange": "من {min} إلى {max}",
-      "cairoTime": "جميع المواعيد بتوقيت القاهرة.",
+      "gymTime": "جميع المواعيد بتوقيت النادي ({zone}).",
       "capacity": "عدد الأماكن",
       "capacityBooked": "{count, plural, one {حجز عضو واحد بالفعل، لذا لا يقل العدد عن واحد.} two {حجز عضوان بالفعل، لذا لا يقل العدد عن اثنين.} few {حجز {count, number, latn} أعضاء بالفعل، لذا لا يقل العدد عن {count, number, latn}.} many {حجز {count, number, latn} عضوًا بالفعل، لذا لا يقل العدد عن {count, number, latn}.} other {حجز {count, number, latn} عضو بالفعل، لذا لا يقل العدد عن {count, number, latn}.}}",
       "capacityMax": "حتى {max, plural, one {عضو واحد} two {عضوين} few {{max, number, latn} أعضاء} many {{max, number, latn} عضوًا} other {{max, number, latn} عضو}} في الحصة الواحدة.",

@@ -23,7 +23,7 @@ import { TimeRange } from "@/features/trainer-portal/components/class-ui";
 import { attendanceOf, useMyHistory, useMyRoster } from "@/features/trainer-portal/queries";
 import { useFormat } from "@/hooks/use-format";
 import { Link } from "@/i18n/navigation";
-import { GYM_TIME_ZONE, intlLocale } from "@/lib/format";
+import { intlLocale } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { SessionResponse } from "@/types";
 
@@ -154,7 +154,7 @@ function HistoryRow({ session }: { session: SessionResponse }) {
   const cancelled = session.state === "Cancelled";
   const date = new Date(session.startDate);
   const part = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(intlLocale(f.locale), { timeZone: GYM_TIME_ZONE, ...options }).format(
+    new Intl.DateTimeFormat(intlLocale(f.locale), { timeZone: f.timeZone, ...options }).format(
       date,
     );
 

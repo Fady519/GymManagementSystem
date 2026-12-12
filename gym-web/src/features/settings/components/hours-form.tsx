@@ -33,7 +33,7 @@ import {
 } from "@/features/settings/schemas";
 import { useFormat } from "@/hooks/use-format";
 import { ApiError } from "@/lib/api-error";
-import { cairoToday } from "@/lib/cairo-time";
+import { useGymTime } from "@/hooks/use-gym-time";
 import { applyServerErrors } from "@/lib/form-errors";
 import type { DayOfWeek, GymSettingsResponse } from "@/types";
 
@@ -45,10 +45,11 @@ export function HoursForm({
   const t = useTranslations("GymSettings");
   const tErrors = useTranslations("GymSettings.errors");
   const f = useFormat();
+  const gt = useGymTime();
   const save = useUpdateOpeningHours();
   const schema = useMemo(() => hoursSchema(tErrors), [tErrors]);
   // Read once: which saved periods are already over (shown with an "Ended" badge).
-  const [today] = useState(() => cairoToday());
+  const [today] = useState(() => gt.today());
 
   const {
     register,

@@ -1,4 +1,4 @@
-import { addDays, cairoToday, startOfMonth } from "@/lib/cairo-time";
+import { addDays, startOfMonth } from "@/lib/gym-time";
 import type { RevenuePeriod } from "@/types";
 
 /**
@@ -26,9 +26,10 @@ function addMonths(firstOfMonth: string, months: number): string {
 
 /**
  * A picker value -> the exact days to ask the API for. Short ranges are grouped per day,
- * the 12-month range per month (12 bars read better than 365).
+ * the 12-month range per month (12 bars read better than 365). `today` is the gym's today
+ * (useGymTime().today()).
  */
-export function resolveRange(range: DashboardRange, today: string = cairoToday()): DayRange {
+export function resolveRange(range: DashboardRange, today: string): DayRange {
   switch (range) {
     case "7d":
       return { from: addDays(today, -6), to: today, period: "Daily" };

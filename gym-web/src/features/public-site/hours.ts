@@ -1,4 +1,5 @@
-import { GYM_TIME_ZONE, intlLocale } from "@/lib/format";
+import { intlLocale } from "@/lib/format";
+import { resolveTimeZone } from "@/lib/time-zone";
 import { localized } from "@/features/public-site/localized";
 import type { DayOfWeek, GymSettingsResponse, SpecialHoursDto } from "@/types";
 
@@ -57,7 +58,7 @@ function range(opensAt: string | null, closesAt: string | null): DayHours {
 
 /** The gym's IANA time zone (falls back to the app default if the settings don't have one). */
 export function gymTimeZone(settings: Pick<GymSettingsResponse, "timeZoneId"> | null): string {
-  return settings?.timeZoneId || GYM_TIME_ZONE;
+  return resolveTimeZone(settings?.timeZoneId);
 }
 
 /** The regular weekly hours of one weekday, or null when the gym is closed that day. */

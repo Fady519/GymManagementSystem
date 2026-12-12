@@ -46,8 +46,9 @@ import { useTrainers } from "@/features/trainers/queries";
 import { useDialogState } from "@/hooks/use-dialog-state";
 import { useFormat } from "@/hooks/use-format";
 import { pageSizeFrom, useClampPage, useListParams } from "@/hooks/use-list-params";
-import { addDays, cairoToUtc, cairoToday, isPlainDate, startOfWeek } from "@/lib/cairo-time";
-import { GYM_TIME_ZONE, intlLocale } from "@/lib/format";
+import { useGymTime } from "@/hooks/use-gym-time";
+import { addDays, isPlainDate, startOfWeek } from "@/lib/gym-time";
+import { intlLocale } from "@/lib/format";
 import { toastError } from "@/lib/notify";
 import { isolate, isolateLtr } from "@/lib/bidi";
 import type { SessionResponse, SessionState } from "@/types";
@@ -79,6 +80,7 @@ export function SessionsAdmin() {
   const t = useTranslations("Sessions");
   const tState = useTranslations("Enums.SessionState");
   const f = useFormat();
+  const gt = useGymTime();
   const router = useRouter();
   const params = useListParams();
   const view = params.string("view") === "week" ? "week" : "list";
@@ -87,7 +89,7 @@ export function SessionsAdmin() {
     ? (rawState as SessionState)
     : "Upcoming";
   const rawWeek = params.string("week");
-  const weekStart = startOfWeek(isPlainDate(rawWeek) ? rawWeek : cairoToday());
+  const weekStart = startOfWeek(isPlainDate(rawWeek) ? rawWeek : gt.today());
   const trainerId = params.number("trainerId", 0) || null;
   const categoryId = params.number("categoryId", 0) || null;
   const page = params.number("page", 1);
@@ -103,8 +105,8 @@ export function SessionsAdmin() {
       state: null,
       trainerId,
       categoryId,
-      from: cairoToUtc(weekStart),
-      to: cairoToUtc(addDays(weekStart, 7)),
+      from: gt.toUtc(weekStart),
+      to: gt.toUtc(addDays(weekStart, 7)),
       page: 1,
       pageSize: 100,
     },
@@ -253,21 +255,21 @@ export function SessionsAdmin() {
     };
   }, [weekSessions]);
   const toDelete = confirmDelete.item;
-  const thisWeek = startOfWeek(cairoToday());
+  const thisWeek = startOfWeek(gt.today());
 
-  // "10–16 Oct 2026" / "10–16 أكتوبر 2026": Intl shortens the range by itself (noon Cairo = that day).
+  // "10–16 Oct 2026" / "10–16 أكتوبر 2026": Intl shortens the range by itself (noon gym time = that day).
   const weekLabel = useMemo(
     () =>
       new Intl.DateTimeFormat(intlLocale(f.locale), {
-        timeZone: GYM_TIME_ZONE,
+        timeZone: gt.timeZone,
         day: "numeric",
         month: "short",
         year: "numeric",
       }).formatRange(
-        new Date(cairoToUtc(weekStart, "12:00")),
-        new Date(cairoToUtc(addDays(weekStart, 6), "12:00")),
+        new Date(gt.toUtc(weekStart, "12:00")),
+        new Date(gt.toUtc(addDays(weekStart, 6), "12:00")),
       ),
-    [f.locale, weekStart],
+    [f.locale, weekStart, gt],
   );
 
   return (
@@ -413,7 +415,9 @@ export function SessionsAdmin() {
               onSlotClick={(date, time) => presetDialog.show({ date, startTime: time })}
             />
           )}
-          <p className="hidden text-xs text-muted-foreground md:block">{t("week.tip")}</p>
+          <p className="hidden text-xs text-muted-foreground md:block">
+            {t("week.tip", { zone: isolateLtr(gt.timeZone) })}
+          </p>
         </div>
       ) : (
         <div className="space-y-4">

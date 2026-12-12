@@ -45,7 +45,7 @@ src/
 ├─ components/ui/       shadcn/ui components (copied into the project, editable)
 ├─ components/shared/   app-wide components (Logo, ThemeToggle, ...)
 ├─ features/<module>/   api.ts (HTTP calls) · queries.ts (TanStack Query hooks) · components/
-├─ lib/                 api-client (Axios), api-error, query-client, format (Cairo time, EGP)
+├─ lib/                 api-client (Axios), api-error, query-client, format (EGP; dates in the gym's time zone), gym-time, time-zone
 ├─ store/               Redux Toolkit: auth + UI state
 └─ types/               api.d.ts (generated) + friendly aliases in index.ts
 ```

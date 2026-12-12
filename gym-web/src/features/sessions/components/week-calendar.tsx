@@ -10,13 +10,8 @@ import {
 } from "@/features/sessions/components/session-badges";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
-import {
-  addDays,
-  cairoMinuteOfDay,
-  cairoToUtc,
-  cairoToday,
-  utcToCairoInputs,
-} from "@/lib/cairo-time";
+import { useGymTime } from "@/hooks/use-gym-time";
+import { addDays, type GymTime } from "@/lib/gym-time";
 import { cn } from "@/lib/utils";
 import { isolate } from "@/lib/bidi";
 import type { SessionResponse } from "@/types";
@@ -41,10 +36,10 @@ type PlacedSession = {
  * group, each class takes the first free column in its group, and the group is split into
  * as many columns as it needs.
  */
-function placeDay(sessions: SessionResponse[]): PlacedSession[] {
+function placeDay(sessions: SessionResponse[], gt: GymTime): PlacedSession[] {
   const items = sessions
     .map((session) => {
-      const startMin = cairoMinuteOfDay(session.startDate);
+      const startMin = gt.minuteOfDay(session.startDate);
       const length =
         (new Date(session.endDate).getTime() - new Date(session.startDate).getTime()) / 60_000;
       return { session, startMin, endMin: startMin + length, lane: 0, lanes: 1 };
@@ -104,28 +99,29 @@ export function WeekCalendar({
 }: WeekCalendarProps) {
   const t = useTranslations("Sessions.calendar");
   const f = useFormat();
+  const gt = useGymTime();
   // The current time (drives the red "now" line and which slots are past); null for a moment on load.
   const now = useNow();
-  const today = now ? cairoToday(now) : null;
+  const today = now ? gt.today(now) : null;
   const days = useMemo(
     () => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)),
     [weekStart],
   );
-  // Noon Cairo time of a plain date, so the formatters show that same calendar day.
-  const noonOf = (day: string) => cairoToUtc(day, "12:00");
+  // Noon gym time of a plain date, so the formatters show that same calendar day.
+  const noonOf = (day: string) => gt.toUtc(day, "12:00");
 
-  // Group the week's classes by their Cairo day.
+  // Group the week's classes by their gym-local day.
   const byDay = useMemo(() => {
     const map = new Map<string, SessionResponse[]>(days.map((d) => [d, []]));
     for (const session of sessions ?? []) {
-      map.get(utcToCairoInputs(session.startDate).date)?.push(session);
+      map.get(gt.dayKey(session.startDate))?.push(session);
     }
     return map;
-  }, [days, sessions]);
+  }, [days, sessions, gt]);
 
   const placedByDay = useMemo(
-    () => new Map(days.map((d) => [d, placeDay(byDay.get(d) ?? [])])),
-    [days, byDay],
+    () => new Map(days.map((d) => [d, placeDay(byDay.get(d) ?? [], gt)])),
+    [days, byDay, gt],
   );
 
   // Grow the visible hours to fit every class.
@@ -143,7 +139,7 @@ export function WeekCalendar({
 
   const hours = Array.from({ length: lastHour - firstHour }, (_, i) => firstHour + i);
   const gridHeight = hours.length * HOUR_PX;
-  const nowMinute = now ? cairoMinuteOfDay(now) : null;
+  const nowMinute = now ? gt.minuteOfDay(now) : null;
 
   return (
     <>
@@ -208,7 +204,7 @@ export function WeekCalendar({
                     const time = `${String(hour).padStart(2, "0")}:00`;
                     // Until the browser knows the time, every slot counts as past (not clickable).
                     const past =
-                      now === null || new Date(cairoToUtc(day, time)).getTime() <= now.getTime();
+                      now === null || new Date(gt.toUtc(day, time)).getTime() <= now.getTime();
                     return (
                       <button
                         key={hour}
@@ -217,7 +213,7 @@ export function WeekCalendar({
                         onClick={() => onSlotClick(day, time)}
                         aria-label={t("slotLabel", {
                           day: f.day(noonOf(day)),
-                          time: f.time(cairoToUtc(day, time)),
+                          time: f.time(gt.toUtc(day, time)),
                         })}
                         className={cn(
                           "group absolute inset-x-0 flex items-start justify-end border-t border-dashed border-border/60 p-1",

@@ -38,7 +38,8 @@ import {
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { Link } from "@/i18n/navigation";
-import { cairoDayKey, firstName } from "@/lib/format";
+import { useGymTime } from "@/hooks/use-gym-time";
+import { firstName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { SessionResponse, SessionState } from "@/types";
 
@@ -55,17 +56,18 @@ const DOT_COLOR: Record<SessionState, string> = {
 export function TrainerOverview() {
   const t = useTranslations("TrainerPortal.overview");
   const f = useFormat();
+  const gt = useGymTime();
   const now = useNow();
   const { user } = useAuth();
   const profile = useMyTrainerProfile();
 
-  // The next 7 Cairo days ("2026-10-08", ...), today first. Empty until the browser knows the time.
+  // The next 7 gym-local days ("2026-10-08", ...), today first. Empty until the browser knows the time.
   const dayKeys = useMemo(
     () =>
       now
-        ? Array.from({ length: 7 }, (_, i) => cairoDayKey(new Date(now.getTime() + i * DAY_MS)))
+        ? Array.from({ length: 7 }, (_, i) => gt.dayKey(new Date(now.getTime() + i * DAY_MS)))
         : [],
-    [now],
+    [now, gt],
   );
   const todayKey = dayKeys[0] ?? null;
   const week = useMyWeek(todayKey);
@@ -76,7 +78,7 @@ export function TrainerOverview() {
     const withState = items.map((s) => ({
       session: s,
       state: liveState(s, now),
-      day: cairoDayKey(s.startDate),
+      day: gt.dayKey(s.startDate),
     }));
     const inWeek = withState.filter((x) => dayKeys.includes(x.day));
     const active = inWeek.filter((x) => x.state !== "Cancelled");
@@ -102,7 +104,7 @@ export function TrainerOverview() {
         }))
         .filter((g) => g.sessions.length > 0),
     };
-  }, [week.data, now, dayKeys, todayKey]);
+  }, [week.data, now, dayKeys, todayKey, gt]);
 
   const name = firstName(profile.data?.name ?? user?.fullName ?? "");
   const hello = now ? f.greeting(now) : t("welcome");

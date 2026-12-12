@@ -1,6 +1,6 @@
 import type { useTranslations } from "next-intl";
 import { z } from "zod";
-import { cairoToUtc } from "@/lib/cairo-time";
+import type { GymTime } from "@/lib/gym-time";
 import { validationRules, type ValidationText } from "@/lib/validation";
 import type { BusinessRulesDto } from "@/types";
 
@@ -38,15 +38,16 @@ export function formatMinutes(total: number, t: LengthText): string {
  * The class form, with messages in the current language (pass the "Sessions.errors" and
  * "Validation" translators). The limits (capacity, shortest and longest class) are the gym's business
  * rules from the settings (useGymRules()); `formatLength` writes a length in words, e.g.
- * (m) => formatMinutes(m, tLength).
- * The admin types Cairo date + times (classes never cross midnight), and we convert to UTC only
- * when sending. Mirrors SaveSessionRequestValidator.cs.
+ * (m) => formatMinutes(m, tLength); `gt` is useGymTime().
+ * The admin types a gym-local date + times (classes never cross midnight), and we convert to UTC
+ * only when sending. Mirrors SaveSessionRequestValidator.cs.
  */
 export function sessionSchema(
   t: ErrorText,
   tValidation: ValidationText,
   limits: Pick<BusinessRulesDto, "maxSessionCapacity" | "minSessionMinutes" | "maxSessionMinutes">,
   formatLength: (minutes: number) => string,
+  gt: Pick<GymTime, "toUtc">,
 ) {
   const {
     maxSessionCapacity: maxCapacity,
@@ -72,7 +73,7 @@ export function sessionSchema(
     .superRefine((values, ctx) => {
       if (!values.date || !values.startTime || !values.endTime) return;
 
-      if (new Date(cairoToUtc(values.date, values.startTime)).getTime() <= Date.now()) {
+      if (new Date(gt.toUtc(values.date, values.startTime)).getTime() <= Date.now()) {
         ctx.addIssue({ code: "custom", path: ["startTime"], message: t("future") });
       }
 

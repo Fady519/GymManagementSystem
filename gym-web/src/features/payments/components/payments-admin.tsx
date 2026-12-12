@@ -29,14 +29,8 @@ import {
 import { usePaymentSummary, usePayments } from "@/features/payments/queries";
 import { useFormat } from "@/hooks/use-format";
 import { pageSizeFrom, useClampPage, useListParams } from "@/hooks/use-list-params";
-import {
-  addDays,
-  cairoToUtc,
-  cairoToday,
-  isPlainDate,
-  startOfMonth,
-  startOfWeek,
-} from "@/lib/cairo-time";
+import { useGymTime } from "@/hooks/use-gym-time";
+import { addDays, isPlainDate, startOfMonth, startOfWeek } from "@/lib/gym-time";
 import { cn } from "@/lib/utils";
 import type { PaymentMethod, PaymentResponse, PaymentType } from "@/types";
 import { Link } from "@/i18n/navigation";
@@ -48,13 +42,16 @@ const DEFAULT_PAGE_SIZE = 20;
 const RANGES = ["today", "week", "month", "30d", "all", "custom"] as const;
 type Range = (typeof RANGES)[number];
 
-/** A date range in Cairo days -> the UTC [from, to) the API filters with. `to` is exclusive. */
+/**
+ * A period -> gym-local days [from, to) (`to` is exclusive); the page turns them into the UTC
+ * moments the API filters with. `today` is the gym's today (useGymTime().today()).
+ */
 function rangeToDays(
   range: Range,
   customFrom: string,
   customTo: string,
+  today: string,
 ): { from: string | null; to: string | null } {
-  const today = cairoToday();
   switch (range) {
     case "today":
       return { from: today, to: addDays(today, 1) };
@@ -83,6 +80,7 @@ export function PaymentsAdmin() {
   const tCols = useTranslations("Members.columns");
   const tEnums = useTranslations("Enums");
   const f = useFormat();
+  const gt = useGymTime();
   const params = useListParams();
   const rawRange = params.string("range", "month");
   const range: Range = (RANGES as readonly string[]).includes(rawRange)
@@ -99,12 +97,12 @@ export function PaymentsAdmin() {
   const page = params.number("page", 1);
   const pageSize = pageSizeFrom(params, DEFAULT_PAGE_SIZE);
 
-  const days = rangeToDays(range, customFrom, customTo);
+  const days = rangeToDays(range, customFrom, customTo, gt.today());
   const badCustomRange =
     range === "custom" && days.from !== null && days.to !== null && days.to <= days.from;
   const filters: PaymentFilters = {
-    from: days.from ? cairoToUtc(days.from) : null,
-    to: days.to && !badCustomRange ? cairoToUtc(days.to) : null,
+    from: days.from ? gt.toUtc(days.from) : null,
+    to: days.to && !badCustomRange ? gt.toUtc(days.to) : null,
     method,
     type,
   };
@@ -183,8 +181,8 @@ export function PaymentsAdmin() {
   const periodText =
     range === "custom" && days.from && days.to && !badCustomRange
       ? t("period.between", {
-          from: f.date(cairoToUtc(days.from)),
-          to: f.date(cairoToUtc(addDays(days.to, -1))),
+          from: f.date(gt.toUtc(days.from)),
+          to: f.date(gt.toUtc(addDays(days.to, -1))),
         })
       : t(`period.${range}`);
 

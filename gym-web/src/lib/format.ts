@@ -1,5 +1,8 @@
-/** The gym is in Cairo: every date/time shown to users uses this zone (the API stores UTC). */
-export const GYM_TIME_ZONE = "Africa/Cairo";
+/**
+ * Date formatters take { locale, timeZone }: timeZone is the gym's (see lib/time-zone.ts), the API
+ * stores UTC. In components use useFormat(), which fills both in.
+ */
+export type DateFormatOptions = { locale?: string; timeZone: string };
 
 /**
  * The Intl locale for each site language. Arabic keeps Western digits (1, 2, 3) so prices,
@@ -29,20 +32,23 @@ export function monthlyPrice(price: number, days: number): number {
   return Math.round((price / days) * 30);
 }
 
-/** Formats a UTC date from the API as a Cairo date, e.g. "7 Oct 2026". */
-export function formatDate(utc: string | Date, locale?: string): string {
+/** Formats a UTC date from the API as a date in gym time, e.g. "7 Oct 2026". */
+export function formatDate(utc: string | Date, { locale, timeZone }: DateFormatOptions): string {
   return new Intl.DateTimeFormat(intlLocale(locale), {
-    timeZone: GYM_TIME_ZONE,
+    timeZone,
     day: "numeric",
     month: "short",
     year: "numeric",
   }).format(new Date(utc));
 }
 
-/** Formats a UTC date/time from the API as Cairo time, e.g. "7 Oct 2026, 18:00". */
-export function formatDateTime(utc: string | Date, locale?: string): string {
+/** Formats a UTC date/time from the API in gym time, e.g. "7 Oct 2026, 18:00". */
+export function formatDateTime(
+  utc: string | Date,
+  { locale, timeZone }: DateFormatOptions,
+): string {
   return new Intl.DateTimeFormat(intlLocale(locale), {
-    timeZone: GYM_TIME_ZONE,
+    timeZone,
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -52,61 +58,59 @@ export function formatDateTime(utc: string | Date, locale?: string): string {
   }).format(new Date(utc));
 }
 
-/** Formats a class start for schedules, in Cairo time, e.g. "Thu 8 Oct · 19:00". */
-export function formatClassTime(utc: string | Date, locale?: string): string {
-  return `${formatDay(utc, locale)} · ${formatTime(utc, locale)}`;
+/** Formats a class start for schedules, in gym time, e.g. "Thu 8 Oct · 19:00". */
+export function formatClassTime(utc: string | Date, options: DateFormatOptions): string {
+  return `${formatDay(utc, options)} · ${formatTime(utc, options)}`;
 }
 
-/** Formats a short day, in Cairo, e.g. "Thu 8 Oct". */
-export function formatDay(utc: string | Date, locale?: string): string {
+/** Formats a short day, in gym time, e.g. "Thu 8 Oct". */
+export function formatDay(utc: string | Date, { locale, timeZone }: DateFormatOptions): string {
   return new Intl.DateTimeFormat(intlLocale(locale), {
-    timeZone: GYM_TIME_ZONE,
+    timeZone,
     weekday: "short",
     day: "numeric",
     month: "short",
   }).format(new Date(utc));
 }
 
-/** Day and short month, in Cairo, e.g. "8 Oct" / "8 أكتوبر". */
-export function formatDayMonth(utc: string | Date, locale?: string): string {
+/** Day and short month, in gym time, e.g. "8 Oct" / "8 أكتوبر". */
+export function formatDayMonth(
+  utc: string | Date,
+  { locale, timeZone }: DateFormatOptions,
+): string {
   return new Intl.DateTimeFormat(intlLocale(locale), {
-    timeZone: GYM_TIME_ZONE,
+    timeZone,
     day: "numeric",
     month: "short",
   }).format(new Date(utc));
 }
 
-/** The short weekday name, in Cairo, e.g. "Thu" / "الخميس". */
-export function formatWeekday(utc: string | Date, locale?: string): string {
+/** The short weekday name, in gym time, e.g. "Thu" / "الخميس". */
+export function formatWeekday(utc: string | Date, { locale, timeZone }: DateFormatOptions): string {
   return new Intl.DateTimeFormat(intlLocale(locale), {
-    timeZone: GYM_TIME_ZONE,
+    timeZone,
     weekday: "short",
   }).format(new Date(utc));
 }
 
-/** Formats a long day, in Cairo, e.g. "Thursday 8 October". */
-export function formatLongDay(utc: string | Date, locale?: string): string {
+/** Formats a long day, in gym time, e.g. "Thursday 8 October". */
+export function formatLongDay(utc: string | Date, { locale, timeZone }: DateFormatOptions): string {
   return new Intl.DateTimeFormat(intlLocale(locale), {
-    timeZone: GYM_TIME_ZONE,
+    timeZone,
     weekday: "long",
     day: "numeric",
     month: "long",
   }).format(new Date(utc));
 }
 
-/** Formats only the time, in Cairo, e.g. "18:00". */
-export function formatTime(utc: string | Date, locale?: string): string {
+/** Formats only the time, in gym time, e.g. "18:00". */
+export function formatTime(utc: string | Date, { locale, timeZone }: DateFormatOptions): string {
   return new Intl.DateTimeFormat(intlLocale(locale), {
-    timeZone: GYM_TIME_ZONE,
+    timeZone,
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
   }).format(new Date(utc));
-}
-
-/** The Cairo calendar day of a UTC time, as "YYYY-MM-DD" (handy for grouping by day). */
-export function cairoDayKey(utc: string | Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: GYM_TIME_ZONE }).format(new Date(utc));
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -116,11 +120,14 @@ export function daysUntil(utc: string | Date, now: Date = new Date()): number {
   return Math.max(0, Math.ceil((new Date(utc).getTime() - now.getTime()) / DAY_MS));
 }
 
-/** The part of the day in Cairo, used to pick the right greeting. Browser only (uses the clock). */
-export function dayPart(now: Date = new Date()): "morning" | "afternoon" | "evening" {
+/** The part of the day in gym time, used to pick the right greeting. Browser only (uses the clock). */
+export function dayPart(
+  timeZone: string,
+  now: Date = new Date(),
+): "morning" | "afternoon" | "evening" {
   const hour = Number(
     new Intl.DateTimeFormat("en-GB", {
-      timeZone: GYM_TIME_ZONE,
+      timeZone,
       hour: "2-digit",
       hour12: false,
     }).format(now),

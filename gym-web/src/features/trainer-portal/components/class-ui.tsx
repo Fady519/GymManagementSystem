@@ -62,7 +62,7 @@ export function BookingBadge({
   );
 }
 
-/** "18:00 – 19:00" in Cairo time. Always left-to-right so the range reads the same in Arabic. */
+/** "18:00 – 19:00" in gym time. Always left-to-right so the range reads the same in Arabic. */
 export function TimeRange({ start, end }: { start: string; end: string }) {
   const f = useFormat();
   return (

@@ -29,7 +29,7 @@ import { useCheckIn, useCheckIns } from "@/features/check-ins/queries";
 import { MemberAvatar } from "@/features/members/components/member-avatar";
 import { useFormat } from "@/hooks/use-format";
 import { ApiError } from "@/lib/api-error";
-import { cairoToday } from "@/lib/cairo-time";
+import { useGymTime } from "@/hooks/use-gym-time";
 import { toastError } from "@/lib/notify";
 import { playCue } from "@/lib/sound";
 import { cn } from "@/lib/utils";
@@ -172,6 +172,7 @@ function RecentScans({ today }: { today: string }) {
  */
 export function CheckInDesk() {
   const t = useTranslations("CheckIns.desk");
+  const gt = useGymTime();
   const checkIn = useCheckIn();
   const { mutateAsync, isPending } = checkIn;
   const [outcome, setOutcome] = useState<CheckInOutcome | null>(null);
@@ -355,7 +356,7 @@ export function CheckInDesk() {
         </Card>
 
         <div className="lg:col-span-2">
-          <RecentScans today={cairoToday()} />
+          <RecentScans today={gt.today()} />
         </div>
       </div>
 

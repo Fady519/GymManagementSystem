@@ -29,9 +29,10 @@ import {
 } from "@/features/sessions/schemas";
 import { useTrainers } from "@/features/trainers/queries";
 import { useFormat } from "@/hooks/use-format";
-import { cairoToUtc, cairoToday, utcToCairoInputs } from "@/lib/cairo-time";
+import { useGymTime } from "@/hooks/use-gym-time";
+import type { GymTime } from "@/lib/gym-time";
 import { applyServerErrors } from "@/lib/form-errors";
-import { isolate } from "@/lib/bidi";
+import { isolate, isolateLtr } from "@/lib/bidi";
 import type { SessionResponse } from "@/types";
 
 const FORM_ID = "session-form";
@@ -62,16 +63,20 @@ function addMinutes(time: string, minutes: number): string {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
 
-function defaultsFor(session: SessionResponse | null, preset: SessionPreset | null): SessionValues {
+function defaultsFor(
+  session: SessionResponse | null,
+  preset: SessionPreset | null,
+  gt: GymTime,
+): SessionValues {
   if (session) {
-    const start = utcToCairoInputs(session.startDate);
+    const start = gt.toInputs(session.startDate);
     return {
       categoryId: String(session.categoryId),
       trainerId: String(session.trainerId),
       description: session.description,
       date: start.date,
       startTime: start.time,
-      endTime: utcToCairoInputs(session.endDate).time,
+      endTime: gt.toInputs(session.endDate).time,
       capacity: String(session.capacity),
     };
   }
@@ -80,7 +85,7 @@ function defaultsFor(session: SessionResponse | null, preset: SessionPreset | nu
     categoryId: "",
     trainerId: "",
     description: "",
-    date: preset?.date ?? cairoToday(),
+    date: preset?.date ?? gt.today(),
     startTime,
     endTime: addMinutes(startTime, 60),
     capacity: "15",
@@ -100,12 +105,13 @@ function SessionForm({ session, preset, save, onSaved }: SessionFormProps) {
   const tValidation = useTranslations("Validation");
   const tLength = useTranslations("Sessions.length");
   const f = useFormat();
+  const gt = useGymTime();
   // The gym's limits (from the settings) and the rules with messages in the current language.
   const rules = useGymRules();
   const schema = useMemo(
     () =>
-      sessionSchema(tErrors, tValidation, rules, (minutes) => formatMinutes(minutes, tLength)),
-    [tErrors, tValidation, rules, tLength],
+      sessionSchema(tErrors, tValidation, rules, (minutes) => formatMinutes(minutes, tLength), gt),
+    [tErrors, tValidation, rules, tLength, gt],
   );
   const categories = useCategories();
   const {
@@ -118,7 +124,7 @@ function SessionForm({ session, preset, save, onSaved }: SessionFormProps) {
     formState: { errors },
   } = useForm<SessionValues>({
     resolver: zodResolver(schema),
-    defaultValues: defaultsFor(session, preset),
+    defaultValues: defaultsFor(session, preset, gt),
   });
 
   const [categoryId, startTime, endTime] = useWatch({
@@ -159,8 +165,8 @@ function SessionForm({ session, preset, save, onSaved }: SessionFormProps) {
           trainerId: Number(values.trainerId),
           description: values.description,
           capacity: Number(values.capacity),
-          startDate: cairoToUtc(values.date, values.startTime),
-          endDate: cairoToUtc(values.date, values.endTime),
+          startDate: gt.toUtc(values.date, values.startTime),
+          endDate: gt.toUtc(values.date, values.endTime),
         },
       });
       toast.success(session ? t("updated") : t("scheduled"), {
@@ -270,7 +276,7 @@ function SessionForm({ session, preset, save, onSaved }: SessionFormProps) {
           {...fieldProps("session-date", errors.date?.message)}
           type="date"
           dir="ltr"
-          min={cairoToday()}
+          min={gt.today()}
           {...register("date")}
         />
       </FormField>
@@ -302,7 +308,7 @@ function SessionForm({ session, preset, save, onSaved }: SessionFormProps) {
       </div>
 
       <p className="-mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-        <Clock className="size-3.5" /> {t("cairoTime")}
+        <Clock className="size-3.5" /> {t("gymTime", { zone: isolateLtr(gt.timeZone) })}
       </p>
 
       <FormField

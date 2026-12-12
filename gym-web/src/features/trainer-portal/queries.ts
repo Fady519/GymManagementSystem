@@ -23,7 +23,7 @@ export const trainerPortalKeys = {
   all: ["trainer-portal"] as const,
   profile: () => [...trainerPortalKeys.all, "profile"] as const,
   lists: () => [...trainerPortalKeys.all, "list"] as const,
-  // Keyed by the Cairo day, so the window moves forward by itself after midnight.
+  // Keyed by the gym-local day, so the window moves forward by itself after midnight.
   week: (todayKey: string) => [...trainerPortalKeys.lists(), "week", todayKey] as const,
   history: (state: SessionState, page: number, pageSize: number) =>
     [...trainerPortalKeys.lists(), "history", { state, page, pageSize }] as const,
@@ -41,14 +41,14 @@ export function useMyTrainerProfile() {
 
 /**
  * Every class of mine (any state) from yesterday to 8 days ahead, soonest first: one request feeds
- * the "today", "happening now" and "this week" sections. The page groups them by Cairo day.
+ * the "today", "happening now" and "this week" sections. The page groups them by gym-local day.
  * `todayKey` is null until the browser knows the time (see useNow), so the query waits for it.
  */
 export function useMyWeek(todayKey: string | null) {
   return useQuery({
     queryKey: trainerPortalKeys.week(todayKey ?? ""),
     queryFn: () => {
-      // A wide window (24h back, 8 days ahead) so no class is missed at the day edges in Cairo.
+      // A wide window (24h back, 8 days ahead) so no class is missed at the gym's day edges.
       const now = Date.now();
       return getMySessions({
         from: new Date(now - DAY_MS).toISOString(),

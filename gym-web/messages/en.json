@@ -1554,7 +1554,7 @@
       "stats": "{classes, plural, one {# class} other {# classes}} · {booked, plural, one {# booking} other {# bookings}} · {fill} full",
       "cancelled": "{count} cancelled",
       "loadError": "We couldn't load this week",
-      "tip": "Tip: click an empty slot to schedule a class at that time. Times are Cairo time."
+      "tip": "Tip: click an empty slot to schedule a class at that time. Times are in the gym's time zone ({zone})."
     },
     "empty": {
       "filteredTitle": "No classes match",
@@ -1618,7 +1618,7 @@
       "end": "Ends",
       "lengthHint": "{length} class",
       "lengthRange": "{min} to {max}",
-      "cairoTime": "All times are Cairo time.",
+      "gymTime": "All times are in the gym's time zone ({zone}).",
       "capacity": "Spots",
       "capacityBooked": "{count, plural, one {# member already booked, so at least #.} other {# members already booked, so at least #.}}",
       "capacityMax": "Up to {max, plural, one {# member} other {# members}} per class.",
