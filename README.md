@@ -13,7 +13,7 @@
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-440%20passing-16A34A?style=flat-square&logo=xunit&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-481%20passing-16A34A?style=flat-square&logo=xunit&logoColor=white)
 
 **A real gym, end to end:** a public website, an admin dashboard for the front desk,<br/>
 a portal for trainers and a portal for members — in English and Arabic (RTL), light and dark.
@@ -62,6 +62,18 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
     <td><img src=".github/screenshots/admin-member-detail.png" alt="Member profile"/><p align="center"><b>Member profile</b> — online account: invite link (copy / WhatsApp) or temporary password</p></td>
     <td><img src=".github/screenshots/admin-settings-arabic.png" alt="Gym settings in Arabic"/><p align="center"><b>Gym settings</b> — details, website texts, opening hours and business rules</p></td>
   </tr>
+  <tr>
+    <td><img src=".github/screenshots/admin-reports.png" alt="Reports"/><p align="center"><b>Reports</b> — revenue, memberships, attendance and trainers for any period, Excel export</p></td>
+    <td><img src=".github/screenshots/admin-settings-branding.png" alt="Branding settings"/><p align="center"><b>Branding</b> — logo, hero image, brand colour and map from the settings</p></td>
+  </tr>
+  <tr>
+    <td><img src=".github/screenshots/membership-card.png" alt="Printable membership card"/><p align="center"><b>Membership card</b> — printable at bank-card size, with the check-in QR code</p></td>
+    <td><img src=".github/screenshots/payment-receipt.png" alt="Payment receipt"/><p align="center"><b>Receipts</b> — printable receipt for every payment and refund</p></td>
+  </tr>
+  <tr>
+    <td><img src=".github/screenshots/admin-settings-hours.png" alt="Opening hours settings"/><p align="center"><b>Opening hours</b> — per day, plus dated special hours (e.g. Ramadan)</p></td>
+    <td><img src=".github/screenshots/admin-reports-arabic.png" alt="Reports in Arabic"/><p align="center"><b>Reports in Arabic</b> — every page is bilingual and right-to-left</p></td>
+  </tr>
 </table>
 
 <p align="center">
@@ -82,7 +94,9 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
 - Landing page rendered on the server and cached with Next.js 16 **Cache Components** (`"use cache"`): instant load, refreshed in the background about once a minute.
 - Live numbers (active members, coaches, classes this week, "from EGP X / month"), plans, programs, weekly schedule, coaches and contact details — all from the database.
 - "Open now · until 22:00" badge computed from the per-day opening hours and dated special hours (e.g. Ramadan) in the gym's time zone (Africa/Cairo).
-- Gym name, tagline, hero texts, About text (English / Arabic) and an optional brand colour are edited in the dashboard; plan cards show each plan's own features; coach cards show photos and short bios.
+- Gym name, tagline, hero texts, About text (English / Arabic), logo, hero image and an optional brand colour are edited in the dashboard; plan cards show each plan's own features; coach cards show photos and short bios.
+- Plans, programs and classes have English and Arabic names/descriptions; each page shows the visitor's language (falling back to the other one).
+- Optional Google Maps embed in the contact section, loaded only when the visitor clicks it (no Google request before that).
 - Self sign-up for new members; SEO metadata, sitemap and Open Graph previews.
 </details>
 
@@ -92,10 +106,14 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
 - **Dashboard:** KPIs and charts (revenue vs refunds, member growth, plan mix, check-ins), with period comparison.
 - **Members:** multi-step create wizard (online account + invite in the same step), profile photo upload, health record. Works without a mail server: when the invite email can't be sent the admin gets the one-time link (copy / WhatsApp), or sets a temporary password that must be changed at first login.
 - **Memberships:** sell, renew (queued after the current one), freeze / unfreeze (limits per membership), cancel with partial refund.
-- **Payments:** every purchase, renewal and refund with method and the staff member who received it.
+- **Payments:** every purchase, renewal and refund with method and the staff member who received it; a printable receipt for each one (save it as PDF from the print dialog).
+- **Membership cards:** printable bank-card-size card with photo, member number, plan, end date and the check-in QR code.
+- **Reports:** pick a period and see revenue (income − refunds) by day, plan and method, new members, memberships sold / renewed / frozen / cancelled, check-ins, class attendance rate and a per-trainer table; print it or export it to Excel. Everything is computed by the API.
+- **Visits:** each member's check-in history with "visits this month" and a weekly streak.
+- **Emails** (when SMTP is configured, e.g. Gmail): invites, welcome, booking confirmation, class cancellation and a daily membership-expiry reminder (N days before, set in the settings; sent once per membership). Each email goes out in the user's own language (English, or Arabic right-to-left), and a failed email never fails the request.
 - **Classes:** schedule with capacity, trainer clash detection and trainer-speciality checks; cancelling a class notifies booked members by email.
 - **Check-in desk:** scan a member's QR code with the camera (or type / USB-scan the code); one allowed check-in per day, refused scans logged with the reason.
-- **Trainers** (photo, bilingual bio), **plans** (per-plan features), **programs**, **gym settings** (name, contact, map, website texts, brand colour, per-day + special opening hours, and the business rules: session capacity/length, cancellation deadline, freeze limits) and **Excel exports**.
+- **Trainers** (photo, bilingual bio), **plans** (per-plan features), **programs**, **gym settings** (name, contact, logo, hero image, map, website texts, brand colour, expiry-reminder days, per-day + special opening hours, and the business rules: session capacity/length, cancellation deadline, freeze limits) and **Excel exports**.
 - **My account** for every role: name, photo and password (trainers also edit their public bio).
 </details>
 
@@ -109,9 +127,10 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
 <details>
 <summary><b>🙋 Member portal</b></summary>
 
-- Membership card with days left; personal QR check-in code.
+- Membership card with days left; personal QR check-in code and a printable membership card.
 - Book / cancel classes (capacity, overlapping bookings and the cancellation deadline from the gym settings are enforced by the API).
-- Bookings, payment history and profile.
+- Visit history with visits this month and the current weekly streak.
+- Bookings, payment history with printable receipts, and profile.
 </details>
 
 <details>
@@ -141,7 +160,7 @@ flowchart LR
 | `GymManagementAPI` | Controllers, JWT auth & policies, rate limiting, ProblemDetails, security headers, Swagger, Serilog, health checks |
 | `GymManagementBLL` | Services and business rules, DTOs, FluentValidation validators, `Result<T>` error model |
 | `GymManagementDAL` | EF Core 10 entities & migrations, ASP.NET Core Identity, generic repository + Unit of Work |
-| `GymManagement.Tests` | 440 xUnit integration tests against a real SQL Server (`WebApplicationFactory`) |
+| `GymManagement.Tests` | 481 xUnit integration tests against a real SQL Server (`WebApplicationFactory`) |
 | `gym-web` | Next.js 16 App Router frontend (TypeScript, Tailwind CSS 4, shadcn/ui) |
 
 ---
@@ -169,7 +188,7 @@ flowchart LR
 - Lighthouse (desktop, live site): **100 Accessibility · 100 Best Practices · 100 SEO**.
 
 **Quality**
-- 440 backend integration tests (auth flows, every business rule, permissions, contract snapshots) + Playwright end-to-end tests.
+- 481 backend integration tests (auth flows, every business rule, permissions, contract snapshots) + Playwright end-to-end tests.
 - 0 build warnings, Conventional Commits, one branch per phase.
 
 ---
