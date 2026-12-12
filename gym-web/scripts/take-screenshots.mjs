@@ -80,7 +80,10 @@ async function logIn(page, email) {
   const page = await newPage();
   await logIn(page, "admin@demo.gym");
 
-  for (const [locale, suffix] of [["en", ""], ["ar", "-arabic"]]) {
+  for (const [locale, suffix] of [
+    ["en", ""],
+    ["ar", "-arabic"],
+  ]) {
     await page.goto(`${BASE_URL}/${locale}/dashboard`);
     await shot(page, `admin-dashboard${suffix}`);
 
@@ -91,15 +94,43 @@ async function logIn(page, email) {
     // member row whose link is a real id (not /members/new).
     await page.goto(`${BASE_URL}/${locale}/dashboard/members?search=Omar%20Hassan`);
     await settle(page);
-    const hrefs = await page.locator('a[href*="/dashboard/members/"]').evaluateAll((links) =>
-      links.map((a) => a.getAttribute("href")).filter((h) => /\/members\/\d+$/.test(h ?? "")),
-    );
+    const hrefs = await page
+      .locator('a[href*="/dashboard/members/"]')
+      .evaluateAll((links) =>
+        links.map((a) => a.getAttribute("href")).filter((h) => /\/members\/\d+$/.test(h ?? "")),
+      );
     await page.goto(`${BASE_URL}${hrefs[0] ?? `/${locale}/dashboard/members/1`}`);
     await page.waitForURL(/\/dashboard\/members\/\d+/);
     await shot(page, `admin-member-detail${suffix}`);
 
     await page.goto(`${BASE_URL}/${locale}/dashboard/settings`);
     await shot(page, `admin-settings${suffix}`);
+
+    await page.goto(`${BASE_URL}/${locale}/dashboard/reports`);
+    await shot(page, `admin-reports${suffix}`);
+  }
+
+  // Settings: branding (logo, hero image, colour; in the identity section) and the opening hours editor.
+  // A taller window instead of fullPage: the sidebar and the sticky save bar stay in place.
+  await page.setViewportSize({ width: 1440, height: 1320 });
+  await page.goto(`${BASE_URL}/en/dashboard/settings`);
+  await shot(page, "admin-settings-branding");
+  await page.goto(`${BASE_URL}/en/dashboard/settings?section=hours`);
+  await shot(page, "admin-settings-hours");
+  await page.setViewportSize(DESKTOP);
+
+  // Printable membership card and payment receipt.
+  await page.goto(`${BASE_URL}/en/dashboard/members/1/card`);
+  await shot(page, "membership-card");
+  await page.goto(`${BASE_URL}/en/dashboard/payments`);
+  await settle(page);
+  const receipt = await page.locator('a[href*="/receipt"]').first().getAttribute("href");
+  if (receipt) {
+    const path = receipt.replace(/^\/(en|ar)(?=\/)/, "");
+    await page.goto(`${BASE_URL}/en${path}`);
+    await shot(page, "payment-receipt");
+    await page.goto(`${BASE_URL}/ar${path}`);
+    await shot(page, "payment-receipt-arabic");
   }
 
   await page.goto(`${BASE_URL}/en/dashboard/sessions`);
