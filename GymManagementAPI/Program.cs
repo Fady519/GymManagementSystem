@@ -65,10 +65,14 @@ if (!app.Environment.IsDevelopment())
         app.UseHttpsRedirection();
 }
 
-// Swagger is on in every environment: the API documentation is part of the portfolio.
+// Swagger (API documentation + test page): "Swagger:Enabled" switches it on or off.
+// Default: on everywhere except Production, so a client's live API doesn't publish its documentation.
 // It only describes the endpoints; calling them still needs a valid token.
-app.UseSwagger();
-app.UseSwaggerUI(options => options.DocumentTitle = "Gym Management API");
+if (app.Configuration.GetValue<bool?>("Swagger:Enabled") ?? !app.Environment.IsProduction())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(options => options.DocumentTitle = "Gym Management API");
+}
 
 // Uploaded photos: /uploads/members/{guid}.jpg is read straight from the uploads folder.
 // (SecurityHeadersMiddleware already adds "nosniff", so the browser trusts our image Content-Type.)
