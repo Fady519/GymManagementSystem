@@ -4,6 +4,7 @@ import {
   getUsers,
   resendUserInvite,
   setUserStatus,
+  setUserTemporaryPassword,
   type UserListParams,
 } from "@/features/users/api";
 import type { CreateAdminRequest } from "@/types";
@@ -40,6 +41,15 @@ export function useCreateAdmin() {
 
 export function useResendUserInvite() {
   return useMutation({ mutationFn: (id: number) => resendUserInvite(id) });
+}
+
+export function useSetUserTemporaryPassword() {
+  const refresh = useRefreshUsers();
+  return useMutation({
+    mutationFn: ({ id, password }: { id: number; password: string }) =>
+      setUserTemporaryPassword(id, password),
+    onSuccess: refresh,
+  });
 }
 
 export function useSetUserStatus() {

@@ -3,6 +3,7 @@ import type {
   CreateAdminRequest,
   CreatedUserResponse,
   InviteResponse,
+  TemporaryPasswordRequest,
   UserResponse,
   UserResponsePagedResult,
 } from "@/types";
@@ -32,8 +33,9 @@ export async function getUsers(params: UserListParams): Promise<UserResponsePage
 }
 
 /**
- * POST /api/users/admins (Super admin only). Creates an Admin login with no password and emails
- * them an invite link to choose one. inviteSent = false means the email failed (resend it later).
+ * POST /api/users/admins (Super admin only). Creates an Admin login: with temporaryPassword set,
+ * they log in with it (and must change it); otherwise they get an invite link by email to choose
+ * one. inviteSent = false + inviteLink means the email failed and the link can be shared by hand.
  */
 export async function createAdmin(body: CreateAdminRequest): Promise<CreatedUserResponse> {
   const response = await apiClient.post<CreatedUserResponse>("/api/users/admins", body);
@@ -43,6 +45,16 @@ export async function createAdmin(body: CreateAdminRequest): Promise<CreatedUser
 /** POST /api/users/{id}/resend-invite. 409 once the person has chosen a password. */
 export async function resendUserInvite(id: number): Promise<InviteResponse> {
   const response = await apiClient.post<InviteResponse>(`/api/users/${id}/resend-invite`);
+  return response.data;
+}
+
+/**
+ * POST /api/users/{id}/temporary-password (Super admin only): sets a password the person must
+ * change at their next login. 403 User.CannotChangeSuperAdminPassword for a Super admin.
+ */
+export async function setUserTemporaryPassword(id: number, password: string): Promise<UserResponse> {
+  const body: TemporaryPasswordRequest = { password };
+  const response = await apiClient.post<UserResponse>(`/api/users/${id}/temporary-password`, body);
   return response.data;
 }
 

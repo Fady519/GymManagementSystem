@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import { Mail, Plus, SearchX, ShieldAlert, UserCheck, UserX, Users } from "lucide-react";
+import { KeyRound, Mail, Plus, SearchX, ShieldAlert, UserCheck, UserX, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -20,21 +20,28 @@ import { RowActions, type RowAction } from "@/components/data-table/row-actions"
 import { SearchInput } from "@/components/data-table/search-input";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
+import { InviteLinkDialog, useInviteLinkDialog } from "@/components/shared/invite-link-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
+import { TemporaryPasswordDialog } from "@/components/shared/temporary-password";
 import { useAuth } from "@/features/auth/hooks";
 import { USER_ROLES, type UserRole } from "@/features/users/api";
 import { AdminFormSheet } from "@/features/users/components/admin-form-sheet";
-import { useResendUserInvite, useSetUserStatus, useUsers } from "@/features/users/queries";
+import {
+  useResendUserInvite,
+  useSetUserStatus,
+  useSetUserTemporaryPassword,
+  useUsers,
+} from "@/features/users/queries";
 import { useDialogState } from "@/hooks/use-dialog-state";
 import { useFormat } from "@/hooks/use-format";
 import { pageSizeFrom, useClampPage, useListParams } from "@/hooks/use-list-params";
 import { initialsOf } from "@/lib/format";
-import { toastError, toastInvite } from "@/lib/notify";
+import { toastError } from "@/lib/notify";
 import { isolate } from "@/lib/bidi";
 import { roleKey } from "@/lib/roles";
 import { cn } from "@/lib/utils";
-import type { UserResponse } from "@/types";
+import type { CreatedUserResponse, UserResponse } from "@/types";
 
 const col = createColumns<UserResponse>();
 const DEFAULT_PAGE_SIZE = 10;
@@ -90,19 +97,32 @@ export function UsersAdmin() {
 
   const resend = useResendUserInvite();
   const setStatus = useSetUserStatus();
+  const setTemporaryPassword = useSetUserTemporaryPassword();
+  const inviteLink = useInviteLinkDialog();
   const form = useDialogState<null>();
   const confirmDisable = useDialogState<UserResponse>();
+  const temporaryPassword = useDialogState<UserResponse>();
   const { show: showDisable } = confirmDisable;
+  const { show: showTemporaryPassword } = temporaryPassword;
   const { mutate: resendInvite } = resend;
   const { mutate: changeStatus } = setStatus;
+  const { report: reportInvite } = inviteLink;
+
+  // Admin accounts have no phone number: WhatsApp lets the super admin pick the chat.
+  const onInvited = useCallback(
+    (result: CreatedUserResponse) =>
+      reportInvite(result, { name: result.user.fullName, email: result.user.email, phone: null }),
+    [reportInvite],
+  );
 
   const onResend = useCallback(
     (user: UserResponse) =>
       resendInvite(user.id, {
-        onSuccess: (result) => toastInvite(user.fullName, user.email, result.inviteSent),
+        onSuccess: (result) =>
+          reportInvite(result, { name: user.fullName, email: user.email, phone: null }),
         onError: (error) => toastError(t("invite.failed", { name: isolate(user.fullName) }), error),
       }),
-    [resendInvite, t],
+    [resendInvite, reportInvite, t],
   );
 
   const onEnable = useCallback(
@@ -172,8 +192,8 @@ export function UsersAdmin() {
           meta: { className: "w-12 text-end" },
           cell: ({ row }) => {
             const user = row.original;
-            // A Super admin can't be disabled (the API refuses), and that's the only thing
-            // the menu could offer for them, so their row has no menu at all.
+            // A Super admin can't be disabled and their password can't be set here (the API
+            // refuses both), so their row has no menu at all.
             if (user.roles.includes("SuperAdmin")) return null;
             const actions: RowAction[] = [];
             if (user.isActive && user.invitePending)
@@ -181,6 +201,12 @@ export function UsersAdmin() {
                 label: t("actions.resendInvite"),
                 icon: Mail,
                 onSelect: () => onResend(user),
+              });
+            if (user.isActive)
+              actions.push({
+                label: t("actions.temporaryPassword"),
+                icon: KeyRound,
+                onSelect: () => showTemporaryPassword(user),
               });
             actions.push(
               user.isActive
@@ -201,7 +227,7 @@ export function UsersAdmin() {
           },
         }),
       ]),
-    [t, tRoles, f, onResend, onEnable, showDisable],
+    [t, tRoles, f, onResend, onEnable, showDisable, showTemporaryPassword],
   );
 
   // An Admin who types /dashboard/users by hand: explain instead of showing an API error.
@@ -322,7 +348,19 @@ export function UsersAdmin() {
         />
       )}
 
-      <AdminFormSheet open={form.open} onOpenChange={form.setOpen} />
+      <AdminFormSheet open={form.open} onOpenChange={form.setOpen} onInvited={onInvited} />
+      <InviteLinkDialog {...inviteLink.dialogProps} />
+      <TemporaryPasswordDialog
+        open={temporaryPassword.open}
+        onOpenChange={temporaryPassword.setOpen}
+        name={temporaryPassword.item?.fullName ?? ""}
+        onSubmit={async (password) => {
+          const user = temporaryPassword.item;
+          // Never offered for a Super admin; the API refuses it anyway (403).
+          if (!user || user.roles.includes("SuperAdmin")) return;
+          await setTemporaryPassword.mutateAsync({ id: user.id, password });
+        }}
+      />
 
       <ConfirmDialog
         open={confirmDisable.open}
