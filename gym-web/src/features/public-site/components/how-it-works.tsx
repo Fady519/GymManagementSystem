@@ -1,14 +1,23 @@
 import { CreditCard, QrCode, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Section } from "@/features/public-site/components/section";
+import type { BusinessRulesDto } from "@/types";
 
-/** Three steps from visitor to member. Each step matches a real feature of the system. */
-export function HowItWorks() {
+/**
+ * Three steps from visitor to member. Each step matches a real feature of the system.
+ * The cancellation note uses the deadline from Gym settings (hidden when the settings can't be loaded).
+ */
+export function HowItWorks({ rules }: { rules: BusinessRulesDto | null }) {
   const t = useTranslations("Home.how");
   const steps = [
     { icon: UserPlus, title: t("step1Title"), body: t("step1Body") },
     { icon: CreditCard, title: t("step2Title"), body: t("step2Body") },
-    { icon: QrCode, title: t("step3Title"), body: t("step3Body") },
+    {
+      icon: QrCode,
+      title: t("step3Title"),
+      body: t("step3Body"),
+      note: rules ? t("cancelNote", { count: rules.cancellationDeadlineHours }) : null,
+    },
   ];
 
   return (
@@ -24,6 +33,7 @@ export function HowItWorks() {
             </span>
             <h3 className="text-lg font-semibold">{step.title}</h3>
             <p className="text-sm text-pretty text-muted-foreground">{step.body}</p>
+            {step.note && <p className="text-sm text-pretty text-muted-foreground">{step.note}</p>}
           </li>
         ))}
       </ol>

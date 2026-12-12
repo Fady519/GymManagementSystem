@@ -11,6 +11,7 @@ import {
   getPublicTrainers,
   getUpcomingClasses,
 } from "@/features/public-site/api";
+import { AboutSection } from "@/features/public-site/components/about-section";
 import { CoachesSection } from "@/features/public-site/components/coaches-section";
 import { ContactSection } from "@/features/public-site/components/contact-section";
 import { CtaBand } from "@/features/public-site/components/cta-band";
@@ -93,11 +94,12 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       <SiteHeader />
       <main className="flex-1">
         <HeroSection stats={stats} gym={gym} />
+        <AboutSection gym={gym} />
         <PlansSection plans={plans} />
         <ProgramsSection programs={programs} trainers={trainers} />
         <ScheduleSection sessions={sessions} />
         <CoachesSection trainers={trainers} />
-        <HowItWorks />
+        <HowItWorks rules={gym?.rules ?? null} />
         <ContactSection gym={gym} />
         <CtaBand whatsApp={gym?.whatsApp ?? null} />
       </main>

@@ -1,24 +1,38 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Logo } from "@/components/shared/logo";
 import { Link } from "@/i18n/navigation";
+import { localized } from "@/features/public-site/localized";
 import { telLink } from "@/features/public-site/contact-links";
 import { CurrentYear } from "@/features/public-site/components/current-year";
 import { useSectionLinks } from "@/features/public-site/components/site-header";
 import type { GymSettingsResponse } from "@/types";
 
-/** Footer: short about text, section links, member links and the contact details. */
+/**
+ * Footer: the gym's About text (from Gym settings, page language first, then the other language,
+ * then a neutral default), section links, member links and the contact details.
+ */
 export function SiteFooter({ gym, year }: { gym: GymSettingsResponse | null; year: number }) {
   const t = useTranslations("Home.footer");
   const tCommon = useTranslations("Common");
+  const locale = useLocale();
   const links = useSectionLinks();
   const name = gym?.gymName ?? tCommon("brand");
+  const about = localized(locale, gym?.aboutEn, gym?.aboutAr);
 
   return (
     <footer className="border-t">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-[1.5fr_1fr_1fr_1.2fr]">
         <div className="space-y-4">
           <Logo />
-          <p className="max-w-xs text-sm text-pretty text-muted-foreground">{t("tagline")}</p>
+          {about ? (
+            <p dir="auto" className="line-clamp-4 max-w-xs text-sm text-pretty text-muted-foreground">
+              {about}
+            </p>
+          ) : (
+            <p className="max-w-xs text-sm text-pretty text-muted-foreground">
+              {t("about", { gym: name })}
+            </p>
+          )}
         </div>
 
         <FooterColumn title={t("explore")}>
@@ -39,7 +53,7 @@ export function SiteFooter({ gym, year }: { gym: GymSettingsResponse | null; yea
           </li>
           <li>
             <Link href="/register" className="hover:text-foreground">
-              {t("join")}
+              {t("join", { gym: name })}
             </Link>
           </li>
         </FooterColumn>

@@ -1,12 +1,17 @@
 import Image from "next/image";
 import { ArrowRight, CalendarDays } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { localized } from "@/features/public-site/localized";
 import { CountUp } from "@/features/public-site/components/count-up";
 import { OpenNowBadge } from "@/features/public-site/components/open-now-badge";
 import type { GymSettingsResponse, PublicStatsResponse } from "@/types";
 
-/** Headline, call-to-action buttons and the live numbers from GET /api/public/stats. */
+/**
+ * Headline, call-to-action buttons and the live numbers from GET /api/public/stats.
+ * Tagline, title and subtitle come from Gym settings (page language first, then the other
+ * language, then a neutral default message).
+ */
 export function HeroSection({
   stats,
   gym,
@@ -15,6 +20,12 @@ export function HeroSection({
   gym: GymSettingsResponse | null;
 }) {
   const t = useTranslations("Home");
+  const tCommon = useTranslations("Common");
+  const locale = useLocale();
+  const name = gym?.gymName ?? tCommon("brand");
+  const tagline = localized(locale, gym?.taglineEn, gym?.taglineAr);
+  const title = localized(locale, gym?.heroTitleEn, gym?.heroTitleAr);
+  const subtitle = localized(locale, gym?.heroSubtitleEn, gym?.heroSubtitleAr);
 
   // Only numbers that are worth showing: a brand-new gym with 0 members simply hides that tile.
   const tiles = stats
@@ -36,12 +47,18 @@ export function HeroSection({
         <div className="space-y-7">
           {gym && <OpenNowBadge hours={gym} />}
           <p className="text-sm font-semibold tracking-widest text-primary uppercase">
-            {t("hero.eyebrow")}
+            {tagline ?? t("hero.eyebrow")}
           </p>
           <h1 className="text-4xl leading-tight font-extrabold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-            {t("hero.titleStart")} <span className="text-primary">{t("hero.titleHighlight")}</span>
+            {title ??
+              t.rich("hero.title", {
+                gym: name,
+                highlight: (chunks) => <span className="text-primary">{chunks}</span>,
+              })}
           </h1>
-          <p className="max-w-xl text-lg text-pretty text-muted-foreground">{t("hero.subtitle")}</p>
+          <p className="max-w-xl text-lg text-pretty whitespace-pre-line text-muted-foreground">
+            {subtitle ?? t("hero.subtitle")}
+          </p>
           <div className="flex flex-wrap gap-3">
             <Button size="lg" asChild>
               <a href="#memberships">
