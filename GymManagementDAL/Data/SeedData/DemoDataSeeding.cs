@@ -149,6 +149,24 @@ namespace GymManagementDAL.Data.SeedData
                 ("Giza", "Faisal St"), ("Giza", "El Haram St"), ("Giza", "Gameat El Dowal St"), ("Alexandria", "Fouad St"),
             ];
             private static readonly string[] BloodTypes = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
+            /// <summary>Arabic names of the demo classes (the website shows them on Arabic pages).</summary>
+            private static readonly Dictionary<string, string> ClassNamesAr = new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Full Body Strength"] = "قوة الجسم بالكامل",
+                ["Cardio Burn"] = "كارديو لحرق الدهون",
+                ["Core and Mobility"] = "عضلات البطن والمرونة",
+                ["Morning Yoga Flow"] = "يوجا الصباح",
+                ["Power Yoga"] = "باور يوجا",
+                ["Stretch and Relax"] = "إطالة واسترخاء",
+                ["Boxing Basics"] = "أساسيات الملاكمة",
+                ["Boxing Conditioning"] = "لياقة الملاكمة",
+                ["Pads and Footwork"] = "وسائد الملاكمة وحركة القدمين",
+                ["CrossFit WOD"] = "تمرين كروس فت اليومي",
+                ["HIIT Circuit"] = "دائرة تمارين عالية الشدة",
+                ["Olympic Lifting"] = "رفع أثقال أولمبي",
+                ["Group Training"] = "تدريب جماعي",
+            };
+
             private static readonly Dictionary<string, string[]> ClassNames = new(StringComparer.OrdinalIgnoreCase)
             {
                 ["General Fitness"] = ["Full Body Strength", "Cardio Burn", "Core and Mobility"],
@@ -412,10 +430,12 @@ namespace GymManagementDAL.Data.SeedData
                         var trainer = trainersToday[i % trainersToday.Count];
                         var start = Utc(day, slots[i].Hour, slots[i].Minute);
                         var names = ClassNames.GetValueOrDefault(trainer.Category.Name, ["Group Training"]);
+                        var description = names[_random.Next(names.Length)];
 
                         Sessions.Add(new Session
                         {
-                            Description = names[_random.Next(names.Length)],
+                            Description = description,
+                            DescriptionAr = ClassNamesAr.GetValueOrDefault(description),
                             Capacity = _random.Next(12, 21),
                             StartDate = start,
                             EndDate = start.AddMinutes(60),
