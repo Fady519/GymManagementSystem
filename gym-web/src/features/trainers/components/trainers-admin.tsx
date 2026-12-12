@@ -1,10 +1,9 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import { Dumbbell, Mail, Pencil, Plus, SearchX, Trash2, UserPlus } from "lucide-react";
+import { Dumbbell, KeyRound, Mail, Pencil, Plus, SearchX, Trash2, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,18 +19,25 @@ import { RowActions } from "@/components/data-table/row-actions";
 import { SearchInput } from "@/components/data-table/search-input";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
+import { InviteLinkDialog, useInviteLinkDialog } from "@/components/shared/invite-link-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
+import { TemporaryPasswordDialog } from "@/components/shared/temporary-password";
 import { useCategories } from "@/features/categories/queries";
+import { MemberAvatar } from "@/features/members/components/member-avatar";
 import { TrainerFormSheet } from "@/features/trainers/components/trainer-form-sheet";
-import { useDeleteTrainer, useSendTrainerInvite, useTrainers } from "@/features/trainers/queries";
+import {
+  useDeleteTrainer,
+  useSendTrainerInvite,
+  useSetTrainerTemporaryPassword,
+  useTrainers,
+} from "@/features/trainers/queries";
 import { useDialogState } from "@/hooks/use-dialog-state";
 import { useFormat } from "@/hooks/use-format";
 import { pageSizeFrom, useClampPage, useListParams } from "@/hooks/use-list-params";
-import { initialsOf } from "@/lib/format";
-import { isAlreadyActivated, toastError, toastInvite } from "@/lib/notify";
+import { isAlreadyActivated, toastError } from "@/lib/notify";
 import { isolate } from "@/lib/bidi";
-import type { TrainerResponse } from "@/types";
+import type { TrainerResponse, TrainerWithAccountResponse } from "@/types";
 
 const col = createColumns<TrainerResponse>();
 const DEFAULT_PAGE_SIZE = 10;
@@ -57,17 +63,31 @@ export function TrainersAdmin() {
   const categories = useCategories();
   const deleteTrainer = useDeleteTrainer();
   const invite = useSendTrainerInvite();
+  const setTemporaryPassword = useSetTrainerTemporaryPassword();
+  const inviteLink = useInviteLinkDialog();
   const form = useDialogState<TrainerResponse>();
   const confirmDelete = useDialogState<TrainerResponse>();
+  const temporaryPassword = useDialogState<TrainerResponse>();
   const { show: showForm } = form;
   const { show: showDelete } = confirmDelete;
+  const { show: showTemporaryPassword } = temporaryPassword;
   const { mutate: sendInvite } = invite;
+  const { report: reportInvite } = inviteLink;
+
+  const onInvited = useCallback(
+    (result: TrainerWithAccountResponse) =>
+      reportInvite(result, {
+        name: result.trainer.name,
+        email: result.trainer.email,
+        phone: result.trainer.phone,
+      }),
+    [reportInvite],
+  );
 
   const onInvite = useCallback(
     (trainer: TrainerResponse) =>
       sendInvite(trainer.id, {
-        onSuccess: (result) =>
-          toastInvite(result.trainer.name, result.trainer.email, result.inviteSent),
+        onSuccess: onInvited,
         onError: (error) =>
           isAlreadyActivated(error)
             ? toast.info(tInvite("alreadyActive", { name: isolate(trainer.name) }), {
@@ -75,7 +95,7 @@ export function TrainersAdmin() {
               })
             : toastError(tInvite("failed", { name: isolate(trainer.name) }), error),
       }),
-    [sendInvite, tInvite],
+    [sendInvite, onInvited, tInvite],
   );
 
   const columns = useMemo(
@@ -85,11 +105,11 @@ export function TrainersAdmin() {
           header: t("columns.trainer"),
           cell: ({ row }) => (
             <div className="flex min-w-52 items-center gap-3">
-              <Avatar className="size-9">
-                <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
-                  {initialsOf(row.original.name)}
-                </AvatarFallback>
-              </Avatar>
+              <MemberAvatar
+                name={row.original.name}
+                photoUrl={row.original.photoUrl}
+                fallbackClassName="text-xs"
+              />
               <div className="min-w-0">
                 <p className="truncate font-medium">
                   <bdi>{row.original.name}</bdi>
@@ -111,7 +131,7 @@ export function TrainersAdmin() {
           ),
         }),
         col.accessor("categoryName", {
-          header: t("columns.speciality"),
+          header: t("columns.program"),
           cell: ({ getValue }) => (
             <Badge variant="secondary">
               <bdi>{getValue()}</bdi>
@@ -154,6 +174,11 @@ export function TrainersAdmin() {
                   onSelect: () => onInvite(row.original),
                 },
                 {
+                  label: t("actions.temporaryPassword"),
+                  icon: KeyRound,
+                  onSelect: () => showTemporaryPassword(row.original),
+                },
+                {
                   label: t("actions.remove"),
                   icon: Trash2,
                   destructive: true,
@@ -164,7 +189,7 @@ export function TrainersAdmin() {
           ),
         }),
       ]),
-    [t, f, showForm, showDelete, onInvite],
+    [t, f, showForm, showDelete, showTemporaryPassword, onInvite],
   );
 
   const data = trainers.data;
@@ -201,11 +226,11 @@ export function TrainersAdmin() {
           value={categoryId ? String(categoryId) : "all"}
           onValueChange={(value) => params.set({ categoryId: value === "all" ? null : value })}
         >
-          <SelectTrigger className="w-full sm:w-52" aria-label={t("filterSpeciality")}>
+          <SelectTrigger className="w-full sm:w-52" aria-label={t("filterProgram")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">{t("allSpecialities")}</SelectItem>
+            <SelectItem value="all">{t("allPrograms")}</SelectItem>
             {categories.data?.map((category) => (
               <SelectItem key={category.id} value={String(category.id)}>
                 <bdi>{category.name}</bdi> ({f.number(category.trainersCount)})
@@ -295,7 +320,22 @@ export function TrainersAdmin() {
         />
       )}
 
-      <TrainerFormSheet open={form.open} onOpenChange={form.setOpen} trainer={form.item} />
+      <TrainerFormSheet
+        open={form.open}
+        onOpenChange={form.setOpen}
+        trainer={form.item}
+        onInvited={onInvited}
+      />
+      <InviteLinkDialog {...inviteLink.dialogProps} />
+      <TemporaryPasswordDialog
+        open={temporaryPassword.open}
+        onOpenChange={temporaryPassword.setOpen}
+        name={temporaryPassword.item?.name ?? ""}
+        onSubmit={async (password) => {
+          if (!temporaryPassword.item) return;
+          await setTemporaryPassword.mutateAsync({ id: temporaryPassword.item.id, password });
+        }}
+      />
 
       <ConfirmDialog
         open={confirmDelete.open}
