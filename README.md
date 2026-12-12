@@ -3,7 +3,6 @@
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:4F46E5,50:4338CA,100:1E1B4B&height=220&section=header&text=Power%20Fitness&fontSize=58&fontColor=ffffff&fontAlignY=36&desc=Full%20Stack%20Gym%20Management%20System%20%E2%80%94%20ASP.NET%20Core%2010%20%2B%20Next.js%2016&descSize=17&descAlignY=58&descColor=ffffff" width="100%"/>
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-power--fitness--gym.vercel.app-4F46E5?style=for-the-badge&logo=vercel&logoColor=white)](https://power-fitness-gym.vercel.app)
-[![API Docs](https://img.shields.io/badge/API%20Docs-Swagger-85EA2D?style=for-the-badge&logo=swagger&logoColor=black)](http://gymmanagementsystem54.runasp.net/swagger)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Fady%20Kaiser-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/fady-kaiser/)
 
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet&logoColor=white)
@@ -14,7 +13,7 @@
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-379%20passing-16A34A?style=flat-square&logo=xunit&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-440%20passing-16A34A?style=flat-square&logo=xunit&logoColor=white)
 
 **A real gym, end to end:** a public website, an admin dashboard for the front desk,<br/>
 a portal for trainers and a portal for members — in English and Arabic (RTL), light and dark.
@@ -25,8 +24,7 @@ a portal for trainers and a portal for members — in English and Arabic (RTL), 
 
 ## 🚀 Try it in 10 seconds
 
-Open the **[live demo](https://power-fitness-gym.vercel.app/login)** and click one of the one-click demo buttons on the login page,
-or sign in manually:
+Open the **[live demo](https://power-fitness-gym.vercel.app/login)** and sign in with one of the demo accounts:
 
 | Role | Email | Password | What you will see |
 |---|---|---|---|
@@ -45,7 +43,7 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
 
 <table>
   <tr>
-    <td width="50%"><img src=".github/screenshots/home-dark.png" alt="Landing page (dark)"/><p align="center"><b>Landing page</b> — live stats, open/closed badge from opening hours</p></td>
+    <td width="50%"><img src=".github/screenshots/home-dark.png" alt="Landing page (dark)"/><p align="center"><b>Landing page</b> — texts, hours and brand colour from the gym settings</p></td>
     <td width="50%"><img src=".github/screenshots/admin-dashboard.png" alt="Admin dashboard"/><p align="center"><b>Admin dashboard</b> — KPIs, revenue, growth and plan mix</p></td>
   </tr>
   <tr>
@@ -57,8 +55,12 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
     <td><img src=".github/screenshots/trainer-portal.png" alt="Trainer portal"/><p align="center"><b>Trainer portal</b> — today's classes, bookings, attendance rate</p></td>
   </tr>
   <tr>
-    <td><img src=".github/screenshots/admin-sessions.png" alt="Class schedule"/><p align="center"><b>Classes</b> — capacity, trainer clash and category rules</p></td>
+    <td><img src=".github/screenshots/admin-sessions.png" alt="Class schedule"/><p align="center"><b>Classes</b> — capacity, trainer clash and program rules</p></td>
     <td><img src=".github/screenshots/admin-check-in.png" alt="Check-in desk"/><p align="center"><b>Check-in desk</b> — scan the member's QR code with the camera</p></td>
+  </tr>
+  <tr>
+    <td><img src=".github/screenshots/admin-member-detail.png" alt="Member profile"/><p align="center"><b>Member profile</b> — online account: invite link (copy / WhatsApp) or temporary password</p></td>
+    <td><img src=".github/screenshots/admin-settings-arabic.png" alt="Gym settings in Arabic"/><p align="center"><b>Gym settings</b> — details, website texts, opening hours and business rules</p></td>
   </tr>
 </table>
 
@@ -79,7 +81,8 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
 
 - Landing page rendered on the server and cached with Next.js 16 **Cache Components** (`"use cache"`): instant load, refreshed in the background about once a minute.
 - Live numbers (active members, coaches, classes this week, "from EGP X / month"), plans, programs, weekly schedule, coaches and contact details — all from the database.
-- "Open now · until 22:00" badge computed from the gym's opening hours in the gym's time zone (Africa/Cairo).
+- "Open now · until 22:00" badge computed from the per-day opening hours and dated special hours (e.g. Ramadan) in the gym's time zone (Africa/Cairo).
+- Gym name, tagline, hero texts, About text (English / Arabic) and an optional brand colour are edited in the dashboard; plan cards show each plan's own features; coach cards show photos and short bios.
 - Self sign-up for new members; SEO metadata, sitemap and Open Graph previews.
 </details>
 
@@ -87,12 +90,13 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
 <summary><b>🛠️ Admin (front desk & management)</b></summary>
 
 - **Dashboard:** KPIs and charts (revenue vs refunds, member growth, plan mix, check-ins), with period comparison.
-- **Members:** multi-step create wizard, profile photo upload, health record, online-account invitation by email.
+- **Members:** multi-step create wizard (online account + invite in the same step), profile photo upload, health record. Works without a mail server: when the invite email can't be sent the admin gets the one-time link (copy / WhatsApp), or sets a temporary password that must be changed at first login.
 - **Memberships:** sell, renew (queued after the current one), freeze / unfreeze (limits per membership), cancel with partial refund.
 - **Payments:** every purchase, renewal and refund with method and the staff member who received it.
 - **Classes:** schedule with capacity, trainer clash detection and trainer-speciality checks; cancelling a class notifies booked members by email.
 - **Check-in desk:** scan a member's QR code with the camera (or type / USB-scan the code); one allowed check-in per day, refused scans logged with the reason.
-- **Trainers, plans, categories, gym settings** (name, contact, map, opening hours) and **Excel exports**.
+- **Trainers** (photo, bilingual bio), **plans** (per-plan features), **programs**, **gym settings** (name, contact, map, website texts, brand colour, per-day + special opening hours, and the business rules: session capacity/length, cancellation deadline, freeze limits) and **Excel exports**.
+- **My account** for every role: name, photo and password (trainers also edit their public bio).
 </details>
 
 <details>
@@ -106,14 +110,14 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
 <summary><b>🙋 Member portal</b></summary>
 
 - Membership card with days left; personal QR check-in code.
-- Book / cancel classes (capacity, overlapping bookings and a 2-hour cancellation deadline are enforced by the API).
+- Book / cancel classes (capacity, overlapping bookings and the cancellation deadline from the gym settings are enforced by the API).
 - Bookings, payment history and profile.
 </details>
 
 <details>
 <summary><b>🔑 SuperAdmin</b></summary>
 
-- Creates admin accounts (invite email) and enables / disables any account except another SuperAdmin.
+- Creates admin accounts (invite email or temporary password) and enables / disables any account except another SuperAdmin.
 </details>
 
 ---
@@ -137,7 +141,7 @@ flowchart LR
 | `GymManagementAPI` | Controllers, JWT auth & policies, rate limiting, ProblemDetails, security headers, Swagger, Serilog, health checks |
 | `GymManagementBLL` | Services and business rules, DTOs, FluentValidation validators, `Result<T>` error model |
 | `GymManagementDAL` | EF Core 10 entities & migrations, ASP.NET Core Identity, generic repository + Unit of Work |
-| `GymManagement.Tests` | 379 xUnit integration tests against a real SQL Server (`WebApplicationFactory`) |
+| `GymManagement.Tests` | 440 xUnit integration tests against a real SQL Server (`WebApplicationFactory`) |
 | `gym-web` | Next.js 16 App Router frontend (TypeScript, Tailwind CSS 4, shadcn/ui) |
 
 ---
@@ -148,7 +152,8 @@ flowchart LR
 - Short-lived JWT access token (15 min) kept **in memory**; **rotating refresh token** in an `HttpOnly; Secure; SameSite=Lax` cookie, stored **hashed** in the database, with **reuse detection** (a replayed token signs out every session).
 - Role-based policies (SuperAdmin / Admin / Trainer / Member) on every non-public endpoint, guarded by an automated endpoint-security test.
 - Login rate limiting per client IP (proxy-aware), account lockout after 5 failures, security headers, no server banner.
-- Invite and reset links are single-use; passwords are never chosen by staff.
+- Invite and reset links are single-use. Without email, staff can share the invite link or set a temporary password, which the user must replace at the first login.
+- Swagger is off in Production unless `Swagger__Enabled=true`.
 
 **Data integrity**
 - Multi-table writes in one transaction (e.g. sign-up = account + member profile; sale = membership + payment).
@@ -164,7 +169,7 @@ flowchart LR
 - Lighthouse (desktop, live site): **100 Accessibility · 100 Best Practices · 100 SEO**.
 
 **Quality**
-- 379 backend integration tests (auth flows, every business rule, permissions, contract snapshots) + Playwright end-to-end tests.
+- 440 backend integration tests (auth flows, every business rule, permissions, contract snapshots) + Playwright end-to-end tests.
 - 0 build warnings, Conventional Commits, one branch per phase.
 
 ---
