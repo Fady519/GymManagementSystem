@@ -29,7 +29,7 @@ import {
   useMemberMemberships,
   useMemberPayments,
 } from "@/features/members/queries";
-import { MembershipStateBadge } from "@/features/member-portal/components/membership-state-badge";
+import { MembershipStateBadge } from "@/components/shared/membership-state-badge";
 import { bmiOf } from "@/features/member-profile/bmi";
 import { useMembershipActions } from "@/features/memberships/components/membership-actions";
 import { SellMembershipSheet } from "@/features/memberships/components/sell-membership-sheet";

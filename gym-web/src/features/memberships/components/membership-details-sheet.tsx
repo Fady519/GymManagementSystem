@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryError } from "@/components/shared/query-error";
-import { MembershipStateBadge } from "@/features/member-portal/components/membership-state-badge";
+import { MembershipStateBadge } from "@/components/shared/membership-state-badge";
 import { isolate } from "@/lib/bidi";
 import { useMembership } from "@/features/memberships/queries";
 import { PAYMENT_TYPE_STYLE } from "@/features/payments/payment-meta";

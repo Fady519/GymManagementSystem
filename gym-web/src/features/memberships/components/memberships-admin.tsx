@@ -15,7 +15,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ExportButton } from "@/components/shared/export-button";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { MembershipStateBadge } from "@/features/member-portal/components/membership-state-badge";
+import { MembershipStateBadge } from "@/components/shared/membership-state-badge";
 import { MemberAvatar } from "@/features/members/components/member-avatar";
 import { isolate } from "@/lib/bidi";
 import { useMembershipActions } from "@/features/memberships/components/membership-actions";
