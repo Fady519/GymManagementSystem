@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, UserPlus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ import { registerSchema, type RegisterValues } from "@/features/auth/schemas";
 import { isolate } from "@/lib/bidi";
 import { applyServerErrors } from "@/lib/form-errors";
 import { firstName } from "@/lib/format";
+import { preferredLanguage } from "@/lib/localized";
 import { cn } from "@/lib/utils";
 import { GENDERS } from "@/lib/validation";
 import { Link } from "@/i18n/navigation";
@@ -39,6 +40,7 @@ export function RegisterForm() {
   const t = useTranslations("Auth");
   const tValidation = useTranslations("Validation");
   const tGender = useTranslations("Enums.Gender");
+  const locale = useLocale();
   const gym = useGymName();
   const startSession = useStartSession();
   const schema = useMemo(() => registerSchema(tValidation), [tValidation]);
@@ -71,6 +73,8 @@ export function RegisterForm() {
         dateOfBirth: values.dateOfBirth,
         gender: values.gender,
         password: values.password,
+        // Emails (welcome, reminders...) are sent in the language the visitor signed up in.
+        preferredLanguage: preferredLanguage(locale),
       });
       // The name is shown as typed; isolate() keeps an English name readable in an Arabic sentence.
       toast.success(t("register.welcome", { name: isolate(firstName(auth.user.fullName)), gym }));

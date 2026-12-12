@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, LogIn } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField, fieldProps } from "@/components/shared/form-field";
@@ -15,11 +15,13 @@ import { useStartSession } from "@/features/auth/hooks";
 import { useGymName } from "@/features/gym/gym-context";
 import { loginSchema, type LoginValues } from "@/features/auth/schemas";
 import { applyServerErrors } from "@/lib/form-errors";
+import { preferredLanguage } from "@/lib/localized";
 import { Link } from "@/i18n/navigation";
 
 export function LoginForm() {
   const t = useTranslations("Auth");
   const tValidation = useTranslations("Validation");
+  const locale = useLocale();
   const gym = useGymName();
   const startSession = useStartSession();
   // Built from the current language's messages, rebuilt only when the language changes.
@@ -37,7 +39,8 @@ export function LoginForm() {
   const onSubmit = async (values: LoginValues) => {
     try {
       // GuestRedirect (in the auth layout) moves the user on once the session is saved.
-      startSession(await login(values));
+      // The page language becomes the language of the user's emails (reminders, receipts...).
+      startSession(await login({ ...values, preferredLanguage: preferredLanguage(locale) }));
     } catch (error) {
       // e.g. Auth.InvalidCredentials -> "Email or password is incorrect." in the visitor's language.
       applyServerErrors(error, setError, ["email", "password"]);

@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { UserRound } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,6 +18,7 @@ import {
 import { ProfileSection, SaveBar } from "@/features/member-profile/components/profile-section";
 import { useFormat } from "@/hooks/use-format";
 import { applyServerErrors } from "@/lib/form-errors";
+import { preferredLanguage } from "@/lib/localized";
 import { NAME_MAX } from "@/lib/validation";
 import type { AccountProfileResponse } from "@/types";
 
@@ -37,6 +38,7 @@ export function AccountProfileForm({ profile }: { profile: AccountProfileRespons
   const t = useTranslations("Account.profile");
   const tValidation = useTranslations("Validation");
   const f = useFormat();
+  const locale = useLocale();
   const save = useUpdateMyAccount();
   const isTrainer = profile.trainerId !== null;
   const schema = useMemo(
@@ -64,6 +66,8 @@ export function AccountProfileForm({ profile }: { profile: AccountProfileRespons
         // Only trainers have a bio; empty boxes are saved as "no bio".
         bioEn: isTrainer ? values.bioEn.trim() || null : null,
         bioAr: isTrainer ? values.bioAr.trim() || null : null,
+        // Emails follow the language the account is used in.
+        preferredLanguage: preferredLanguage(locale),
       });
       // Start again from what the API saved, so the form is "clean" and shows the stored values.
       reset(toValues(saved));
