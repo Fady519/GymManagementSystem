@@ -49,7 +49,8 @@
     "myBookings": "حجوزاتي",
     "myPayments": "المدفوعات",
     "profile": "ملفي الشخصي",
-    "account": "إعدادات الحساب"
+    "account": "إعدادات الحساب",
+    "reports": "التقارير"
   },
   "Areas": {
     "admin": "إدارة النادي",
@@ -185,7 +186,13 @@
       "follow": "تابعنا",
       "weeklyHours": "مواعيد العمل الأسبوعية",
       "dayRange": "{from} – {to}",
-      "specialHours": "مواعيد خاصة"
+      "specialHours": "مواعيد خاصة",
+      "map": {
+        "title": "خريطة توضح موقع {gym}",
+        "heading": "اعثر علينا على الخريطة",
+        "note": "لا تُحمَّل الخريطة من خرائط Google إلا عند الضغط، وعندها تصل زيارتك إلى Google.",
+        "show": "عرض الخريطة"
+      }
     },
     "cta": {
       "title": "مستعد للبداية؟",
@@ -245,7 +252,9 @@
       "open": "مفتوح",
       "closed": "مغلق",
       "opensOn": "موعد الفتح يوم {day}",
-      "closesOn": "موعد الإغلاق يوم {day}"
+      "closesOn": "موعد الإغلاق يوم {day}",
+      "mapEmbedUrl": "رابط تضمين خرائط Google",
+      "mapEmbedUrlHint": "اختياري. يعرض خريطة على الموقع. افتح ناديك في خرائط Google، واضغط مشاركة ← تضمين خريطة، ثم انسخ الرابط الموجود داخل src=\"…\" فقط (يبدأ بـ https://www.google.com/maps/embed). يمكنك أيضًا لصق الكود كاملًا."
     },
     "errors": {
       "required": "هذا الحقل مطلوب.",
@@ -263,7 +272,8 @@
       "specialMax": "يمكنك إضافة {max, number, latn} فترة كحد أقصى.",
       "maxSessionBelowMin": "لا يمكن أن تكون أطول مدة للحصة أقصر من أقصر مدة.",
       "maxFreezeBelowMin": "لا يمكن أن تكون أطول مدة للتجميد أقصر من أقصر مدة.",
-      "totalFreezeBelowMax": "لا يمكن أن يقل الإجمالي عن أطول مدة للتجميد الواحد."
+      "totalFreezeBelowMax": "لا يمكن أن يقل الإجمالي عن أطول مدة للتجميد الواحد.",
+      "mapEmbed": "الصق الرابط من خرائط Google ← مشاركة ← تضمين خريطة (يبدأ بـ https://www.google.com/maps/embed)."
     },
     "unsaved": "لديك تغييرات غير محفوظة.",
     "discard": "تجاهل",
@@ -376,13 +386,57 @@
         "maxTotalFreezeDays": {
           "label": "إجمالي أيام التجميد للاشتراك",
           "hint": "مجموع كل مرات التجميد للاشتراك الواحد (من {min, number, latn} إلى {max, number, latn} يومًا)، ولا يقل عن أطول مدة للتجميد."
+        },
+        "expiryReminderDays": {
+          "label": "تذكير الانتهاء (أيام قبلها)",
+          "hint": "يصل للعضو بريد تذكير قبل انتهاء اشتراكه بهذا العدد من الأيام ({min}–{max}؛ 0 = إيقاف)."
         }
-      }
+      },
+      "reminders": "التذكيرات",
+      "remindersHint": "رسائل بريد إلكتروني تُرسل للأعضاء قبل انتهاء اشتراكاتهم."
     },
     "savedIdentity": "تم حفظ البيانات",
     "savedTexts": "تم حفظ نصوص الموقع",
     "savedHours": "تم حفظ مواعيد العمل",
-    "savedRules": "تم حفظ قواعد التشغيل"
+    "savedRules": "تم حفظ قواعد التشغيل",
+    "images": {
+      "rules": "JPG أو PNG أو WEBP، حتى 2 ميجابايت. اسحب ملفًا إلى هنا أو اختر واحدًا.",
+      "choose": "اختر صورة",
+      "change": "تغيير الصورة",
+      "upload": "رفع الصورة",
+      "uploading": "جارٍ الرفع…",
+      "remove": "إزالة",
+      "default": "الافتراضية",
+      "previewNote": "معاينة فقط: تُحفظ عند رفعها.",
+      "previewAlt": "معاينة الصورة الجديدة",
+      "sizeKb": "{value} كيلوبايت",
+      "sizeMb": "{value} ميجابايت",
+      "fileType": "اختر صورة بصيغة JPG أو PNG أو WEBP.",
+      "fileSize": "حجم الصورة أكبر من 2 ميجابايت. اختر صورة أصغر.",
+      "fileRead": "تعذّرت قراءة هذا الملف. جرّب ملفًا آخر.",
+      "uploadError": "تعذّر رفع الصورة",
+      "removeError": "تعذّرت إزالة الصورة",
+      "removeBody": "سيعود الموقع والتطبيق لاستخدام الصورة المدمجة.",
+      "removeConfirm": "إزالة الصورة",
+      "logo": {
+        "title": "الشعار",
+        "hint": "يظهر في رأس الموقع وتذييله، وفي التطبيق وصفحات تسجيل الدخول.",
+        "recommended": "الأفضل: صورة مربعة، 256 × 256 بكسل على الأقل.",
+        "currentAlt": "الشعار الحالي",
+        "uploaded": "تم تحديث الشعار",
+        "removed": "تمت إزالة الشعار",
+        "removeTitle": "إزالة الشعار؟"
+      },
+      "hero": {
+        "title": "الصورة الرئيسية",
+        "hint": "الصورة الكبيرة أعلى الموقع، وتُستخدم أيضًا في معاينات الروابط.",
+        "recommended": "الأفضل: صورة طولية (2:3)، 720 × 1080 بكسل على الأقل.",
+        "currentAlt": "الصورة الرئيسية الحالية",
+        "uploaded": "تم تحديث الصورة الرئيسية",
+        "removed": "تمت إزالة الصورة الرئيسية",
+        "removeTitle": "إزالة الصورة الرئيسية؟"
+      }
+    }
   },
   "MemberPortal": {
     "states": {
@@ -1610,7 +1664,7 @@
       "trainerNone": "لا يوجد مدرب مُسنَد إلى هذا البرنامج حتى الآن.",
       "trainerPickType": "اختر البرنامج أولًا",
       "trainerPlaceholder": "اختر المدرب",
-      "description": "العنوان / الوصف",
+      "description": "العنوان / الوصف (بالإنجليزية)",
       "descriptionHint": "يظهر للأعضاء في الجدول، مثل: «تمارين HIIT الصباحية لكامل الجسم».",
       "descriptionPlaceholder": "مثال: يوغا مسائية لجميع المستويات",
       "date": "اليوم",
@@ -1629,7 +1683,10 @@
       "titleNew": "جدولة حصة",
       "descriptionEdit": "يحتفظ الأعضاء الحاجزون بأماكنهم. إذا تغيّر الموعد فأبلغهم بذلك.",
       "descriptionNew": "أضف حصة إلى الجدول. يُفتح الحجز فيها فور الحفظ.",
-      "submitNew": "جدولة الحصة"
+      "submitNew": "جدولة الحصة",
+      "descriptionAr": "العنوان / الوصف (بالعربية)",
+      "descriptionArHint": "اختياري. يظهر للأعضاء الذين يتصفحون بالعربية، ويُستخدم النص الإنجليزي إذا تُرك فارغًا.",
+      "descriptionArPlaceholder": "مثال: يوغا مسائية لجميع المستويات"
     },
     "cancel": {
       "title": "إلغاء هذه الحصة؟",
@@ -1919,9 +1976,9 @@
       "failed": "تعذّر حذف {name}"
     },
     "form": {
-      "name": "اسم الباقة",
+      "name": "اسم الباقة (بالإنجليزية)",
       "namePlaceholder": "مثال: ربع سنوية",
-      "description": "الوصف",
+      "description": "الوصف (بالإنجليزية)",
       "descriptionHint": "يظهر للزوار في قسم الأسعار على الموقع.",
       "descriptionPlaceholder": "مثال: دخول كامل إلى النادي لمدة 3 أشهر مع جميع الحصص.",
       "duration": "المدة (بالأيام)",
@@ -1952,7 +2009,13 @@
         "arabicPlaceholder": "مثال: جميع الحصص الجماعية",
         "add": "إضافة سطر",
         "full": "وصلت إلى الحد الأقصى للسطور"
-      }
+      },
+      "nameAr": "اسم الباقة (بالعربية)",
+      "nameArHint": "اختياري. يظهر في الصفحات العربية، ويُستخدم الاسم الإنجليزي إذا تُرك فارغًا.",
+      "nameArPlaceholder": "مثال: ربع سنوية",
+      "descriptionAr": "الوصف (بالعربية)",
+      "descriptionArHint": "اختياري. يظهر للزوار الذين يتصفحون بالعربية، ويُستخدم الوصف الإنجليزي إذا تُرك فارغًا.",
+      "descriptionArPlaceholder": "مثال: دخول كامل إلى النادي لمدة 3 أشهر مع جميع الحصص."
     },
     "errors": {
       "nameMin": "يجب ألا يقل الاسم عن {min, plural, one {حرف واحد} two {حرفين} few {{min, number, latn} أحرف} many {{min, number, latn} حرفًا} other {{min, number, latn} حرف}}.",
@@ -1980,7 +2043,7 @@
     },
     "actions": {
       "label": "إجراءات {name}",
-      "rename": "إعادة التسمية",
+      "rename": "تعديل",
       "delete": "حذف البرنامج"
     },
     "empty": {
@@ -1996,23 +2059,32 @@
       "failed": "تعذّر حذف {name}"
     },
     "form": {
-      "name": "اسم البرنامج",
+      "name": "اسم البرنامج (بالإنجليزية)",
       "nameHint": "يراه الزوار في قسم البرامج على الموقع، ويُسنَد إليه المدربون.",
       "namePlaceholder": "مثال: كروس فيت",
-      "renamed": "أُعيدت تسمية البرنامج",
+      "renamed": "حُفظ البرنامج",
       "added": "أُضيف البرنامج",
-      "renamedDescription": "أصبح اسمه {name} في كل مكان، بما في ذلك الموقع.",
+      "renamedDescription": "حُدِّث {name} في كل مكان، بما في ذلك الموقع.",
       "addedDescription": "{name} جاهز. أسنِد إليه مدربين وجدوِل حصصه.",
-      "titleEdit": "إعادة تسمية {name}",
+      "titleEdit": "تعديل {name}",
       "titleNew": "برنامج جديد",
-      "descriptionEdit": "يظهر الاسم الجديد في كل مكان يُستخدم فيه هذا البرنامج.",
+      "descriptionEdit": "تظهر التغييرات في كل مكان يُستخدم فيه هذا البرنامج، بما في ذلك الموقع.",
       "descriptionNew": "برنامج تقدّمه، مثل اليوغا أو الملاكمة.",
-      "submitEdit": "حفظ الاسم",
-      "submitNew": "إضافة البرنامج"
+      "submitEdit": "حفظ التغييرات",
+      "submitNew": "إضافة البرنامج",
+      "nameAr": "اسم البرنامج (بالعربية)",
+      "nameArHint": "اختياري. يظهر في الصفحات العربية، ويُستخدم الاسم الإنجليزي إذا تُرك فارغًا.",
+      "nameArPlaceholder": "مثال: كروس فيت",
+      "description": "الوصف (بالإنجليزية)",
+      "descriptionHint": "اختياري. سطر قصير عن البرنامج يظهر على الموقع.",
+      "descriptionPlaceholder": "e.g. High-intensity functional training in small groups.",
+      "descriptionAr": "الوصف (بالعربية)",
+      "descriptionArPlaceholder": "مثال: تدريب وظيفي عالي الكثافة في مجموعات صغيرة."
     },
     "errors": {
       "nameMin": "يجب ألا يقل الاسم عن {min, plural, one {حرف واحد} two {حرفين} few {{min, number, latn} أحرف} many {{min, number, latn} حرفًا} other {{min, number, latn} حرف}}.",
-      "nameMax": "يجب ألا يزيد الاسم على {max, plural, one {حرف واحد} two {حرفين} few {{max, number, latn} أحرف} many {{max, number, latn} حرفًا} other {{max, number, latn} حرف}}."
+      "nameMax": "يجب ألا يزيد الاسم على {max, plural, one {حرف واحد} two {حرفين} few {{max, number, latn} أحرف} many {{max, number, latn} حرفًا} other {{max, number, latn} حرف}}.",
+      "descriptionMax": "يجب ألا يزيد الوصف على {max, plural, one {حرف واحد} two {حرفين} few {{max, number, latn} أحرف} many {{max, number, latn} حرفًا} other {{max, number, latn} حرف}}."
     }
   },
   "Members": {
@@ -2195,7 +2267,8 @@
         "memberships": "الاشتراكات",
         "bookings": "الحجوزات",
         "payments": "المدفوعات",
-        "health": "الصحة"
+        "health": "الصحة",
+        "visits": "الزيارات"
       }
     },
     "overview": {
@@ -2505,5 +2578,165 @@
     "retry": "إعادة المحاولة",
     "home": "الانتقال إلى الصفحة الرئيسية",
     "reference": "الرقم المرجعي للخطأ: {id}"
+  },
+  "Documents": {
+    "pdfHint": "نصيحة: للاحتفاظ بنسخة، اختر \"حفظ بتنسيق PDF\" كطابعة في نافذة الطباعة.",
+    "actions": {
+      "receipt": "الإيصال",
+      "receiptFor": "إيصال {name}، {date}",
+      "receiptForPlan": "إيصال {plan}، {date}"
+    },
+    "card": {
+      "metaTitle": "بطاقة العضوية",
+      "title": "بطاقة العضوية",
+      "label": "بطاقة عضوية {name}",
+      "open": "بطاقة العضوية",
+      "printCard": "طباعة البطاقة",
+      "print": "طباعة البطاقة",
+      "printHint": "تُطبع بالحجم الحقيقي لبطاقة البنك (85.6 × 54 مم). اطبعها بمقياس 100% ثم قصّها.",
+      "plan": "الباقة",
+      "noPlan": "لا توجد باقة سارية",
+      "validUntil": "صالحة حتى",
+      "qrLabel": "رمز QR لتسجيل الدخول",
+      "backToMember": "العودة إلى العضو",
+      "backToQr": "العودة إلى رمز QR",
+      "loadError": "تعذّر تحميل بطاقة العضوية.",
+      "notFoundTitle": "البطاقة غير موجودة",
+      "notFoundBody": "هذا العضو غير موجود أو تم حذفه."
+    },
+    "receipt": {
+      "metaTitle": "الإيصال",
+      "title": "إيصال دفع",
+      "refundTitle": "إيصال استرداد",
+      "label": "الإيصال {number}",
+      "member": "العضو",
+      "memberNumber": "رقم العضوية",
+      "phone": "الهاتف",
+      "plan": "الباقة",
+      "period": "مدة الاشتراك",
+      "periodValue": "{start} – {end}",
+      "type": "النوع",
+      "method": "طريقة الدفع",
+      "total": "المبلغ المدفوع",
+      "refunded": "المبلغ المسترد",
+      "refundedLater": "تم استرداده لاحقًا",
+      "netPaid": "صافي المدفوع",
+      "notes": "ملاحظات",
+      "receivedBy": "استلمه",
+      "thanks": "شكرًا لتمرّنك معنا!",
+      "back": "رجوع",
+      "print": "طباعة الإيصال",
+      "loadError": "تعذّر تحميل الإيصال.",
+      "notFoundTitle": "الإيصال غير موجود",
+      "notFoundBody": "هذه الدفعة غير موجودة أو لا تخصك."
+    }
+  },
+  "Visits": {
+    "title": "الزيارات",
+    "description": "كل مرة مسح عند الباب، الأحدث أولًا.",
+    "myTitle": "زياراتي",
+    "myDescription": "مرات دخولك إلى النادي وسلسلة أسابيعك المتتالية.",
+    "loadError": "تعذّر تحميل الزيارات",
+    "listLabel": "سجل الزيارات",
+    "itemLabel": "زيارات",
+    "emptyTitle": "لا توجد زيارات بعد",
+    "adminEmpty": "ستظهر هنا مرات تسجيل الدخول من مكتب الاستقبال.",
+    "memberEmpty": "امسح رمز الدخول عند مكتب الاستقبال وستظهر زياراتك هنا.",
+    "seeAll": "عرض الكل ({total})",
+    "showLess": "عرض أقل",
+    "stats": {
+      "thisMonth": "زيارات هذا الشهر",
+      "streak": "الأسابيع المتتالية",
+      "streakHint": "{count, plural, =0 {لا توجد سلسلة بعد} one {أسبوع واحد متتالٍ} two {أسبوعان متتاليان} few {{count, number, latn} أسابيع متتالية} many {{count, number, latn} أسبوعًا متتاليًا} other {{count, number, latn} أسبوع متتالٍ}}",
+      "streakInfo": "الأسابيع المتتالية: عدد الأسابيع المتتالية (من السبت إلى الجمعة) التي فيها زيارة واحدة على الأقل. يُحتسب هذا الأسبوع بمجرد أن تزور النادي.",
+      "streakInfoAdmin": "الأسابيع المتتالية: عدد الأسابيع المتتالية (من السبت إلى الجمعة) التي فيها زيارة واحدة على الأقل. يُحتسب الأسبوع الحالي بمجرد أن يزور العضو النادي.",
+      "total": "إجمالي الزيارات",
+      "lastVisit": "آخر زيارة",
+      "never": "لا زيارات بعد"
+    }
+  },
+  "Reports": {
+    "title": "التقارير",
+    "intro": "الإيرادات والاشتراكات والحضور لأي فترة.",
+    "description": "الإيرادات والاشتراكات والحضور للفترة {period}.",
+    "period": "{from} – {to}",
+    "printedOn": "طُبع في {date}",
+    "periodLabel": "فترة التقرير",
+    "ranges": {
+      "thisMonth": "هذا الشهر",
+      "lastMonth": "الشهر الماضي",
+      "30d": "آخر 30 يومًا",
+      "thisYear": "هذا العام",
+      "custom": "تواريخ مخصصة"
+    },
+    "from": "من",
+    "to": "إلى",
+    "toSeparator": "إلى",
+    "reset": "العودة إلى هذا الشهر",
+    "errors": {
+      "missing": "اختر تاريخ البداية وتاريخ النهاية.",
+      "order": "تاريخ النهاية قبل تاريخ البداية.",
+      "tooLong": "لا يمكن أن يغطي التقرير أكثر من {max} يومًا. اختر فترة أقصر."
+    },
+    "pickTitle": "اختر الفترة",
+    "fixRange": "صحّح التواريخ بالأعلى لعرض التقرير.",
+    "loadError": "تعذّر تحميل التقرير",
+    "exportExcel": "تصدير إلى Excel",
+    "exportItems": "التقرير",
+    "print": "طباعة",
+    "kpi": {
+      "revenueTitle": "الإيرادات",
+      "net": "صافي الإيرادات",
+      "netHint": "الدخل مطروحًا منه المبالغ المستردة",
+      "income": "الدخل",
+      "refunds": "المبالغ المستردة",
+      "payments": "المدفوعات",
+      "paymentsHint": "المدفوعات والاستردادات المسجّلة",
+      "membershipsTitle": "الاشتراكات",
+      "newMembers": "أعضاء جدد",
+      "sold": "مُباعة",
+      "renewed": "مُجدَّدة",
+      "frozen": "مُجمَّدة",
+      "cancelled": "مُلغاة",
+      "attendanceTitle": "الحضور",
+      "checkIns": "مرات الدخول",
+      "deniedHint": "{count, plural, =0 {لم يُرفض أحد} one {رُفض دخول مرة واحدة} two {رُفض الدخول مرتين} few {رُفض الدخول {count, number, latn} مرات} many {رُفض الدخول {count, number, latn} مرة} other {رُفض الدخول {count, number, latn} مرة}}",
+      "uniqueVisitors": "زوار مختلفون",
+      "attendanceRate": "نسبة حضور الحصص",
+      "attendanceHint": "الحضور: {attended} من أصل {bookings} حجز · الغياب: {noShows}",
+      "noClasses": "لا توجد حصص محجوزة في هذه الفترة"
+    },
+    "chart": {
+      "titleDaily": "الإيرادات حسب اليوم",
+      "titleMonthly": "الإيرادات حسب الشهر",
+      "description": "الدخل والمبالغ المستردة خلال الفترة.",
+      "income": "الدخل",
+      "refunds": "المبالغ المستردة",
+      "net": "الصافي",
+      "emptyTitle": "لا توجد مدفوعات في هذه الفترة",
+      "empty": "ستظهر هنا الاشتراكات المُباعة والمُجدَّدة."
+    },
+    "tables": {
+      "byPlan": "الإيرادات حسب الباقة",
+      "byPlanEmpty": "لم يُدفع أي اشتراك في هذه الفترة.",
+      "byMethod": "الإيرادات حسب طريقة الدفع",
+      "byMethodEmpty": "لا توجد مدفوعات في هذه الفترة.",
+      "plan": "الباقة",
+      "method": "الطريقة",
+      "sold": "المُباع",
+      "payments": "المدفوعات",
+      "income": "الدخل",
+      "refunds": "المستردة",
+      "net": "الصافي",
+      "trainers": "المدربون",
+      "trainersDescription": "الحصص التي أُقيمت في هذه الفترة وعدد الأعضاء الذين حضروا من الحاجزين.",
+      "trainersEmpty": "لم تُقم أي حصص في هذه الفترة.",
+      "trainer": "المدرب",
+      "classesTaught": "الحصص",
+      "bookings": "الحجوزات",
+      "attended": "الحضور",
+      "noShows": "الغياب",
+      "rate": "نسبة الحضور"
+    }
   }
 }

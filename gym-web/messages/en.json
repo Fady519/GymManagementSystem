@@ -49,7 +49,8 @@
     "myBookings": "My bookings",
     "myPayments": "Payments",
     "profile": "My profile",
-    "account": "Account settings"
+    "account": "Account settings",
+    "reports": "Reports"
   },
   "Areas": {
     "admin": "Gym management",
@@ -185,7 +186,13 @@
       "follow": "Follow us",
       "weeklyHours": "Weekly opening hours",
       "dayRange": "{from} – {to}",
-      "specialHours": "Special hours"
+      "specialHours": "Special hours",
+      "map": {
+        "title": "Map showing {gym}",
+        "heading": "Find us on the map",
+        "note": "The map is loaded from Google Maps only when you click, so Google receives your visit then.",
+        "show": "Show map"
+      }
     },
     "cta": {
       "title": "Ready to start?",
@@ -245,7 +252,9 @@
       "open": "Open",
       "closed": "Closed",
       "opensOn": "{day} opens at",
-      "closesOn": "{day} closes at"
+      "closesOn": "{day} closes at",
+      "mapEmbedUrl": "Google Maps embed link",
+      "mapEmbedUrlHint": "Optional. Shows a map on the website. In Google Maps open your gym, tap Share → Embed a map, then copy only the link inside src=\"…\" (it starts with https://www.google.com/maps/embed). Pasting the whole code also works."
     },
     "errors": {
       "required": "This field is required.",
@@ -263,7 +272,8 @@
       "specialMax": "You can add at most {max} periods.",
       "maxSessionBelowMin": "The longest class can't be shorter than the shortest one.",
       "maxFreezeBelowMin": "The longest freeze can't be shorter than the shortest one.",
-      "totalFreezeBelowMax": "The total can't be less than the longest single freeze."
+      "totalFreezeBelowMax": "The total can't be less than the longest single freeze.",
+      "mapEmbed": "Paste the link from Google Maps → Share → Embed a map (it starts with https://www.google.com/maps/embed)."
     },
     "unsaved": "You have unsaved changes.",
     "discard": "Discard",
@@ -376,13 +386,57 @@
         "maxTotalFreezeDays": {
           "label": "Total freeze days per membership",
           "hint": "All freezes of one membership together ({min}–{max} days), at least the longest freeze."
+        },
+        "expiryReminderDays": {
+          "label": "Expiry reminder (days before)",
+          "hint": "Members get a reminder email this many days before their membership ends ({min}–{max}; 0 = off)."
         }
-      }
+      },
+      "reminders": "Reminders",
+      "remindersHint": "Emails sent to members before their membership ends."
     },
     "savedIdentity": "Details saved",
     "savedTexts": "Website texts saved",
     "savedHours": "Opening hours saved",
-    "savedRules": "Business rules saved"
+    "savedRules": "Business rules saved",
+    "images": {
+      "rules": "JPG, PNG or WEBP, up to 2 MB. Drag a file here or choose one.",
+      "choose": "Choose image",
+      "change": "Change image",
+      "upload": "Upload image",
+      "uploading": "Uploading…",
+      "remove": "Remove",
+      "default": "Default",
+      "previewNote": "Preview only: it's saved when you upload it.",
+      "previewAlt": "Preview of the new image",
+      "sizeKb": "{value} KB",
+      "sizeMb": "{value} MB",
+      "fileType": "Choose a JPG, PNG or WEBP image.",
+      "fileSize": "The image is larger than 2 MB. Choose a smaller one.",
+      "fileRead": "We couldn't read that file. Try another one.",
+      "uploadError": "We couldn't upload the image",
+      "removeError": "We couldn't remove the image",
+      "removeBody": "The website and the app will use the built-in image again.",
+      "removeConfirm": "Remove image",
+      "logo": {
+        "title": "Logo",
+        "hint": "Shown in the website header and footer, the app and the login pages.",
+        "recommended": "Best: a square image, at least 256 × 256 px.",
+        "currentAlt": "Current logo",
+        "uploaded": "Logo updated",
+        "removed": "Logo removed",
+        "removeTitle": "Remove the logo?"
+      },
+      "hero": {
+        "title": "Hero image",
+        "hint": "The big photo at the top of the website, also used in link previews.",
+        "recommended": "Best: a portrait photo (2:3), at least 720 × 1080 px.",
+        "currentAlt": "Current hero image",
+        "uploaded": "Hero image updated",
+        "removed": "Hero image removed",
+        "removeTitle": "Remove the hero image?"
+      }
+    }
   },
   "MemberPortal": {
     "states": {
@@ -1610,7 +1664,7 @@
       "trainerNone": "No coach is assigned to this program yet.",
       "trainerPickType": "Pick the program first",
       "trainerPlaceholder": "Choose a coach",
-      "description": "Title / description",
+      "description": "Title / description (English)",
       "descriptionHint": "Members see this on the schedule, e.g. “Morning HIIT: full-body burn”.",
       "descriptionPlaceholder": "e.g. Evening Yoga flow for all levels",
       "date": "Day",
@@ -1629,7 +1683,10 @@
       "titleNew": "Schedule a class",
       "descriptionEdit": "Booked members keep their spot. If the time changes, let them know.",
       "descriptionNew": "Add a class to the timetable. It opens for booking as soon as you save.",
-      "submitNew": "Schedule class"
+      "submitNew": "Schedule class",
+      "descriptionAr": "Title / description (Arabic)",
+      "descriptionArHint": "Optional. Shown to members browsing in Arabic; the English text is used when empty.",
+      "descriptionArPlaceholder": "مثال: يوغا مسائية لجميع المستويات"
     },
     "cancel": {
       "title": "Cancel this class?",
@@ -1919,9 +1976,9 @@
       "failed": "Couldn't delete {name}"
     },
     "form": {
-      "name": "Plan name",
+      "name": "Plan name (English)",
       "namePlaceholder": "e.g. Quarterly",
-      "description": "Description",
+      "description": "Description (English)",
       "descriptionHint": "Shown to visitors on the pricing section of the website.",
       "descriptionPlaceholder": "e.g. Full gym access for 3 months, all classes included.",
       "duration": "Duration (days)",
@@ -1952,7 +2009,13 @@
         "arabicPlaceholder": "مثال: جميع الحصص الجماعية",
         "add": "Add a line",
         "full": "Line limit reached"
-      }
+      },
+      "nameAr": "Plan name (Arabic)",
+      "nameArHint": "Optional. Shown on the Arabic pages; the English name is used when empty.",
+      "nameArPlaceholder": "مثال: ربع سنوية",
+      "descriptionAr": "Description (Arabic)",
+      "descriptionArHint": "Optional. Shown to visitors browsing in Arabic; the English description is used when empty.",
+      "descriptionArPlaceholder": "مثال: دخول كامل إلى النادي لمدة 3 أشهر مع جميع الحصص."
     },
     "errors": {
       "nameMin": "Name must be at least {min} characters.",
@@ -1980,7 +2043,7 @@
     },
     "actions": {
       "label": "Actions for {name}",
-      "rename": "Rename",
+      "rename": "Edit",
       "delete": "Delete program"
     },
     "empty": {
@@ -1996,23 +2059,32 @@
       "failed": "Couldn't delete {name}"
     },
     "form": {
-      "name": "Program name",
+      "name": "Program name (English)",
       "nameHint": "Visitors see it in the Programs section of the website, and trainers are assigned to it.",
       "namePlaceholder": "e.g. CrossFit",
-      "renamed": "Program renamed",
+      "renamed": "Program saved",
       "added": "Program added",
-      "renamedDescription": "It's now called {name} everywhere, including the website.",
+      "renamedDescription": "{name} is updated everywhere, including the website.",
       "addedDescription": "{name} is ready. Assign trainers to it and schedule its classes.",
-      "titleEdit": "Rename {name}",
+      "titleEdit": "Edit {name}",
       "titleNew": "New program",
-      "descriptionEdit": "The new name shows up everywhere this program is used.",
+      "descriptionEdit": "Changes show up everywhere this program is used, including the website.",
       "descriptionNew": "A program you offer, like Yoga or Boxing.",
-      "submitEdit": "Save name",
-      "submitNew": "Add program"
+      "submitEdit": "Save changes",
+      "submitNew": "Add program",
+      "nameAr": "Program name (Arabic)",
+      "nameArHint": "Optional. Shown on the Arabic pages; the English name is used when empty.",
+      "nameArPlaceholder": "مثال: كروس فيت",
+      "description": "Description (English)",
+      "descriptionHint": "Optional. A short line about the program, shown on the website.",
+      "descriptionPlaceholder": "e.g. High-intensity functional training in small groups.",
+      "descriptionAr": "Description (Arabic)",
+      "descriptionArPlaceholder": "مثال: تدريب وظيفي عالي الكثافة في مجموعات صغيرة."
     },
     "errors": {
       "nameMin": "Name must be at least {min} characters.",
-      "nameMax": "Name can be at most {max} characters."
+      "nameMax": "Name can be at most {max} characters.",
+      "descriptionMax": "The description can be at most {max} characters."
     }
   },
   "Members": {
@@ -2195,7 +2267,8 @@
         "memberships": "Memberships",
         "bookings": "Bookings",
         "payments": "Payments",
-        "health": "Health"
+        "health": "Health",
+        "visits": "Visits"
       }
     },
     "overview": {
@@ -2505,5 +2578,165 @@
     "retry": "Try again",
     "home": "Go to the home page",
     "reference": "Error reference: {id}"
+  },
+  "Documents": {
+    "pdfHint": "Tip: to keep a copy, choose \"Save as PDF\" as the printer in the print dialog.",
+    "actions": {
+      "receipt": "Receipt",
+      "receiptFor": "Receipt for {name}, {date}",
+      "receiptForPlan": "Receipt for {plan}, {date}"
+    },
+    "card": {
+      "metaTitle": "Membership card",
+      "title": "Membership card",
+      "label": "Membership card of {name}",
+      "open": "Membership card",
+      "printCard": "Print card",
+      "print": "Print card",
+      "printHint": "Printed at the real size of a bank card (85.6 × 54 mm). Print at 100% scale, then cut it out.",
+      "plan": "Plan",
+      "noPlan": "No active plan",
+      "validUntil": "Valid until",
+      "qrLabel": "Check-in QR code",
+      "backToMember": "Back to the member",
+      "backToQr": "Back to my QR code",
+      "loadError": "We couldn't load the membership card.",
+      "notFoundTitle": "Card not found",
+      "notFoundBody": "This member doesn't exist or was deleted."
+    },
+    "receipt": {
+      "metaTitle": "Receipt",
+      "title": "Payment receipt",
+      "refundTitle": "Refund receipt",
+      "label": "Receipt {number}",
+      "member": "Member",
+      "memberNumber": "Member no.",
+      "phone": "Phone",
+      "plan": "Plan",
+      "period": "Membership period",
+      "periodValue": "{start} – {end}",
+      "type": "Type",
+      "method": "Paid by",
+      "total": "Amount paid",
+      "refunded": "Amount refunded",
+      "refundedLater": "Refunded later",
+      "netPaid": "Net paid",
+      "notes": "Notes",
+      "receivedBy": "Received by",
+      "thanks": "Thank you for training with us!",
+      "back": "Back",
+      "print": "Print receipt",
+      "loadError": "We couldn't load the receipt.",
+      "notFoundTitle": "Receipt not found",
+      "notFoundBody": "This payment doesn't exist or isn't yours."
+    }
+  },
+  "Visits": {
+    "title": "Visits",
+    "description": "Every scan at the door, newest first.",
+    "myTitle": "My visits",
+    "myDescription": "Your check-ins at the gym and your weekly streak.",
+    "loadError": "We couldn't load the visits",
+    "listLabel": "Visit history",
+    "itemLabel": "visits",
+    "emptyTitle": "No visits yet",
+    "adminEmpty": "Check-ins at the front desk will show up here.",
+    "memberEmpty": "Scan your check-in code at the front desk and your visits will show up here.",
+    "seeAll": "See all ({total})",
+    "showLess": "Show less",
+    "stats": {
+      "thisMonth": "Visits this month",
+      "streak": "Week streak",
+      "streakHint": "{count, plural, =0 {No streak yet} one {# week in a row} other {# weeks in a row}}",
+      "streakInfo": "Week streak: consecutive weeks (Saturday–Friday) with at least one visit. This week counts once you visit.",
+      "streakInfoAdmin": "Week streak: consecutive weeks (Saturday–Friday) with at least one visit. The current week counts once the member visits.",
+      "total": "Total visits",
+      "lastVisit": "Last visit",
+      "never": "No visits yet"
+    }
+  },
+  "Reports": {
+    "title": "Reports",
+    "intro": "Revenue, memberships and attendance for any period.",
+    "description": "Revenue, memberships and attendance for {period}.",
+    "period": "{from} – {to}",
+    "printedOn": "Printed on {date}",
+    "periodLabel": "Report period",
+    "ranges": {
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "30d": "Last 30 days",
+      "thisYear": "This year",
+      "custom": "Custom dates"
+    },
+    "from": "From",
+    "to": "To",
+    "toSeparator": "to",
+    "reset": "Back to this month",
+    "errors": {
+      "missing": "Pick a start date and an end date.",
+      "order": "The end date is before the start date.",
+      "tooLong": "A report can cover at most {max} days. Pick a shorter period."
+    },
+    "pickTitle": "Choose a period",
+    "fixRange": "Fix the dates above to see the report.",
+    "loadError": "We couldn't load the report",
+    "exportExcel": "Export to Excel",
+    "exportItems": "report",
+    "print": "Print",
+    "kpi": {
+      "revenueTitle": "Revenue",
+      "net": "Net revenue",
+      "netHint": "Income minus refunds",
+      "income": "Income",
+      "refunds": "Refunds",
+      "payments": "Payments",
+      "paymentsHint": "Payments and refunds recorded",
+      "membershipsTitle": "Memberships",
+      "newMembers": "New members",
+      "sold": "Sold",
+      "renewed": "Renewed",
+      "frozen": "Frozen",
+      "cancelled": "Cancelled",
+      "attendanceTitle": "Attendance",
+      "checkIns": "Check-ins",
+      "deniedHint": "{count, plural, =0 {Nobody turned away} one {# turned away} other {# turned away}}",
+      "uniqueVisitors": "Unique visitors",
+      "attendanceRate": "Class attendance rate",
+      "attendanceHint": "{attended} of {bookings} bookings attended · {noShows} no-shows",
+      "noClasses": "No booked classes in this period"
+    },
+    "chart": {
+      "titleDaily": "Revenue by day",
+      "titleMonthly": "Revenue by month",
+      "description": "Income and refunds over the period.",
+      "income": "Income",
+      "refunds": "Refunds",
+      "net": "Net",
+      "emptyTitle": "No payments in this period",
+      "empty": "Sold and renewed memberships will show up here."
+    },
+    "tables": {
+      "byPlan": "Revenue by plan",
+      "byPlanEmpty": "No memberships were paid for in this period.",
+      "byMethod": "Revenue by payment method",
+      "byMethodEmpty": "No payments in this period.",
+      "plan": "Plan",
+      "method": "Method",
+      "sold": "Sold",
+      "payments": "Payments",
+      "income": "Income",
+      "refunds": "Refunds",
+      "net": "Net",
+      "trainers": "Trainers",
+      "trainersDescription": "Classes held in this period and how many booked members came.",
+      "trainersEmpty": "No classes were held in this period.",
+      "trainer": "Trainer",
+      "classesTaught": "Classes",
+      "bookings": "Bookings",
+      "attended": "Attended",
+      "noShows": "No-shows",
+      "rate": "Attendance"
+    }
   }
 }
