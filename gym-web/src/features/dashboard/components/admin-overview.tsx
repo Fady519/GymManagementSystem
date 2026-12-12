@@ -82,7 +82,7 @@ function BreakdownRow({
       <span
         className={cn(
           "font-semibold tabular-nums",
-          highlight && "text-amber-600 dark:text-warning",
+          highlight && "text-warning",
         )}
       >
         {value}

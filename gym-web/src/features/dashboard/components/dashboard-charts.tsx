@@ -506,7 +506,7 @@ export function RenewalsDueCard({ className }: { className?: string }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <CardTitle className="flex items-center gap-2">
-              <AlarmClock className="size-4 text-amber-600 dark:text-amber-400" /> {t("title")}
+              <AlarmClock className="size-4 text-warning" /> {t("title")}
             </CardTitle>
             <CardDescription>
               {expiring.data ? t("count", { count: list.length }) : t("checking")}
@@ -567,7 +567,7 @@ export function RenewalsDueCard({ className }: { className?: string }) {
                         "hidden sm:inline-flex",
                         urgent
                           ? "border-destructive/30 bg-destructive/10 text-destructive"
-                          : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+                          : "border-warning/30 bg-warning/10 text-warning",
                       )}
                     >
                       {days <= 1 ? t("endsTomorrow") : t("endsIn", { count: days })}

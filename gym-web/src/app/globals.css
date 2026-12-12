@@ -139,6 +139,8 @@ html[lang="ar"] {
   --destructive: oklch(0.577 0.245 27.325);
   --success: oklch(0.6 0.15 155);
   --warning: oklch(0.75 0.16 75);
+  /* Amber text on a white page needs a darker amber to be readable (used by .text-warning below). */
+  --warning-text: oklch(0.555 0.163 49);
   --info: oklch(0.6 0.13 240);
   --border: oklch(0.92 0.008 269);
   --input: oklch(0.92 0.008 269);
@@ -184,6 +186,7 @@ html[lang="ar"] {
   --destructive: oklch(0.704 0.191 22.216);
   --success: oklch(0.7 0.15 155);
   --warning: oklch(0.8 0.15 80);
+  --warning-text: var(--warning);
   --info: oklch(0.72 0.12 240);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
@@ -233,5 +236,10 @@ html[lang="ar"] {
 @layer utilities {
   .dark .text-primary {
     color: var(--primary-text);
+  }
+  /* Amber TEXT uses the darker --warning-text on the light page (same idea as --primary-text), so
+     plain "text-warning" is readable in both themes. Fills (bg-warning/10...) keep --warning. */
+  :root .text-warning {
+    color: var(--warning-text);
   }
 }

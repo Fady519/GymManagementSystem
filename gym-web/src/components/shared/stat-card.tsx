@@ -8,7 +8,7 @@ type Tone = "primary" | "success" | "warning" | "destructive";
 const TONE_CLASSES: Record<Tone, string> = {
   primary: "bg-primary/10 text-primary",
   success: "bg-success/15 text-success",
-  warning: "bg-warning/20 text-amber-700 dark:text-warning",
+  warning: "bg-warning/20 text-warning",
   destructive: "bg-destructive/10 text-destructive",
 };
 
@@ -27,7 +27,7 @@ export function StatCard({
   tone?: Tone;
 }) {
   return (
-    <Card className="gap-0 p-5 transition-shadow hover:shadow-md">
+    <Card className="gap-0 px-(--card-spacing) transition-shadow hover:shadow-md">
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
         <span
@@ -48,7 +48,7 @@ export function StatCard({
 /** The loading shape of a StatCard. */
 export function StatCardSkeleton() {
   return (
-    <Card className="gap-0 p-5">
+    <Card className="gap-0 px-(--card-spacing)">
       <div className="flex items-start justify-between">
         <Skeleton className="h-4 w-28" />
         <Skeleton className="size-9 rounded-lg" />

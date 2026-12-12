@@ -136,7 +136,11 @@ export function CheckInResultOverlay({
           onClick={onClose}
           className={cn(
             "fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center overflow-y-auto p-6 text-center text-white",
-            allowed ? "bg-emerald-600" : "bg-red-600",
+            // The status colours are lighter in dark mode; mixing in a little black keeps the white
+            // text readable there.
+            allowed
+              ? "bg-success dark:bg-[color-mix(in_oklch,var(--success),black_20%)]"
+              : "bg-destructive dark:bg-[color-mix(in_oklch,var(--destructive),black_20%)]",
           )}
           data-testid="check-in-result"
           data-result={allowed ? "allowed" : outcome.kind === "unknown" ? "unknown" : "denied"}
@@ -154,12 +158,12 @@ export function CheckInResultOverlay({
               initial={reduceMotion ? false : { scale: 0, rotate: -45 }}
               animate={{ scale: 1, rotate: 0 }}
               transition={{ type: "spring", stiffness: 320, damping: 16, delay: 0.05 }}
-              className="flex size-16 items-center justify-center rounded-full bg-white text-emerald-600 shadow-xl sm:size-20"
+              className="flex size-16 items-center justify-center rounded-full bg-white text-success shadow-xl sm:size-20"
             >
               {allowed ? (
                 <Check className="size-9 stroke-[3] sm:size-11" />
               ) : (
-                <X className="size-9 stroke-[3] text-red-600 sm:size-11" />
+                <X className="size-9 stroke-[3] text-destructive sm:size-11" />
               )}
             </motion.span>
 

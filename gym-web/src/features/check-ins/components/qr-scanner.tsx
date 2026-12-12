@@ -199,8 +199,10 @@ export function QrScanner({
               </>
             ) : status === "error" ? (
               <>
-                <span className="flex size-14 items-center justify-center rounded-full bg-amber-500/15">
-                  <TriangleAlert className="size-7 text-amber-400" />
+                {/* stroke-warning (not text-warning): the camera box is dark in both themes, so the
+                    icon keeps the bright amber instead of the darker light-theme text amber. */}
+                <span className="flex size-14 items-center justify-center rounded-full bg-warning/15">
+                  <TriangleAlert className="size-7 stroke-warning" />
                 </span>
                 <p className="max-w-sm text-sm" role="alert">
                   {t(`errors.${error ?? "generic"}`)}

@@ -73,7 +73,7 @@ export function BookingStatusBadge({
     return (
       <Badge
         variant="outline"
-        className="border-warning/40 bg-warning/10 text-amber-700 dark:text-warning"
+        className="border-warning/40 bg-warning/10 text-warning"
       >
         {t("bookingMissed")}
       </Badge>
@@ -120,7 +120,7 @@ export function CapacityMeter({
             className={cn(
               "text-muted-foreground",
               left <= 0 && "font-medium text-destructive",
-              left > 0 && left <= 3 && "font-medium text-amber-700 dark:text-warning",
+              left > 0 && left <= 3 && "font-medium text-warning",
             )}
           >
             {tCommon("spotsLeft", { count: Math.max(0, left) })}
