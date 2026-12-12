@@ -9,6 +9,6 @@ export function BrandStyle({ color }: { color: string | null | undefined }) {
   const css = brandCss(color);
   if (!css) return null;
 
-  // eslint-disable-next-line react/no-danger -- validated hex colour only (see brandCss)
+  // Safe: brandCss only ever outputs a validated #RRGGBB colour.
   return <style id="brand-color" dangerouslySetInnerHTML={{ __html: css }} />;
 }

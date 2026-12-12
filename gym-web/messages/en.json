@@ -38,7 +38,7 @@
     "attendanceLog": "Attendance log",
     "trainers": "Trainers",
     "plans": "Plans",
-    "categories": "Categories",
+    "categories": "Programs",
     "gymSettings": "Gym settings",
     "accounts": "Accounts",
     "mySchedule": "My schedule",
@@ -106,74 +106,73 @@
       "contact": "Contact"
     },
     "hero": {
-      "eyebrow": "Strength · Conditioning · Group classes",
-      "titleStart": "Stronger every week.",
-      "titleHighlight": "Starting today.",
-      "subtitle": "Flexible memberships, certified coaches and a full weekly class schedule. Book your spot from your phone, check in with your QR code and track every visit.",
+      "eyebrow": "Memberships · Group classes · Coaching",
+      "subtitle": "Memberships, group classes and coaching. Book your spot from your phone, check in with your QR code and keep track of your visits.",
       "ctaPrimary": "Explore memberships",
       "ctaSecondary": "See this week's classes",
-      "imageAlt": "A Power Fitness coach welcoming new members"
+      "imageAlt": "A coach welcoming new members",
+      "title": "Welcome to <highlight>{gym}</highlight>"
     },
     "openNow": {
       "open": "Open now · until {time}",
       "opensToday": "Closed now · opens today at {time}",
       "opensTomorrow": "Closed now · opens tomorrow at {time}",
-      "opensOn": "Closed now · opens {day} at {time}"
+      "opensOn": "Closed now · opens {day} at {time}",
+      "opensOnDate": "Closed now · opens on {date} at {time}",
+      "specialHours": "Special hours"
     },
     "stats": {
       "activeMembers": "Active members",
-      "coaches": "Certified coaches",
+      "coaches": "Coaches",
       "classesThisWeek": "Classes this week",
       "fromPrice": "Memberships from",
       "perMonth": "/month"
     },
     "plans": {
       "title": "Memberships",
-      "subtitle": "Clear pricing with no hidden fees. Longer plans cost less per month, and every membership can be frozen while you travel.",
-      "bestValue": "Best value",
+      "subtitle": "Compare the plans and their price per month.",
+      "bestValue": "Lowest monthly price",
       "length": "{duration} membership",
       "perMonth": "{price} per month",
       "save": "Save {percent}",
-      "perkBooking": "Book group classes online",
-      "perkQr": "Fast QR check-in at the door",
-      "perkFreeze": "Freeze your membership when you travel",
       "cta": "Get started",
-      "empty": "New memberships are on their way. Visit the front desk for today's offers."
+      "empty": "No memberships are on sale at the moment. Contact us for details."
     },
     "programs": {
       "title": "Programs",
-      "subtitle": "From your very first workout to your next personal best, every program is led by a coach who specializes in it.",
-      "coaches": "{count, plural, =0 {Coach joining soon} one {# coach} other {# coaches}}",
+      "subtitle": "The programs on offer and the coaches who lead them.",
+      "coaches": "{count, plural, =0 {No coach yet} one {# coach} other {# coaches}}",
       "ledBy": "Led by {names}",
-      "empty": "Our programs are being updated. Check back soon."
+      "empty": "No programs have been added yet."
     },
     "schedule": {
       "title": "Class schedule",
-      "subtitle": "Live availability for the coming days. Members reserve their spot online in seconds.",
+      "subtitle": "Upcoming classes and the spots left for the coming days. Members book their spot online.",
       "with": "with {name}",
       "book": "Book",
       "full": "Fully booked",
       "dayCount": "{count, plural, one {# class} other {# classes}}",
-      "empty": "Next week's schedule is being prepared. Check back soon."
+      "empty": "No classes are scheduled for the coming days yet."
     },
     "coaches": {
       "title": "Meet the coaches",
-      "subtitle": "Experienced, certified and focused on you. Every class is planned and led by one of our team.",
+      "subtitle": "The coaches who plan and lead the classes.",
       "upcoming": "{count, plural, =0 {No classes scheduled} one {# upcoming class} other {# upcoming classes}}",
-      "empty": "Our coaching team will be introduced here soon."
+      "empty": "No coaches have been added yet."
     },
     "how": {
-      "title": "Getting started takes minutes",
+      "title": "How to join",
       "step1Title": "Create your account",
-      "step1Body": "Sign up online in under a minute. All you need is your name, email and phone number.",
+      "step1Body": "Sign up online with your name, email and phone number.",
       "step2Title": "Activate your membership",
-      "step2Body": "Choose a plan at the front desk and pay in person. Your membership starts the same day.",
+      "step2Body": "Choose a plan at the front desk and pay in person. Your membership is then activated.",
       "step3Title": "Book and check in",
-      "step3Body": "Reserve classes from your phone and scan your personal QR code at the door. No cards, no queues."
+      "step3Body": "Book classes from your phone and scan your personal QR code at the door.",
+      "cancelNote": "{count, plural, =0 {You can cancel a booking any time before the class starts.} one {You can cancel a booking up to # hour before the class starts.} other {You can cancel a booking up to # hours before the class starts.}}"
     },
     "contact": {
       "title": "Visit us",
-      "subtitle": "Drop by for a tour of the gym, or get in touch and our team will answer your questions.",
+      "subtitle": "Our address, contact details and opening hours (in the gym's local time).",
       "address": "Address",
       "openMap": "Open in Google Maps",
       "phone": "Phone",
@@ -181,30 +180,43 @@
       "chat": "Chat with us",
       "email": "Email",
       "hours": "Opening hours",
-      "weekdays": "Saturday – Thursday",
-      "friday": "Friday",
       "closed": "Closed",
       "today": "Today",
-      "follow": "Follow us"
+      "follow": "Follow us",
+      "weeklyHours": "Weekly opening hours",
+      "dayRange": "{from} – {to}",
+      "specialHours": "Special hours"
     },
     "cta": {
-      "title": "Your first workout is one step away.",
-      "body": "Create your free account today, then activate your membership at the front desk whenever you're ready.",
+      "title": "Ready to start?",
+      "body": "Create your account online, then activate your membership at the front desk whenever you're ready.",
       "primary": "Create your account",
       "secondary": "Message us on WhatsApp"
     },
     "footer": {
-      "tagline": "A neighborhood gym for real progress: expert coaching, group classes and a community that keeps you coming back.",
       "explore": "Explore",
       "members": "Members",
       "logIn": "Member login",
-      "join": "Join Power Fitness",
-      "rights": "© <year></year> {name}. All rights reserved."
+      "join": "Join {gym}",
+      "rights": "© <year></year> {name}. All rights reserved.",
+      "about": "Memberships, group classes and coaching at {gym}."
+    },
+    "about": {
+      "title": "About {gym}"
+    },
+    "days": {
+      "Saturday": "Saturday",
+      "Sunday": "Sunday",
+      "Monday": "Monday",
+      "Tuesday": "Tuesday",
+      "Wednesday": "Wednesday",
+      "Thursday": "Thursday",
+      "Friday": "Friday"
     }
   },
   "GymSettings": {
     "title": "Gym settings",
-    "description": "Your contact details and opening hours, exactly as visitors see them on the website.",
+    "description": "Your gym's details, website texts, opening hours and business rules.",
     "viewWebsite": "View website",
     "lastUpdated": "Last updated {date}",
     "neverUpdated": "These are the default details. Update them to match your gym.",
@@ -214,7 +226,7 @@
     "location": "Location",
     "locationHint": "Type the address once, in any language. Visitors see it exactly as you write it, whatever language they browse in.",
     "hours": "Opening hours",
-    "hoursHint": "Saturday to Thursday share the same hours. Friday can have its own hours or be a day off.",
+    "hoursHint": "The hours for each day of the week, as shown on the website. Closing time must be later the same day.",
     "social": "Social media",
     "socialHint": "Optional. Leave a link empty to hide its icon on the website.",
     "fields": {
@@ -227,13 +239,13 @@
       "mapUrlHint": "Optional. Open your gym in Google Maps, tap Share and paste the link here.",
       "facebookUrl": "Facebook page",
       "instagramUrl": "Instagram profile",
-      "weekdays": "Saturday – Thursday",
-      "friday": "Friday",
-      "fridayOpen": "Open on Fridays",
-      "fridayClosed": "Closed on Fridays",
       "opens": "Opens at",
       "closes": "Closes at",
-      "address": "Address"
+      "address": "Address",
+      "open": "Open",
+      "closed": "Closed",
+      "opensOn": "{day} opens at",
+      "closesOn": "{day} closes at"
     },
     "errors": {
       "required": "This field is required.",
@@ -242,13 +254,135 @@
       "email": "Enter a valid email address.",
       "https": "Enter a full link that starts with https://",
       "time": "Choose a time.",
-      "closeAfterOpen": "Closing time must be later than opening time."
+      "closeAfterOpen": "Closing time must be later than opening time.",
+      "hexColor": "Use a hex colour like #1E1EB4, or leave it empty.",
+      "date": "Choose a date.",
+      "endAfterStart": "The last day can't be before the first day.",
+      "specialTooLong": "A period can last at most {max} days.",
+      "specialOverlap": "This period overlaps another one. Each date can have only one special-hours period.",
+      "specialMax": "You can add at most {max} periods.",
+      "maxSessionBelowMin": "The longest class can't be shorter than the shortest one.",
+      "maxFreezeBelowMin": "The longest freeze can't be shorter than the shortest one.",
+      "totalFreezeBelowMax": "The total can't be less than the longest single freeze."
     },
     "unsaved": "You have unsaved changes.",
     "discard": "Discard",
-    "saved": "Gym settings saved",
     "savedLive": "The website already shows your changes.",
-    "savedSoon": "Your changes will appear on the website within a minute."
+    "savedSoon": "Your changes will appear on the website within a minute.",
+    "closedAllDay": "Closed all day",
+    "copyToAll": "Copy to all days",
+    "copyToAllLabel": "Copy {day}'s hours to every day",
+    "hoursCopied": "{day}'s hours copied to every day",
+    "days": {
+      "Saturday": "Saturday",
+      "Sunday": "Sunday",
+      "Monday": "Monday",
+      "Tuesday": "Tuesday",
+      "Wednesday": "Wednesday",
+      "Thursday": "Thursday",
+      "Friday": "Friday"
+    },
+    "tabs": {
+      "identity": "Details & contact",
+      "texts": "Website texts",
+      "hours": "Opening hours",
+      "rules": "Business rules",
+      "unsaved": "(unsaved changes)"
+    },
+    "brand": {
+      "title": "Brand colour",
+      "hint": "Optional. Used for buttons, links and highlights on the website and in the app. Leave it empty to keep the default colour.",
+      "picker": "Pick",
+      "hex": "Hex code",
+      "useDefault": "Use default",
+      "preview": "Preview",
+      "sampleButton": "Book a class",
+      "sampleBadge": "Active",
+      "empty": "No brand colour set, so the default colour is used.",
+      "lowContrast": "White text is hard to read on this colour, so buttons and badges will use dark text instead."
+    },
+    "texts": {
+      "title": "Website texts",
+      "hint": "Optional texts for the home page, in English and Arabic. Leave a box empty to keep the website's default text.",
+      "english": "English",
+      "arabic": "Arabic",
+      "count": "{count} / {max}",
+      "tagline": {
+        "label": "Tagline",
+        "hint": "A short sentence that sums up the gym."
+      },
+      "heroTitle": {
+        "label": "Home page headline",
+        "hint": "The large title at the top of the home page."
+      },
+      "heroSubtitle": {
+        "label": "Home page intro",
+        "hint": "A sentence or two under the headline."
+      },
+      "about": {
+        "label": "About the gym",
+        "hint": "A short paragraph about the gym for the about section."
+      }
+    },
+    "special": {
+      "title": "Special hours",
+      "hint": "Holidays and other dates with different hours, or closed. On those dates they replace the weekly hours. A period lasts at most {days} days.",
+      "add": "Add period",
+      "empty": "No special hours. Add a period for holidays such as Eid or for Ramadan hours.",
+      "count": "{count} of {max} periods",
+      "rowTitle": "Period {number}",
+      "remove": "Remove period {number}",
+      "ended": "Ended",
+      "startDate": "First day",
+      "endDate": "Last day",
+      "labelEn": "Label (English)",
+      "labelAr": "Label (Arabic)",
+      "labelEnPlaceholder": "e.g. Eid al-Fitr",
+      "labelArPlaceholder": "مثال: عيد الفطر",
+      "closed": "Closed on these days",
+      "open": "Open with special hours"
+    },
+    "rules": {
+      "intro": "These limits are checked whenever a class is scheduled, a booking is cancelled or a membership is frozen.",
+      "classes": "Classes",
+      "classesHint": "Class size, class length and how late members can cancel a booking.",
+      "freezes": "Membership freezes",
+      "freezesHint": "How long a membership can be paused.",
+      "fields": {
+        "maxSessionCapacity": {
+          "label": "Max members per class",
+          "hint": "The most spots a class can have ({min}–{max})."
+        },
+        "minSessionMinutes": {
+          "label": "Shortest class (minutes)",
+          "hint": "{min}–{max} minutes."
+        },
+        "maxSessionMinutes": {
+          "label": "Longest class (minutes)",
+          "hint": "{min}–{max} minutes, and not shorter than the shortest class."
+        },
+        "cancellationDeadlineHours": {
+          "label": "Cancellation deadline (hours)",
+          "hint": "Members can cancel a booking online until this many hours before the class ({min}–{max}; 0 = until it starts)."
+        },
+        "minFreezeDays": {
+          "label": "Shortest freeze (days)",
+          "hint": "{min}–{max} days."
+        },
+        "maxFreezeDays": {
+          "label": "Longest freeze (days)",
+          "hint": "{min}–{max} days, and not shorter than the shortest freeze."
+        },
+        "maxTotalFreezeDays": {
+          "label": "Total freeze days per membership",
+          "hint": "All freezes of one membership together ({min}–{max} days), at least the longest freeze."
+        }
+      }
+    },
+    "savedIdentity": "Details saved",
+    "savedTexts": "Website texts saved",
+    "savedHours": "Opening hours saved",
+    "savedRules": "Business rules saved"
   },
   "MemberPortal": {
     "states": {
@@ -364,7 +498,7 @@
       "keep": "Keep booking",
       "cancelConfirm": "Cancel booking",
       "cancelUntil": "Free cancellation until {time}",
-      "cancelClosed": "Cancellation closes {hours} hours before the class. Please contact the gym.",
+      "cancelClosed": "{hours, plural, =0 {Online cancellation closes when the class starts.} one {Cancellation closes # hour before the class.} other {Cancellation closes # hours before the class.}} Please contact the gym.",
       "cancelledToast": "Booking cancelled",
       "cancelledToastBody": "Your spot is now free for another member.",
       "cancelError": "We couldn't cancel this booking",
@@ -426,7 +560,7 @@
       "email": "Email",
       "dateOfBirth": "Date of birth",
       "gender": "Gender",
-      "frontDesk": "To change these details, please visit the front desk with your ID."
+      "frontDesk": "To change your date of birth or gender, please visit the front desk with your ID. You can change your name and photo in Account settings."
     },
     "genders": {
       "Male": "Male",
@@ -466,28 +600,6 @@
         "obese": "Obesity"
       }
     },
-    "photo": {
-      "title": "Profile photo",
-      "hint": "Reception uses it to recognize you at check-in.",
-      "rules": "JPG, PNG or WEBP, up to 2 MB. Drag a file here or choose one.",
-      "choose": "Choose photo",
-      "change": "Change photo",
-      "upload": "Upload photo",
-      "uploading": "Uploading…",
-      "remove": "Remove",
-      "previewNote": "Preview only: it's saved when you upload it.",
-      "previewAlt": "Preview of your new photo",
-      "sizeKb": "{value} KB",
-      "sizeMb": "{value} MB",
-      "uploaded": "Photo updated",
-      "uploadedBody": "Reception will see your new photo at your next check-in.",
-      "uploadError": "We couldn't upload your photo",
-      "removeTitle": "Remove your photo?",
-      "removeBody": "Reception will see your initials instead until you add a new photo.",
-      "removeConfirm": "Remove photo",
-      "removed": "Photo removed",
-      "removeError": "We couldn't remove your photo"
-    },
     "errors": {
       "generic": "Something went wrong. Please try again.",
       "phone": "Enter an Egyptian mobile number, e.g. 01012345678.",
@@ -502,11 +614,9 @@
       "weightFormat": "Enter the weight as a number, e.g. 72.5.",
       "weightRange": "Weight must be between 20 and 300 kg.",
       "bloodType": "Select your blood type.",
-      "noteMax": "The note can be at most 500 characters.",
-      "photoType": "Choose a JPG, PNG or WEBP image.",
-      "photoSize": "The photo is larger than 2 MB. Choose a smaller one.",
-      "photoRead": "We couldn't read that file. Try another one."
-    }
+      "noteMax": "The note can be at most 500 characters."
+    },
+    "editNamePhoto": "Edit name and photo"
   },
   "TrainerPortal": {
     "title": "My schedule",
@@ -810,9 +920,9 @@
       "empty": "Attendance is measured once booked classes in this period have ended."
     },
     "categories": {
-      "title": "Popular classes",
-      "description": "Most booked categories {range}.",
-      "loadError": "We couldn't load the popular classes",
+      "title": "Popular programs",
+      "description": "Most booked programs {range}.",
+      "loadError": "We couldn't load the popular programs",
       "emptyTitle": "No bookings in this period",
       "empty": "Schedule classes and let members book them to see what's popular.",
       "openSchedule": "Open the schedule"
@@ -1005,6 +1115,45 @@
       "sentBody": "{email} got a link to choose a password. It expires after a few days.",
       "failedTitle": "{name}'s login is ready, but the email didn't go out",
       "failedBody": "The mail server didn't accept it. Use “Resend invite” in a few minutes."
+    },
+    "inviteLink": {
+      "title": "Share the invite link with {name}",
+      "description": "We couldn't send the invite email, but {name}'s account is ready. Send them this link so they can choose their own password.",
+      "linkLabel": "Invite link",
+      "expiry": "The link works only once and expires after 3 days. If it expires, resend the invite to get a new link.",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "copyManual": "Couldn't copy automatically. The link is selected: press Ctrl+C to copy it.",
+      "whatsApp": "Send on WhatsApp",
+      "whatsAppMessage": "Hi {name}, your account at {gym} is ready. Open this link to choose your password: {link}\nThe link works only once and expires in 3 days."
+    },
+    "temporaryPassword": {
+      "label": "Temporary password",
+      "generate": "Generate",
+      "title": "Set a temporary password for {name}",
+      "description": "Choose a password and tell {name} in person or by phone. They'll have to change it the first time they log in. If they don't have an online account yet, it's created now.",
+      "submit": "Set password",
+      "finish": "Done",
+      "doneTitle": "Temporary password set",
+      "doneBody": "Give this password to {name}. They'll be asked to choose a new one when they first log in.",
+      "copy": "Copy",
+      "copied": "Password copied",
+      "copyFailed": "Couldn't copy. Select the password and copy it yourself."
+    },
+    "accountSetup": {
+      "legend": "Login",
+      "invite": {
+        "title": "Email an invite link",
+        "description": "They get an email with a link to choose their own password. If the email can't be sent, you'll get the link to share yourself."
+      },
+      "password": {
+        "title": "Set a temporary password instead",
+        "description": "You choose a password and tell them. They must change it the first time they log in."
+      },
+      "none": {
+        "title": "Don't create an online account now",
+        "description": "You can create it later from the member's profile."
+      }
     }
   },
   "DataTable": {
@@ -1034,10 +1183,11 @@
       "newPassword": "New password",
       "confirmNewPassword": "Confirm new password",
       "currentPassword": "Current password",
-      "gender": "Gender"
+      "gender": "Gender",
+      "temporaryPassword": "Temporary password"
     },
     "brand": {
-      "home": "Power Fitness home",
+      "home": "{gym} home",
       "headline": "Your training, your schedule, all in one place.",
       "subline": "Members, coaches and staff use the same account to keep every session on track.",
       "benefits": {
@@ -1055,15 +1205,13 @@
     },
     "login": {
       "metaTitle": "Log in",
-      "metaDescription": "Log in to your Power Fitness account.",
+      "metaDescription": "Log in to your {gym} account.",
       "title": "Welcome back",
       "description": "Log in to book classes, follow your membership and manage your day at the gym.",
       "forgot": "Forgot password?",
       "submit": "Log in",
       "submitting": "Logging in…",
-      "demoTitle": "Exploring the demo?",
-      "demoHint": "Log in instantly with a sample account.",
-      "noAccount": "New to Power Fitness?",
+      "noAccount": "New to {gym}?",
       "createAccount": "Create your account"
     },
     "notice": {
@@ -1073,20 +1221,20 @@
     },
     "register": {
       "metaTitle": "Create your account",
-      "metaDescription": "Join Power Fitness: create your member account in under a minute.",
+      "metaDescription": "Create your member account at {gym}.",
       "title": "Create your account",
-      "description": "Join in under a minute. Then pick a membership at the front desk and start booking classes.",
+      "description": "Create your member account, then choose a membership at the front desk and start booking classes.",
       "submit": "Create account",
       "submitting": "Creating your account…",
-      "welcome": "Welcome to Power Fitness, {name}!",
+      "welcome": "Welcome to {gym}, {name}!",
       "haveAccount": "Already a member?",
       "logIn": "Log in"
     },
     "forgot": {
       "metaTitle": "Forgot password",
-      "metaDescription": "Get a link to reset your Power Fitness password.",
+      "metaDescription": "Get a link to reset your {gym} password.",
       "title": "Forgot your password?",
-      "description": "Enter the email you use at Power Fitness and we'll send you a link to choose a new one.",
+      "description": "Enter the email you use at {gym} and we'll send you a link to choose a new password.",
       "submit": "Send reset link",
       "submitting": "Sending…",
       "sentTitle": "Check your inbox",
@@ -1098,7 +1246,7 @@
     },
     "reset": {
       "metaTitle": "Reset password",
-      "metaDescription": "Choose a new password for your Power Fitness account.",
+      "metaDescription": "Choose a new password for your {gym} account.",
       "title": "Choose a new password",
       "description": "Pick a strong password you haven't used here before.",
       "submit": "Update password",
@@ -1106,9 +1254,9 @@
     },
     "invite": {
       "metaTitle": "Activate your account",
-      "metaDescription": "Create a password to activate your Power Fitness account.",
+      "metaDescription": "Create a password to activate your {gym} account.",
       "title": "Activate your account",
-      "description": "Welcome to Power Fitness! Create a password to start using your account.",
+      "description": "Welcome to {gym}! Create a password to start using your account.",
       "submit": "Activate account",
       "submitting": "Activating…"
     },
@@ -1132,17 +1280,58 @@
   },
   "Account": {
     "title": "Account settings",
-    "description": "Manage how you sign in to Power Fitness.",
+    "description": "Your profile and how you sign in to {gym}.",
     "mustChange": {
-      "title": "Choose a new password to continue",
-      "body": "Your account is using a temporary password. Set your own password below to unlock the rest of the app."
+      "title": "Choose your own password to continue",
+      "body": "You signed in with a temporary password from the gym. Enter it below as the current password, then choose a new one. The rest of the app opens as soon as it's saved."
     },
     "password": {
       "title": "Change password",
       "description": "For your security, changing your password signs you out everywhere else.",
       "submit": "Update password",
       "submitting": "Updating…",
-      "success": "Password updated. You've been signed out on your other devices."
+      "success": "Password updated. You've been signed out on your other devices.",
+      "successTemporary": "Your new password is saved. You can now use the whole app."
+    },
+    "loadError": "We couldn't load your profile",
+    "profile": {
+      "title": "Your profile",
+      "hint": "Your name as it appears in the app.",
+      "hintTrainer": "Your name and the short bio members see on your coach card on the website.",
+      "fullName": "Full name",
+      "email": "Email",
+      "emailHint": "This is your login. Ask the gym if it needs to change.",
+      "bioEn": "Short bio (English)",
+      "bioAr": "Short bio (Arabic)",
+      "bioCount": "{count} / {max} characters",
+      "bioMax": "The bio can be at most {max} characters.",
+      "saved": "Profile saved"
+    },
+    "photo": {
+      "title": "Profile photo",
+      "hintStaff": "Shown next to your name in the app.",
+      "hintTrainer": "Shown on your coach card on the website and in the app.",
+      "hintMember": "Reception uses it to recognize you at check-in.",
+      "rules": "JPG, PNG or WEBP, up to 2 MB. Drag a file here or choose one.",
+      "choose": "Choose photo",
+      "change": "Change photo",
+      "upload": "Upload photo",
+      "uploading": "Uploading…",
+      "remove": "Remove",
+      "previewNote": "Preview only: it's saved when you upload it.",
+      "previewAlt": "Preview of your new photo",
+      "sizeKb": "{value} KB",
+      "sizeMb": "{value} MB",
+      "uploaded": "Photo updated",
+      "uploadError": "We couldn't upload your photo",
+      "removeTitle": "Remove your photo?",
+      "removeBody": "Your initials will be shown instead until you add a new photo.",
+      "removeConfirm": "Remove photo",
+      "removed": "Photo removed",
+      "removeError": "We couldn't remove your photo",
+      "photoType": "Choose a JPG, PNG or WEBP image.",
+      "photoSize": "The photo is larger than 2 MB. Choose a smaller one.",
+      "photoRead": "We couldn't read that file. Try another one."
     }
   },
   "Validation": {
@@ -1235,10 +1424,10 @@
       "SessionStarted": "The class has already started."
     },
     "Category": {
-      "HasTrainers": "This category can't be deleted while trainers have it as their speciality. Move them to another category first.",
-      "HasUpcomingSessions": "This category can't be deleted while it has upcoming classes.",
-      "NameTaken": "A category with this name already exists.",
-      "NotFound": "This category was not found."
+      "HasTrainers": "This program can't be deleted while trainers are assigned to it. Move them to another program first.",
+      "HasUpcomingSessions": "This program can't be deleted while it has upcoming classes.",
+      "NameTaken": "A program with this name already exists.",
+      "NotFound": "This program was not found."
     },
     "CheckIn": {
       "UnknownCode": "This QR code is not valid. Ask the member to open the latest code in the app."
@@ -1287,7 +1476,7 @@
     },
     "Session": {
       "CapacityBelowBookings": "The capacity can't be less than the number of current bookings.",
-      "CategoryNotFound": "The selected category was not found.",
+      "CategoryNotFound": "The selected program was not found.",
       "Changed": "Someone else changed this class at the same moment. Reload it and try again.",
       "Full": "This class is full.",
       "HasBookings": "A class with bookings can't be deleted. Cancel it instead.",
@@ -1295,12 +1484,12 @@
       "NotUpcoming": "Only upcoming scheduled classes can be changed. Past classes are read-only.",
       "NotYours": "Only the class's trainer or an admin can do this.",
       "TrainerBusy": "The trainer already has another class at this time.",
-      "TrainerCategoryMismatch": "The class category must match the trainer's speciality.",
+      "TrainerCategoryMismatch": "The class must be in the trainer's program.",
       "TrainerNotFound": "The selected trainer was not found."
     },
     "Trainer": {
       "AlreadyHasAccount": "This trainer already has an activated login account.",
-      "CategoryNotFound": "The selected category was not found.",
+      "CategoryNotFound": "The selected program was not found.",
       "EmailTaken": "Another trainer or account already uses this email.",
       "HasUpcomingSessions": "This trainer can't be deleted while they have upcoming classes. Reassign or cancel them first.",
       "NotFound": "This trainer was not found.",
@@ -1311,7 +1500,8 @@
       "CannotDisableSuperAdmin": "A super admin account can't be disabled.",
       "EmailTaken": "An account with this email already exists.",
       "NotFound": "This account was not found.",
-      "UnknownRole": "The selected role doesn't exist."
+      "UnknownRole": "The selected role doesn't exist.",
+      "CannotChangeSuperAdminPassword": "A super admin's password can't be set from here."
     },
     "Validation": {
       "Failed": "Some of the details are not valid. Check the form and try again."
@@ -1351,8 +1541,8 @@
       "week": "Week"
     },
     "filters": {
-      "category": "Filter by class type",
-      "allCategories": "All class types",
+      "category": "Filter by program",
+      "allCategories": "All programs",
       "trainer": "Filter by coach",
       "allTrainers": "All coaches",
       "clear": "Clear filters"
@@ -1368,7 +1558,7 @@
     },
     "empty": {
       "filteredTitle": "No classes match",
-      "filtered": "No class of this type or coach is in this list. Try another tab or clear the filters.",
+      "filtered": "No class of this program or coach is in this list. Try another tab or clear the filters.",
       "upcomingTitle": "Nothing on the timetable",
       "upcoming": "Schedule the next classes so members can start booking their spots.",
       "ongoingTitle": "No class is running right now",
@@ -1399,7 +1589,7 @@
       "hoursMinutes": "{hours} h {minutes} min"
     },
     "errors": {
-      "category": "Choose the class type.",
+      "category": "Choose the program.",
       "trainer": "Choose the coach.",
       "descriptionMin": "Describe the class in at least {min} characters.",
       "descriptionMax": "The description can be at most {max} characters.",
@@ -1408,17 +1598,17 @@
       "endTime": "Pick the end time.",
       "future": "The class must start in the future.",
       "endAfterStart": "The end time must be after the start time.",
-      "length": "A class lasts between {min} minutes and {max} hours.",
+      "length": "A class lasts between {min} and {max}.",
       "reasonMin": "Tell members why, in at least {min} characters.",
       "reasonMax": "The reason can be at most {max} characters."
     },
     "form": {
-      "category": "Class type",
+      "category": "Program",
       "loading": "Loading…",
-      "categoryPlaceholder": "Choose a type",
+      "categoryPlaceholder": "Choose a program",
       "trainer": "Coach",
-      "trainerNone": "No coach teaches this type yet.",
-      "trainerPickType": "Pick the type first",
+      "trainerNone": "No coach is assigned to this program yet.",
+      "trainerPickType": "Pick the program first",
       "trainerPlaceholder": "Choose a coach",
       "description": "Title / description",
       "descriptionHint": "Members see this on the schedule, e.g. “Morning HIIT: full-body burn”.",
@@ -1427,11 +1617,11 @@
       "start": "Starts",
       "end": "Ends",
       "lengthHint": "{length} class",
-      "lengthRange": "{min} min to {max} hours",
+      "lengthRange": "{min} to {max}",
       "cairoTime": "All times are Cairo time.",
       "capacity": "Spots",
       "capacityBooked": "{count, plural, one {# member already booked, so at least #.} other {# members already booked, so at least #.}}",
-      "capacityMax": "Up to {max} members per class.",
+      "capacityMax": "Up to {max, plural, one {# member} other {# members}} per class.",
       "updated": "Class updated",
       "scheduled": "Class scheduled",
       "savedDescription": "{category} with {trainer}, {time}.",
@@ -1526,13 +1716,11 @@
   },
   "Trainers": {
     "title": "Trainers",
-    "description": "Your coaching team and their specialities.",
+    "description": "Your coaching team and their programs.",
     "descriptionFiltered": "{count, plural, =0 {No trainers match your filters.} one {# trainer matches your filters.} other {# trainers match your filters.}}",
     "descriptionCount": "{count, plural, =0 {No coaches on the team yet.} one {# coach on the team.} other {# coaches on the team.}}",
     "add": "Add trainer",
     "search": "Search by name, email or phone",
-    "filterSpeciality": "Filter by speciality",
-    "allSpecialities": "All specialities",
     "clearFilters": "Clear filters",
     "loadError": "We couldn't load the trainers",
     "itemLabel": "trainers",
@@ -1541,24 +1729,25 @@
     "columns": {
       "trainer": "Trainer",
       "phone": "Phone",
-      "speciality": "Speciality",
       "login": "Login",
       "joined": "Joined",
-      "actions": "Actions"
+      "actions": "Actions",
+      "program": "Program"
     },
     "actions": {
       "label": "Actions for {name}",
       "edit": "Edit details",
       "resendInvite": "Resend invite",
       "invite": "Send login invite",
-      "remove": "Remove trainer"
+      "remove": "Remove trainer",
+      "temporaryPassword": "Set temporary password"
     },
     "empty": {
       "filteredTitle": "No trainers match",
       "searchInCategory": "Nobody in <bdi>{category}</bdi> matches “<bdi>{query}</bdi>”. Check the spelling or search by phone number.",
       "search": "Nobody matches “<bdi>{query}</bdi>”. Check the spelling or search by phone number.",
-      "category": "No trainer has <bdi>{category}</bdi> as their speciality yet.",
-      "categoryUnknown": "No trainer has this speciality yet.",
+      "category": "No trainer is assigned to <bdi>{category}</bdi> yet.",
+      "categoryUnknown": "No trainer is assigned to this program yet.",
       "title": "No trainers yet",
       "description": "Add your coaches so you can schedule classes with them. Each one gets their own login.",
       "action": "Add the first trainer"
@@ -1581,22 +1770,37 @@
       "emailHint": "Also their login email.",
       "phone": "Mobile number",
       "dateOfBirth": "Date of birth",
-      "category": "Speciality",
-      "categoryLoading": "Loading specialities…",
-      "categoryPlaceholder": "Choose a speciality",
-      "inviteNote": "We'll create their trainer login and email them a link to choose a password. Nobody else ever sees it.",
+      "category": "Program",
+      "categoryLoading": "Loading programs…",
+      "categoryPlaceholder": "Choose a program",
       "updated": "Trainer updated",
       "updatedDescription": "{name}'s details are saved.",
       "joined": "{name} joined the team",
       "titleEdit": "Edit {name}",
       "titleNew": "Add a trainer",
-      "descriptionEdit": "Update their details and speciality.",
+      "descriptionEdit": "Update their details, program, photo and bio.",
       "descriptionNew": "Add a coach to the team. They can log in to see their schedule and take attendance.",
-      "submitNew": "Add trainer"
+      "submitNew": "Add trainer",
+      "photo": "Photo",
+      "photoTitle": "Add a profile photo",
+      "photoRules": "Drag it here or choose a file. JPG, PNG or WEBP, up to 2 MB. Shown on the website's coach cards.",
+      "photoAlt": "Preview of the trainer's photo",
+      "photoFailed": "Trainer saved, but the photo didn't upload",
+      "photoRemoveFailed": "Trainer saved, but the photo wasn't removed",
+      "bio": "Short bio",
+      "bioEn": "In English",
+      "bioAr": "In Arabic",
+      "bioHint": "Shown on the website's coach cards. Up to {max} characters.",
+      "bioEnPlaceholder": "e.g. Strength and conditioning coach. Focuses on good technique and steady progress.",
+      "bioArPlaceholder": "مثال: مدرب قوة ولياقة بدنية، يركّز على الأداء الصحيح والتقدّم التدريجي.",
+      "joinedWithPassword": "Give {name} the temporary password: they'll choose a new one at first login."
     },
     "errors": {
-      "category": "Choose the trainer's speciality."
-    }
+      "category": "Choose the trainer's program.",
+      "bioMax": "Keep the bio to {max} characters or fewer."
+    },
+    "filterProgram": "Filter by program",
+    "allPrograms": "All programs"
   },
   "Users": {
     "title": "Accounts",
@@ -1627,7 +1831,8 @@
       "label": "Actions for {name}",
       "resendInvite": "Resend invite",
       "disable": "Disable account",
-      "enable": "Enable account"
+      "enable": "Enable account",
+      "temporaryPassword": "Set temporary password"
     },
     "empty": {
       "filteredTitle": "No matching accounts",
@@ -1658,9 +1863,9 @@
       "name": "Full name",
       "namePlaceholder": "e.g. Omar Khaled",
       "email": "Email",
-      "inviteNote": "We'll email them a link to choose their own password. Nobody else, not even you, will know it.",
       "submit": "Add admin",
-      "created": "{name} was added as an admin"
+      "created": "{name} was added as an admin",
+      "createdWithPassword": "Give {name} the temporary password: they'll choose a new one at first login."
     }
   },
   "Plans": {
@@ -1677,7 +1882,8 @@
       "price": "Price",
       "perMonth": "Per month",
       "onSale": "On sale",
-      "actions": "Actions"
+      "actions": "Actions",
+      "features": "What's included"
     },
     "filters": {
       "all": "All",
@@ -1731,25 +1937,43 @@
       "titleNew": "New plan",
       "descriptionEdit": "Changes apply to new sales and renewals. Members who already paid keep what they bought.",
       "descriptionNew": "Create a membership plan. It goes on sale as soon as you save it.",
-      "submitNew": "Create plan"
+      "submitNew": "Create plan",
+      "features": {
+        "title": "What's included",
+        "hint": "Optional lines shown with the plan on the website. Write each line in English and Arabic; if one language is empty, the other is shown.",
+        "count": "{count} of {max}",
+        "row": "Line {number}",
+        "moveUp": "Move line {number} up",
+        "moveDown": "Move line {number} down",
+        "remove": "Remove line {number}",
+        "english": "Line {number} in English",
+        "arabic": "Line {number} in Arabic",
+        "englishPlaceholder": "e.g. All group classes",
+        "arabicPlaceholder": "مثال: جميع الحصص الجماعية",
+        "add": "Add a line",
+        "full": "Line limit reached"
+      }
     },
     "errors": {
       "nameMin": "Name must be at least {min} characters.",
       "nameMax": "Name can be at most {max} characters.",
       "descriptionMin": "Describe the plan in at least {min} characters.",
-      "descriptionMax": "The description can be at most {max} characters."
-    }
+      "descriptionMax": "The description can be at most {max} characters.",
+      "featureMax": "Each line can be at most {max} characters.",
+      "featuresMax": "A plan can have at most {max} lines."
+    },
+    "moreFeatures": "+{count} more"
   },
   "Categories": {
-    "title": "Class categories",
-    "description": "The types of classes you offer, like Yoga or Boxing.",
-    "descriptionCount": "{count, plural, one {# category} other {# categories}} with {trainers, plural, =0 {no trainers} one {# trainer} other {# trainers}} assigned. Each one is a program on the website and a trainer speciality.",
-    "add": "New category",
-    "loadError": "We couldn't load the categories",
+    "title": "Programs",
+    "description": "The programs you offer, like Yoga or Boxing.",
+    "descriptionCount": "{count, plural, one {# program} other {# programs}} with {trainers, plural, =0 {no trainers} one {# trainer} other {# trainers}} assigned. Each program appears on the website, and every trainer belongs to one.",
+    "add": "New program",
+    "loadError": "We couldn't load the programs",
     "trainerCount": "{count, plural, one {# trainer} other {# trainers}}",
     "noTrainers": "No trainers yet",
     "columns": {
-      "category": "Category",
+      "category": "Program",
       "trainers": "Trainers",
       "added": "Added",
       "actions": "Actions"
@@ -1757,34 +1981,34 @@
     "actions": {
       "label": "Actions for {name}",
       "rename": "Rename",
-      "delete": "Delete category"
+      "delete": "Delete program"
     },
     "empty": {
-      "title": "No categories yet",
-      "description": "Add the types of classes you run. Trainers need one as their speciality, and classes are scheduled under them.",
-      "action": "Add the first category"
+      "title": "No programs yet",
+      "description": "Add the programs you run. Every trainer belongs to a program, and classes are scheduled under them.",
+      "action": "Add the first program"
     },
     "delete": {
       "title": "Delete {name}?",
-      "hasTrainers": "{count, plural, one {# trainer still has} other {# trainers still have}} <bdi>{name}</bdi> as their speciality. Move them to another category first, then delete it.",
+      "hasTrainers": "{count, plural, one {# trainer is} other {# trainers are}} still assigned to <bdi>{name}</bdi>. Move them to another program first, then delete it.",
       "description": "It disappears from the website and can't be used for new classes. Past classes keep their history.",
       "done": "{name} was deleted",
       "failed": "Couldn't delete {name}"
     },
     "form": {
-      "name": "Category name",
-      "nameHint": "Visitors see it on the website's programs section, and trainers get it as their speciality.",
+      "name": "Program name",
+      "nameHint": "Visitors see it in the Programs section of the website, and trainers are assigned to it.",
       "namePlaceholder": "e.g. CrossFit",
-      "renamed": "Category renamed",
-      "added": "Category added",
+      "renamed": "Program renamed",
+      "added": "Program added",
       "renamedDescription": "It's now called {name} everywhere, including the website.",
       "addedDescription": "{name} is ready. Assign trainers to it and schedule its classes.",
       "titleEdit": "Rename {name}",
-      "titleNew": "New category",
-      "descriptionEdit": "The new name shows up everywhere this category is used.",
-      "descriptionNew": "A type of class you offer, like Yoga or Boxing.",
+      "titleNew": "New program",
+      "descriptionEdit": "The new name shows up everywhere this program is used.",
+      "descriptionNew": "A program you offer, like Yoga or Boxing.",
       "submitEdit": "Save name",
-      "submitNew": "Add category"
+      "submitNew": "Add program"
     },
     "errors": {
       "nameMin": "Name must be at least {min} characters.",
@@ -1897,7 +2121,7 @@
     },
     "wizard": {
       "title": "Add a member",
-      "description": "Takes about a minute. Only the personal details are required.",
+      "description": "Only the personal details are required.",
       "backToList": "Back to members",
       "back": "Back",
       "continue": "Continue",
@@ -1923,6 +2147,10 @@
         "photo": {
           "title": "Photo",
           "description": "Optional. You can add or change it later."
+        },
+        "account": {
+          "title": "Online account",
+          "description": "Lets them book classes and follow their membership online. You can skip it."
         }
       },
       "summary": {
@@ -1934,8 +2162,17 @@
         "address": "Address",
         "health": "Health",
         "heightValue": "{value} cm",
-        "weightValue": "{value} kg"
-      }
+        "weightValue": "{value} kg",
+        "account": "Online account",
+        "accountValue": {
+          "invite": "Invite by email",
+          "password": "Temporary password",
+          "none": "Not now"
+        }
+      },
+      "accountLegend": "How should they get their password?",
+      "accountFailed": "Member added, but the online account wasn't set up",
+      "createdWithPassword": "Their online account is ready. Give {name} the temporary password: they'll choose a new one at first login."
     },
     "details": {
       "metaTitle": "Member profile",
@@ -1948,10 +2185,8 @@
       "onlineAccount": "Online account",
       "memberSince": "Member since {date}",
       "edit": "Edit details",
-      "giveAccess": "Give online access",
       "moreActions": "More actions",
       "attendance": "Attendance history",
-      "resendInvite": "Resend invite",
       "alreadyActive": "{name} already set a password",
       "alreadyActiveBody": "Their online account is active. If they forgot the password, they can use “Forgot password”.",
       "inviteError": "Couldn't send the invite to {name}",
@@ -2045,6 +2280,14 @@
       "photoType": "Choose a JPG, PNG or WEBP image.",
       "photoSize": "The photo is larger than 2 MB. Choose a smaller one.",
       "photoRead": "We couldn't read that file. Try another one."
+    },
+    "account": {
+      "title": "Online account",
+      "hasAccount": "They have an online account. Resend the invite if they never chose a password, or set a temporary one if they forgot it.",
+      "noAccount": "No online account yet. Send an invite by email or set a temporary password so they can book classes online.",
+      "sendInvite": "Send invite",
+      "resendInvite": "Resend invite",
+      "temporaryPassword": "Set temporary password"
     }
   },
   "Memberships": {
@@ -2144,7 +2387,7 @@
       "description": "The membership pauses and its end date moves later by the same number of days.",
       "limitReached": "This membership already used {used} of its {total} freeze days, so it can't be frozen again.",
       "days": "How many days?",
-      "daysHint": "{min}–{max} days. {left} of {total} freeze days left on this membership.",
+      "daysHint": "{min}–{max, plural, one {# day} other {# days}}. {left} of {total} freeze days left on this membership.",
       "reasonPlaceholder": "e.g. Travelling, injury, exams",
       "status": "Status",
       "frozenUntil": "Frozen until",
