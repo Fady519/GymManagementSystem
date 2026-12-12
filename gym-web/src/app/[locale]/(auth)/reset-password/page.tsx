@@ -3,10 +3,16 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { SetPasswordForm } from "@/features/auth/components/set-password-form";
 import { FormSkeleton } from "@/features/auth/components/form-skeleton";
+import { getGymSettings } from "@/features/public-site/api";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("Auth.reset");
-  return { title: t("metaTitle"), description: t("metaDescription") };
+  const [t, tCommon, settings] = await Promise.all([
+    getTranslations("Auth.reset"),
+    getTranslations("Common"),
+    getGymSettings(),
+  ]);
+  const gym = settings?.gymName ?? tCommon("brand");
+  return { title: t("metaTitle"), description: t("metaDescription", { gym }) };
 }
 
 /** Opened from the "reset your password" email: /reset-password?email=...&token=... */

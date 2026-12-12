@@ -12,26 +12,15 @@ import { PasswordInput } from "@/components/shared/password-input";
 import { login } from "@/features/auth/api";
 import { AuthHeading, FormError } from "@/features/auth/components/auth-heading";
 import { useStartSession } from "@/features/auth/hooks";
+import { useGymName } from "@/features/gym/gym-context";
 import { loginSchema, type LoginValues } from "@/features/auth/schemas";
 import { applyServerErrors } from "@/lib/form-errors";
 import { Link } from "@/i18n/navigation";
 
-/**
- * Demo logins for the public portfolio deployment. They only appear when
- * NEXT_PUBLIC_DEMO_PASSWORD is set (see .env.example), so a real gym never shows them.
- * `role` is the key of the button text in Enums.Role.
- */
-const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_PASSWORD;
-const DEMO_ACCOUNTS = [
-  { role: "Admin", email: "admin@demo.gym" },
-  { role: "Trainer", email: "trainer@demo.gym" },
-  { role: "Member", email: "member@demo.gym" },
-] as const;
-
 export function LoginForm() {
   const t = useTranslations("Auth");
   const tValidation = useTranslations("Validation");
-  const tRole = useTranslations("Enums.Role");
+  const gym = useGymName();
   const startSession = useStartSession();
   // Built from the current language's messages, rebuilt only when the language changes.
   const schema = useMemo(() => loginSchema(tValidation), [tValidation]);
@@ -39,7 +28,6 @@ export function LoginForm() {
     register,
     handleSubmit,
     setError,
-    setValue,
     formState: { errors, isSubmitting, isSubmitSuccessful },
   } = useForm<LoginValues>({
     resolver: zodResolver(schema),
@@ -54,13 +42,6 @@ export function LoginForm() {
       // e.g. Auth.InvalidCredentials -> "Email or password is incorrect." in the visitor's language.
       applyServerErrors(error, setError, ["email", "password"]);
     }
-  };
-
-  const loginAsDemo = (email: string) => {
-    if (!DEMO_PASSWORD) return;
-    setValue("email", email);
-    setValue("password", DEMO_PASSWORD);
-    void handleSubmit(onSubmit)();
   };
 
   // Stay disabled after success too: the redirect takes a moment.
@@ -110,28 +91,8 @@ export function LoginForm() {
         </Button>
       </form>
 
-      {DEMO_PASSWORD && (
-        <div className="mt-8 rounded-xl border border-dashed p-4">
-          <p className="text-sm font-medium">{t("login.demoTitle")}</p>
-          <p className="mb-3 text-sm text-muted-foreground">{t("login.demoHint")}</p>
-          <div className="grid grid-cols-3 gap-2">
-            {DEMO_ACCOUNTS.map((account) => (
-              <Button
-                key={account.email}
-                type="button"
-                variant="outline"
-                disabled={busy}
-                onClick={() => loginAsDemo(account.email)}
-              >
-                {tRole(account.role)}
-              </Button>
-            ))}
-          </div>
-        </div>
-      )}
-
       <p className="mt-8 text-center text-sm text-muted-foreground">
-        {t("login.noAccount")}{" "}
+        {t("login.noAccount", { gym })}{" "}
         <Link
           href="/register"
           className="font-medium text-primary underline-offset-4 hover:underline"

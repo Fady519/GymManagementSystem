@@ -11,6 +11,7 @@ import { FormField, fieldProps } from "@/components/shared/form-field";
 import { forgotPassword } from "@/features/auth/api";
 import { AuthHeading, FormError } from "@/features/auth/components/auth-heading";
 import { forgotPasswordSchema, type ForgotPasswordValues } from "@/features/auth/schemas";
+import { useGymName } from "@/features/gym/gym-context";
 import { applyServerErrors } from "@/lib/form-errors";
 import { Link } from "@/i18n/navigation";
 
@@ -22,6 +23,7 @@ import { Link } from "@/i18n/navigation";
 export function ForgotPasswordForm() {
   const t = useTranslations("Auth");
   const tValidation = useTranslations("Validation");
+  const gym = useGymName();
   const schema = useMemo(() => forgotPasswordSchema(tValidation), [tValidation]);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const {
@@ -86,7 +88,7 @@ export function ForgotPasswordForm() {
 
   return (
     <>
-      <AuthHeading title={t("forgot.title")} description={t("forgot.description")} />
+      <AuthHeading title={t("forgot.title")} description={t("forgot.description", { gym })} />
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-5">
         <FormError message={errors.root?.server?.message} />

@@ -13,6 +13,7 @@ import { acceptInvite, resetPassword } from "@/features/auth/api";
 import { AuthHeading, FormError } from "@/features/auth/components/auth-heading";
 import { PasswordChecklist } from "@/features/auth/components/password-checklist";
 import { setPasswordSchema, type SetPasswordValues } from "@/features/auth/schemas";
+import { useGymName } from "@/features/gym/gym-context";
 import { applyServerErrors } from "@/lib/form-errors";
 import { Link, useRouter } from "@/i18n/navigation";
 
@@ -27,6 +28,7 @@ type Mode = "reset" | "invite";
 export function SetPasswordForm({ mode }: { mode: Mode }) {
   const t = useTranslations("Auth");
   const tValidation = useTranslations("Validation");
+  const gym = useGymName();
   const router = useRouter();
   const params = useSearchParams();
   const email = params.get("email") ?? "";
@@ -84,7 +86,7 @@ export function SetPasswordForm({ mode }: { mode: Mode }) {
 
   return (
     <>
-      <AuthHeading title={t(`${mode}.title`)} description={t(`${mode}.description`)} />
+      <AuthHeading title={t(`${mode}.title`)} description={t(`${mode}.description`, { gym })} />
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-5">
         <FormError message={errors.root?.server?.message} />

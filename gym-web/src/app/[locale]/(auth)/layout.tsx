@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import { ArrowLeft, CalendarCheck, QrCode, ShieldCheck } from "lucide-react";
-import { NextIntlClientProvider, useTranslations } from "next-intl";
+import { NextIntlClientProvider } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { ErrorMessagesBridge } from "@/components/shared/error-messages-bridge";
 import { LocaleSwitcher } from "@/components/shared/locale-switcher";
@@ -9,6 +10,7 @@ import { Logo } from "@/components/shared/logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { GuestRedirect } from "@/features/auth/components/guest-redirect";
 import { NextClassCard } from "@/features/auth/components/next-class-card";
+import { getGymSettings } from "@/features/public-site/api";
 import { Link } from "@/i18n/navigation";
 
 // `key` points at the text in Auth.brand.benefits.
@@ -22,10 +24,14 @@ const benefits = [
  * Layout for login, register and the password pages: a brand panel on large screens,
  * and the form on the right (full width on phones).
  */
-export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  const t = useTranslations("AuthNav");
-  const tBrand = useTranslations("Auth.brand");
-  const tCommon = useTranslations("Common");
+export default async function AuthLayout({ children }: { children: React.ReactNode }) {
+  const [t, tBrand, tCommon, settings] = await Promise.all([
+    getTranslations("AuthNav"),
+    getTranslations("Auth.brand"),
+    getTranslations("Common"),
+    getGymSettings(),
+  ]);
+  const gym = settings?.gymName ?? tCommon("brand");
 
   return (
     // All messages for the forms, plus the bridge that translates API errors (see the app layout).
@@ -43,7 +49,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             className="pointer-events-none absolute -start-24 -bottom-40 size-[26rem] rounded-full bg-black/20 blur-3xl"
           />
 
-          <Link href="/" className="relative flex items-center gap-3" aria-label={tBrand("home")}>
+          <Link
+            href="/"
+            className="relative flex items-center gap-3"
+            aria-label={tBrand("home", { gym })}
+          >
             <Image
               src="/images/logo.jpg"
               alt=""
@@ -51,9 +61,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               height={44}
               className="rounded-md bg-white p-0.5"
             />
-            <span className="text-lg font-extrabold tracking-tight uppercase">
-              {tCommon("brand")}
-            </span>
+            <span className="text-lg font-extrabold tracking-tight uppercase">{gym}</span>
           </Link>
 
           <div className="relative max-w-md space-y-8">

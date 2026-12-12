@@ -14,6 +14,7 @@ import { register as registerAccount } from "@/features/auth/api";
 import { AuthHeading, FormError } from "@/features/auth/components/auth-heading";
 import { PasswordChecklist } from "@/features/auth/components/password-checklist";
 import { useStartSession } from "@/features/auth/hooks";
+import { useGymName } from "@/features/gym/gym-context";
 import { registerSchema, type RegisterValues } from "@/features/auth/schemas";
 import { isolate } from "@/lib/bidi";
 import { applyServerErrors } from "@/lib/form-errors";
@@ -38,6 +39,7 @@ export function RegisterForm() {
   const t = useTranslations("Auth");
   const tValidation = useTranslations("Validation");
   const tGender = useTranslations("Enums.Gender");
+  const gym = useGymName();
   const startSession = useStartSession();
   const schema = useMemo(() => registerSchema(tValidation), [tValidation]);
   const {
@@ -71,7 +73,7 @@ export function RegisterForm() {
         password: values.password,
       });
       // The name is shown as typed; isolate() keeps an English name readable in an Arabic sentence.
-      toast.success(t("register.welcome", { name: isolate(firstName(auth.user.fullName)) }));
+      toast.success(t("register.welcome", { name: isolate(firstName(auth.user.fullName)), gym }));
       startSession(auth);
     } catch (error) {
       applyServerErrors(error, setError, FIELDS, { codes: CODE_TO_FIELD });
