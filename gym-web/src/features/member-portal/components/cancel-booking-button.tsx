@@ -6,10 +6,8 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import {
-  CANCELLATION_DEADLINE_HOURS,
-  cancelDeadline,
-} from "@/features/member-portal/booking-rules";
+import { useGymRules } from "@/features/gym/gym-context";
+import { cancelDeadline } from "@/features/member-portal/booking-rules";
 import { useCancelMyBooking } from "@/features/member-portal/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
@@ -38,7 +36,9 @@ export function CancelBookingButton({
   const cancel = useCancelMyBooking();
   const [open, setOpen] = useState(false);
 
-  const deadline = cancelDeadline({ sessionStartDate: startDate });
+  const { cancellationDeadlineHours: hours } = useGymRules();
+
+  const deadline = cancelDeadline({ sessionStartDate: startDate }, hours);
   const canCancel = now !== null && now < deadline;
 
   const onConfirm = async () => {
@@ -65,7 +65,7 @@ export function CancelBookingButton({
       <p className="max-w-56 text-xs text-muted-foreground">
         {canCancel
           ? t("cancelUntil", { time: f.classTime(deadline) })
-          : t("cancelClosed", { hours: CANCELLATION_DEADLINE_HOURS })}
+          : t("cancelClosed", { hours })}
       </p>
 
       <ConfirmDialog

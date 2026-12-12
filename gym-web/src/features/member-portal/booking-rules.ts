@@ -1,19 +1,17 @@
 import type { MembershipResponse, MyBookingItem, SessionResponse } from "@/types";
 
-/**
- * Members can cancel a booking until this many hours before the class.
- * Same value as SessionRules:CancellationDeadlineHours in the API (appsettings.json).
- * The API still enforces it; this number is only used to show the deadline in advance.
- */
-export const CANCELLATION_DEADLINE_HOURS = 2;
-
 const HOUR_MS = 60 * 60 * 1000;
 
-/** The last moment the member can cancel this booking online. */
-export function cancelDeadline(booking: Pick<MyBookingItem, "sessionStartDate">): Date {
-  return new Date(
-    new Date(booking.sessionStartDate).getTime() - CANCELLATION_DEADLINE_HOURS * HOUR_MS,
-  );
+/**
+ * The last moment the member can cancel this booking online.
+ * `deadlineHours` is the gym's live rule (useGymRules().cancellationDeadlineHours, set by the admin in
+ * the settings). The API still enforces it; here it's only used to show the deadline in advance.
+ */
+export function cancelDeadline(
+  booking: Pick<MyBookingItem, "sessionStartDate">,
+  deadlineHours: number,
+): Date {
+  return new Date(new Date(booking.sessionStartDate).getTime() - deadlineHours * HOUR_MS);
 }
 
 /**

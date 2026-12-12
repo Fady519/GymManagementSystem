@@ -18,12 +18,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { useCategories } from "@/features/categories/queries";
-import {
-  CANCELLATION_DEADLINE_HOURS,
-  cancelDeadline,
-  isCovered,
-  overlaps,
-} from "@/features/member-portal/booking-rules";
+import { useGymRules } from "@/features/gym/gym-context";
+import { cancelDeadline, isCovered, overlaps } from "@/features/member-portal/booking-rules";
 import { CancelBookingButton } from "@/features/member-portal/components/cancel-booking-button";
 import { useBookSession, useMyBookings, useMyMemberships } from "@/features/member-portal/queries";
 import { useSessions } from "@/features/sessions/queries";
@@ -264,11 +260,13 @@ function ClassCard({
   const f = useFormat();
   const book = useBookSession();
   const now = useNow();
+  const { cancellationDeadlineHours } = useGymRules();
 
   const full = session.availableSlots === 0;
-  // Booking inside the last 2 hours is allowed, but it can't be cancelled online any more: say so first.
+  // Booking inside the cancellation deadline is allowed, but it can't be cancelled online any more: say so first.
   const lateBooking =
-    now !== null && cancelDeadline({ sessionStartDate: session.startDate }) <= now;
+    now !== null &&
+    cancelDeadline({ sessionStartDate: session.startDate }, cancellationDeadlineHours) <= now;
   const almostFull = !full && session.availableSlots <= 3;
   const covered = isCovered(memberships, session);
   const busy =
@@ -376,7 +374,7 @@ function ClassCard({
             </Button>
             {lateBooking && (
               <p className="max-w-56 text-xs text-warning">
-                {t("lateBookingHint", { hours: CANCELLATION_DEADLINE_HOURS })}
+                {t("lateBookingHint", { hours: cancellationDeadlineHours })}
               </p>
             )}
           </div>
