@@ -1,4 +1,5 @@
 import { SITE_URL } from "@/lib/site";
+import { absoluteImageUrl, heroImageSrc, logoSrc } from "@/lib/branding";
 import { localized } from "@/features/public-site/localized";
 import { groupWeek, toHHmm } from "@/features/public-site/hours";
 import type { GymSettingsResponse, PlanResponse } from "@/types";
@@ -44,8 +45,8 @@ export function GymJsonLd({
     name: gym.gymName,
     description: localized(locale, gym.aboutEn, gym.aboutAr) ?? undefined,
     url: locale === "ar" ? `${SITE_URL}/ar` : SITE_URL,
-    image: `${SITE_URL}/images/hero-coach.jpg`,
-    logo: `${SITE_URL}/images/logo.jpg`,
+    image: absoluteImageUrl(heroImageSrc(gym)),
+    logo: absoluteImageUrl(logoSrc(gym)),
     telephone: gym.phone,
     email: gym.email,
     address: {

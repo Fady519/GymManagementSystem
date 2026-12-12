@@ -12,6 +12,7 @@ import { GuestRedirect } from "@/features/auth/components/guest-redirect";
 import { NextClassCard } from "@/features/auth/components/next-class-card";
 import { getGymSettings } from "@/features/public-site/api";
 import { Link } from "@/i18n/navigation";
+import { isUploadedImage, logoSrc } from "@/lib/branding";
 
 // `key` points at the text in Auth.brand.benefits.
 const benefits = [
@@ -32,6 +33,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
     getGymSettings(),
   ]);
   const gym = settings?.gymName ?? tCommon("brand");
+  const logo = logoSrc(settings);
 
   return (
     // All messages for the forms, plus the bridge that translates API errors (see the app layout).
@@ -55,11 +57,12 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
             aria-label={tBrand("home", { gym })}
           >
             <Image
-              src="/images/logo.jpg"
+              src={logo}
               alt=""
               width={44}
               height={44}
-              className="rounded-md bg-white p-0.5"
+              unoptimized={isUploadedImage(logo)}
+              className="size-11 rounded-md bg-white object-contain p-0.5"
             />
             <span className="text-lg font-extrabold tracking-tight uppercase">{gym}</span>
           </Link>

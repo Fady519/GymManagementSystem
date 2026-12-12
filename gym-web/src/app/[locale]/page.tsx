@@ -23,6 +23,7 @@ import { ProgramsSection } from "@/features/public-site/components/programs-sect
 import { ScheduleSection } from "@/features/public-site/components/schedule-section";
 import { SiteFooter } from "@/features/public-site/components/site-footer";
 import { SiteHeader } from "@/features/public-site/components/site-header";
+import { absoluteImageUrl, heroImageSrc } from "@/lib/branding";
 
 // Enough classes to fill the next 7 days of the schedule (the API allows up to 100 per page).
 const SCHEDULE_LIMIT = 60;
@@ -40,6 +41,8 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
   const tagline = (locale === "ar" ? settings?.taglineAr : settings?.taglineEn) ?? null;
   const title = tagline ? `${gym} | ${tagline}` : t("title", { gym });
   const description = t("description", { gym });
+  // The hero image (uploaded in the settings, or the built-in one) as an absolute link.
+  const ogImage = absoluteImageUrl(heroImageSrc(settings));
 
   return {
     // "absolute" skips the "%s | <gym>" template from the layout (the title already has the name).
@@ -58,13 +61,18 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
       description,
       locale: locale === "ar" ? "ar_EG" : "en_US",
       alternateLocale: locale === "ar" ? "en_US" : "ar_EG",
-      images: [{ url: "/images/hero-coach.jpg", width: 358, height: 542, alt: gym }],
+      images: [
+        // The built-in photo's size is known; an uploaded image can be any size, so it's left out.
+        settings?.heroImageUrl
+          ? { url: ogImage, alt: gym }
+          : { url: ogImage, width: 358, height: 542, alt: gym },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: ["/images/hero-coach.jpg"],
+      images: [ogImage],
     },
   };
 }

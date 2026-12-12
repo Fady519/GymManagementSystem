@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { localized } from "@/features/public-site/localized";
 import { CountUp } from "@/features/public-site/components/count-up";
 import { OpenNowBadge } from "@/features/public-site/components/open-now-badge";
+import { heroImageSrc, isUploadedImage } from "@/lib/branding";
 import type { GymSettingsResponse, PublicStatsResponse } from "@/types";
 
 /**
@@ -26,6 +27,7 @@ export function HeroSection({
   const tagline = localized(locale, gym?.taglineEn, gym?.taglineAr);
   const title = localized(locale, gym?.heroTitleEn, gym?.heroTitleAr);
   const subtitle = localized(locale, gym?.heroSubtitleEn, gym?.heroSubtitleAr);
+  const heroImage = heroImageSrc(gym);
 
   // Only numbers that are worth showing: a brand-new gym with 0 members simply hides that tile.
   const tiles = stats
@@ -102,12 +104,15 @@ export function HeroSection({
         <div className="relative mx-auto hidden w-full max-w-sm md:block">
           <div className="absolute inset-0 translate-x-4 translate-y-4 rounded-3xl bg-primary/20 rtl:-translate-x-4" />
           <div className="relative overflow-hidden rounded-3xl bg-primary shadow-2xl shadow-primary/30">
+            {/* Uploaded images can have any shape: the frame keeps the built-in photo's 358×542
+                proportions and the image fills it (object-cover). */}
             <Image
-              src="/images/hero-coach.jpg"
+              src={heroImage}
               alt={t("hero.imageAlt")}
               width={358}
               height={542}
-              className="h-auto w-full"
+              unoptimized={isUploadedImage(heroImage)}
+              className="aspect-[358/542] h-auto w-full object-cover"
               priority
             />
           </div>
