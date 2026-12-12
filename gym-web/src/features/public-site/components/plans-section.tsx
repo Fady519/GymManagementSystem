@@ -1,5 +1,5 @@
 import { ArrowRight, Check } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +19,7 @@ import {
   SectionEmpty,
   SectionUnavailable,
 } from "@/features/public-site/components/section";
+import { localized } from "@/features/public-site/localized";
 import type { PlanResponse } from "@/types";
 
 /** The plans on sale (GET /api/plans?isActive=true), compared by their price per month. */
@@ -40,6 +41,7 @@ export function PlansSection({ plans }: { plans: PlanResponse[] | null }) {
 
 function PlanCards({ plans }: { plans: PlanResponse[] }) {
   const t = useTranslations("Home.plans");
+  const locale = useLocale();
   const f = useFormat();
 
   // The cheapest price per month is the best value, and every plan shows how much it saves
@@ -57,6 +59,9 @@ function PlanCards({ plans }: { plans: PlanResponse[] }) {
         const perMonth = monthly.get(plan.id)!;
         const savingPercent = Math.round((1 - perMonth / highestMonthly) * 100);
         const isBest = plans.length > 1 && plan.id === bestValue.id;
+        const features = plan.features
+          .map((feature) => localized(locale, feature.textEn, feature.textAr))
+          .filter((text): text is string => text !== null);
 
         return (
           <Card
@@ -89,14 +94,22 @@ function PlanCards({ plans }: { plans: PlanResponse[] }) {
                   </p>
                 )}
               </div>
-              <ul className="space-y-2.5 text-sm">
-                {[plan.description, t("perkBooking"), t("perkQr"), t("perkFreeze")].map((perk) => (
-                  <li key={perk} className="flex gap-2">
-                    <Check className="mt-0.5 size-4 shrink-0 text-success" />
-                    {perk}
-                  </li>
-                ))}
-              </ul>
+              {plan.description && (
+                <p dir="auto" className="text-sm text-pretty text-muted-foreground">
+                  {plan.description}
+                </p>
+              )}
+              {/* The plan's own features (page language first, then the other language). */}
+              {features.length > 0 && (
+                <ul className="space-y-2.5 text-sm">
+                  {features.map((feature, index) => (
+                    <li key={index} className="flex gap-2">
+                      <Check className="mt-0.5 size-4 shrink-0 text-success" />
+                      <span dir="auto">{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </CardContent>
             <CardFooter>
               <Button className="w-full" variant={isBest ? "default" : "outline"} asChild>
