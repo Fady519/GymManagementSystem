@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
+import { BrandingImages } from "@/features/settings/components/branding-images";
 import { HoursForm } from "@/features/settings/components/hours-form";
 import { IdentityForm } from "@/features/settings/components/identity-form";
 import { RulesForm } from "@/features/settings/components/rules-form";
@@ -128,7 +129,11 @@ export function GymSettingsAdmin() {
 
           {/* Every section stays mounted (only hidden), so switching tabs keeps unsaved edits. */}
           <TabsContent value="identity" forceMount className="data-[state=inactive]:hidden">
-            <IdentityForm settings={settings.data} onDirtyChange={onDirty.identity} />
+            {/* Logo and hero image upload on their own (no Save button), before the identity form. */}
+            <div className="space-y-6">
+              <BrandingImages settings={settings.data} />
+              <IdentityForm settings={settings.data} onDirtyChange={onDirty.identity} />
+            </div>
           </TabsContent>
           <TabsContent value="texts" forceMount className="data-[state=inactive]:hidden">
             <WebsiteTextsForm settings={settings.data} onDirtyChange={onDirty.texts} />

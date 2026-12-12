@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CalendarClock, Snowflake } from "lucide-react";
+import { BellRing, CalendarClock, Snowflake } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
@@ -38,7 +38,7 @@ const FREEZE_RULES = [
   "maxTotalFreezeDays",
 ] as const satisfies readonly (keyof BusinessRulesDto)[];
 
-/** Class limits, the cancellation deadline and freeze limits (PUT /api/settings/rules). */
+/** Class limits, the cancellation deadline, freeze limits and the expiry reminder (PUT /api/settings/rules). */
 export function RulesForm({
   settings,
   onDirtyChange,
@@ -114,6 +114,13 @@ export function RulesForm({
           description={t("rules.freezesHint")}
         >
           {FREEZE_RULES.map(numberField)}
+        </SettingsCard>
+        <SettingsCard
+          icon={<BellRing />}
+          title={t("rules.reminders")}
+          description={t("rules.remindersHint")}
+        >
+          {numberField("expiryReminderDays")}
         </SettingsCard>
       </div>
 

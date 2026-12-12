@@ -27,6 +27,7 @@ import {
   toIdentityValues,
   type IdentityValues,
 } from "@/features/settings/schemas";
+import { extractEmbedSrc, MAP_EMBED_URL_MAX } from "@/features/public-site/map-embed";
 import { contrast, isHexColor } from "@/lib/brand-color";
 import { applyServerErrors } from "@/lib/form-errors";
 import type { GymSettingsResponse } from "@/types";
@@ -73,7 +74,7 @@ export function IdentityForm({
 
   /** Label + input for a text field, with its error and help text wired up. */
   const text = (
-    name: Exclude<(typeof IDENTITY_FIELDS)[number], "brandColor">,
+    name: Exclude<(typeof IDENTITY_FIELDS)[number], "brandColor" | "mapEmbedUrl">,
     options: {
       maxLength?: number;
       type?: string;
@@ -136,6 +137,31 @@ export function IdentityForm({
             maxLength: MAP_URL_MAX,
             hint: t("fields.mapUrlHint"),
           })}
+          <FormField
+            id="gym-mapEmbedUrl"
+            label={t("fields.mapEmbedUrl")}
+            error={errors.mapEmbedUrl?.message}
+            description={t("fields.mapEmbedUrlHint")}
+          >
+            <Input
+              {...fieldProps("gym-mapEmbedUrl", errors.mapEmbedUrl?.message, true)}
+              type="url"
+              dir="ltr"
+              maxLength={MAP_EMBED_URL_MAX}
+              placeholder="https://www.google.com/maps/embed?pb=…"
+              spellCheck={false}
+              autoComplete="off"
+              {...register("mapEmbedUrl")}
+              // Google's dialog copies a whole <iframe> snippet: keep only the link inside src.
+              onPaste={(event) => {
+                const pasted = event.clipboardData.getData("text");
+                const src = extractEmbedSrc(pasted);
+                if (src === pasted.trim()) return;
+                event.preventDefault();
+                setValue("mapEmbedUrl", src, { shouldDirty: true, shouldValidate: true });
+              }}
+            />
+          </FormField>
         </SettingsCard>
 
         <SettingsCard icon={<Link2 />} title={t("social")} description={t("socialHint")}>
@@ -208,12 +234,7 @@ function BrandColorField({
             className="h-9 w-14 cursor-pointer rounded-md border bg-background p-1"
           />
         </div>
-        <FormField
-          id="gym-brandColor"
-          label={t("hex")}
-          error={error}
-          className="min-w-40 flex-1"
-        >
+        <FormField id="gym-brandColor" label={t("hex")} error={error} className="min-w-40 flex-1">
           <Input
             {...fieldProps("gym-brandColor", error)}
             dir="ltr"

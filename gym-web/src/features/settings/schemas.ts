@@ -1,5 +1,6 @@
 import type { useTranslations } from "next-intl";
 import { z } from "zod";
+import { isGoogleMapsEmbed, MAP_EMBED_URL_MAX } from "@/features/public-site/map-embed";
 import { isHexColor } from "@/lib/brand-color";
 import { EMAIL_MAX, validationRules, type ValidationText } from "@/lib/validation";
 import type {
@@ -47,6 +48,7 @@ export const RULE_LIMITS = {
   minFreezeDays: { min: 1, max: 30 },
   maxFreezeDays: { min: 1, max: 90 },
   maxTotalFreezeDays: { min: 1, max: 180 },
+  expiryReminderDays: { min: 0, max: 30 },
 } as const satisfies Record<keyof BusinessRulesDto, { min: number; max: number }>;
 
 export const RULE_FIELDS = Object.keys(RULE_LIMITS) as (keyof BusinessRulesDto)[];
@@ -103,6 +105,12 @@ export function identitySchema(t: ErrorText) {
     // One address, saved exactly as typed (any language); the UI language never changes it.
     address: required(ADDRESS_MAX),
     mapUrl: optionalLink(MAP_URL_MAX),
+    // Optional Google Maps embed link: the same check as the API (and the website, before rendering it).
+    mapEmbedUrl: z
+      .string()
+      .trim()
+      .max(MAP_EMBED_URL_MAX, t("max", { max: MAP_EMBED_URL_MAX }))
+      .refine((v) => v === "" || isGoogleMapsEmbed(v), t("mapEmbed")),
     facebookUrl: optionalLink(SOCIAL_URL_MAX),
     instagramUrl: optionalLink(SOCIAL_URL_MAX),
     // Empty = the default theme colour.
@@ -121,6 +129,7 @@ export const IDENTITY_FIELDS = [
   "email",
   "address",
   "mapUrl",
+  "mapEmbedUrl",
   "facebookUrl",
   "instagramUrl",
   "brandColor",
@@ -134,6 +143,7 @@ export function toIdentityValues(s: GymSettingsResponse): IdentityValues {
     email: s.email,
     address: s.address,
     mapUrl: s.mapUrl ?? "",
+    mapEmbedUrl: s.mapEmbedUrl ?? "",
     facebookUrl: s.facebookUrl ?? "",
     instagramUrl: s.instagramUrl ?? "",
     brandColor: s.brandColor ?? "",
@@ -206,6 +216,7 @@ export function toGymRequest(
     email: v.email.trim(),
     address: v.address.trim(),
     mapUrl: orNull(v.mapUrl),
+    mapEmbedUrl: orNull(v.mapEmbedUrl),
     facebookUrl: orNull(v.facebookUrl),
     instagramUrl: orNull(v.instagramUrl),
     brandColor: orNull(v.brandColor)?.toUpperCase() ?? null,
@@ -228,7 +239,10 @@ export function toGymRequest(
  * at most 62 days per period, no overlapping periods, at most 30 periods.
  */
 export function hoursSchema(t: ErrorText) {
-  const label = z.string().trim().max(SPECIAL_LABEL_MAX, t("max", { max: SPECIAL_LABEL_MAX }));
+  const label = z
+    .string()
+    .trim()
+    .max(SPECIAL_LABEL_MAX, t("max", { max: SPECIAL_LABEL_MAX }));
 
   /** Open days need both times, with closing later the same day. */
   const checkTimes = (
@@ -237,7 +251,8 @@ export function hoursSchema(t: ErrorText) {
     path: (string | number)[],
   ) => {
     if (row.closed) return;
-    if (!row.opensAt) ctx.addIssue({ code: "custom", path: [...path, "opensAt"], message: t("time") });
+    if (!row.opensAt)
+      ctx.addIssue({ code: "custom", path: [...path, "opensAt"], message: t("time") });
     if (!row.closesAt)
       ctx.addIssue({ code: "custom", path: [...path, "closesAt"], message: t("time") });
     // "HH:mm" strings compare correctly as text ("09:00" < "21:00").
@@ -374,7 +389,11 @@ export function hoursFieldPath(apiKey: string): string | null {
     .map((part) => (part ? part[0].toLowerCase() + part.slice(1) : part))
     .join(".");
   if (/^openingHours\.\d+$/.test(path)) return `${path}.closesAt`;
-  if (/^(openingHours|specialHours)\.\d+\.(startDate|endDate|labelEn|labelAr|opensAt|closesAt)$/.test(path))
+  if (
+    /^(openingHours|specialHours)\.\d+\.(startDate|endDate|labelEn|labelAr|opensAt|closesAt)$/.test(
+      path,
+    )
+  )
     return path;
   return null;
 }
@@ -396,6 +415,7 @@ export function rulesSchema(t: ErrorText, tValidation: ValidationText) {
       minFreezeDays: field("minFreezeDays"),
       maxFreezeDays: field("maxFreezeDays"),
       maxTotalFreezeDays: field("maxTotalFreezeDays"),
+      expiryReminderDays: field("expiryReminderDays"),
     })
     .superRefine((v, ctx) => {
       if (Number(v.maxSessionMinutes) < Number(v.minSessionMinutes)) {
@@ -429,6 +449,7 @@ export function toRulesValues(r: BusinessRulesDto): RulesValues {
     minFreezeDays: String(r.minFreezeDays),
     maxFreezeDays: String(r.maxFreezeDays),
     maxTotalFreezeDays: String(r.maxTotalFreezeDays),
+    expiryReminderDays: String(r.expiryReminderDays),
   };
 }
 
@@ -441,5 +462,22 @@ export function toRulesRequest(v: RulesValues): BusinessRulesDto {
     minFreezeDays: Number(v.minFreezeDays),
     maxFreezeDays: Number(v.maxFreezeDays),
     maxTotalFreezeDays: Number(v.maxTotalFreezeDays),
+    expiryReminderDays: Number(v.expiryReminderDays),
   };
+}
+
+// ---------- Logo and hero image ----------
+
+/** The two uploaded website images (PUT/DELETE /api/settings/logo and /api/settings/hero-image). */
+export type BrandingImageKind = "logo" | "hero";
+
+/** Same file rules as the API (which checks the file's bytes again): JPG, PNG or WEBP, at most 2 MB. */
+export const BRANDING_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+export const BRANDING_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+
+/** What's wrong with a picked file before uploading (keys under GymSettings.images), or null. */
+export function brandingImageProblem(file: File): "fileType" | "fileSize" | null {
+  if (!BRANDING_IMAGE_TYPES.includes(file.type)) return "fileType";
+  if (file.size > BRANDING_IMAGE_MAX_BYTES) return "fileSize";
+  return null;
 }

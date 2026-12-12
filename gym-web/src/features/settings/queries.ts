@@ -3,11 +3,14 @@ import { useRouter } from "next/navigation";
 import { useStore } from "react-redux";
 import { refreshPublicSite } from "@/features/settings/actions";
 import {
+  deleteBrandingImage,
   getGymSettings,
   updateBusinessRules,
   updateGymSettings,
   updateOpeningHours,
+  uploadBrandingImage,
 } from "@/features/settings/api";
+import type { BrandingImageKind } from "@/features/settings/schemas";
 import type { RootState } from "@/store/store";
 import type {
   BusinessRulesDto,
@@ -64,4 +67,14 @@ export function useUpdateOpeningHours() {
 /** PUT /api/settings/rules: session, cancellation and freeze limits. */
 export function useUpdateBusinessRules() {
   return useSaveSettings((body: BusinessRulesDto) => updateBusinessRules(body));
+}
+
+/** PUT /api/settings/logo | hero-image: uploads a new logo or hero image (multipart "file"). */
+export function useUploadBrandingImage(kind: BrandingImageKind) {
+  return useSaveSettings((file: File) => uploadBrandingImage(kind, file));
+}
+
+/** DELETE /api/settings/logo | hero-image: back to the built-in image. */
+export function useDeleteBrandingImage(kind: BrandingImageKind) {
+  return useSaveSettings<void>(() => deleteBrandingImage(kind));
 }
