@@ -1,7 +1,15 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import { ArrowDownLeft, ArrowUpRight, Hash, Receipt, SearchX, Wallet } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Hash,
+  Receipt,
+  ReceiptText,
+  SearchX,
+  Wallet,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +39,7 @@ import { useFormat } from "@/hooks/use-format";
 import { pageSizeFrom, useClampPage, useListParams } from "@/hooks/use-list-params";
 import { useGymTime } from "@/hooks/use-gym-time";
 import { addDays, isPlainDate, startOfMonth, startOfWeek } from "@/lib/gym-time";
+import { isolate } from "@/lib/bidi";
 import { cn } from "@/lib/utils";
 import type { PaymentMethod, PaymentResponse, PaymentType } from "@/types";
 import { Link } from "@/i18n/navigation";
@@ -79,6 +88,7 @@ export function PaymentsAdmin() {
   const t = useTranslations("Payments");
   const tCols = useTranslations("Members.columns");
   const tEnums = useTranslations("Enums");
+  const tDocs = useTranslations("Documents.actions");
   const f = useFormat();
   const gt = useGymTime();
   const params = useListParams();
@@ -170,8 +180,27 @@ export function PaymentsAdmin() {
           meta: { className: "hidden xl:table-cell" },
           cell: ({ getValue }) => <bdi className="text-muted-foreground">{getValue() ?? "—"}</bdi>,
         }),
+        col.display({
+          id: "receipt",
+          header: () => <span className="sr-only">{tDocs("receipt")}</span>,
+          meta: { className: "w-12 text-end" },
+          cell: ({ row }) => (
+            <Button variant="ghost" size="icon" asChild>
+              <Link
+                href={`/dashboard/payments/${row.original.id}/receipt`}
+                aria-label={tDocs("receiptFor", {
+                  name: isolate(row.original.memberName),
+                  date: f.date(row.original.paidAt),
+                })}
+                title={tDocs("receipt")}
+              >
+                <ReceiptText />
+              </Link>
+            </Button>
+          ),
+        }),
       ]),
-    [tCols, tEnums, f],
+    [tCols, tEnums, tDocs, f],
   );
 
   const totals = summary.data;

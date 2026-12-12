@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { ArrowRight, CalendarClock, Receipt, StickyNote, Wallet } from "lucide-react";
+import { ArrowRight, CalendarClock, Receipt, ReceiptText, StickyNote, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ import {
 import { PAYMENT_METHODS, PAYMENT_TYPE_STYLE } from "@/features/payments/payment-meta";
 import { useFormat } from "@/hooks/use-format";
 import { Link } from "@/i18n/navigation";
+import { isolate } from "@/lib/bidi";
 import { cn } from "@/lib/utils";
 import type { PaymentMethod, PaymentResponse, PaymentType } from "@/types";
 
@@ -138,6 +139,7 @@ function PaymentsContent({ payments }: { payments: PaymentResponse[] }) {
 
 function PaymentsTable({ payments }: { payments: PaymentResponse[] }) {
   const t = useTranslations("MemberPayments");
+  const tDocs = useTranslations("Documents.actions");
   const f = useFormat();
 
   return (
@@ -149,6 +151,9 @@ function PaymentsTable({ payments }: { payments: PaymentResponse[] }) {
           <TableHead>{t("columns.type")}</TableHead>
           <TableHead>{t("columns.method")}</TableHead>
           <TableHead className="text-end">{t("columns.amount")}</TableHead>
+          <TableHead className="w-12">
+            <span className="sr-only">{tDocs("receipt")}</span>
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -176,6 +181,20 @@ function PaymentsTable({ payments }: { payments: PaymentResponse[] }) {
             <TableCell className="text-end">
               <Amount payment={payment} />
             </TableCell>
+            <TableCell className="text-end">
+              <Button variant="ghost" size="icon" asChild>
+                <Link
+                  href={`/me/payments/${payment.id}/receipt`}
+                  aria-label={tDocs("receiptForPlan", {
+                    plan: isolate(payment.planName),
+                    date: f.date(payment.paidAt),
+                  })}
+                  title={tDocs("receipt")}
+                >
+                  <ReceiptText />
+                </Link>
+              </Button>
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -186,6 +205,7 @@ function PaymentsTable({ payments }: { payments: PaymentResponse[] }) {
 /** One payment on a phone: plan and amount on top, the details underneath. */
 function PaymentItem({ payment }: { payment: PaymentResponse }) {
   const t = useTranslations("MemberPayments");
+  const tDocs = useTranslations("Documents.actions");
   const f = useFormat();
 
   return (
@@ -200,6 +220,17 @@ function PaymentItem({ payment }: { payment: PaymentResponse }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <TypeBadge type={payment.type} />
         <MethodLabel method={payment.method} />
+        <Button variant="link" size="sm" className="ms-auto h-auto p-0" asChild>
+          <Link
+            href={`/me/payments/${payment.id}/receipt`}
+            aria-label={tDocs("receiptForPlan", {
+              plan: isolate(payment.planName),
+              date: f.date(payment.paidAt),
+            })}
+          >
+            <ReceiptText /> {tDocs("receipt")}
+          </Link>
+        </Button>
       </div>
       {payment.notes && (
         <p className="flex items-start gap-1.5 rounded-md bg-muted/60 px-2.5 py-1.5 text-xs text-muted-foreground">

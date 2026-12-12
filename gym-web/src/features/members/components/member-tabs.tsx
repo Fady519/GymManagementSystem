@@ -10,6 +10,7 @@ import {
   Phone,
   Plus,
   Receipt,
+  ReceiptText,
   Ticket,
   UserRound,
   type LucideIcon,
@@ -424,6 +425,7 @@ export function PaymentsTab({ member }: { member: MemberResponse }) {
   const t = useTranslations("Members.paymentsTab");
   const tCols = useTranslations("Members.columns");
   const tEnums = useTranslations("Enums");
+  const tDocs = useTranslations("Documents.actions");
   const f = useFormat();
   const payments = useMemberPayments(member.id);
 
@@ -471,8 +473,27 @@ export function PaymentsTab({ member }: { member: MemberResponse }) {
           meta: { className: "hidden lg:table-cell" },
           cell: ({ getValue }) => <bdi className="text-muted-foreground">{getValue() ?? "—"}</bdi>,
         }),
+        paymentCol.display({
+          id: "receipt",
+          header: () => <span className="sr-only">{tDocs("receipt")}</span>,
+          meta: { className: "w-12 text-end" },
+          cell: ({ row }) => (
+            <Button variant="ghost" size="icon" asChild>
+              <Link
+                href={`/dashboard/payments/${row.original.id}/receipt`}
+                aria-label={tDocs("receiptFor", {
+                  name: isolate(row.original.memberName),
+                  date: f.date(row.original.paidAt),
+                })}
+                title={tDocs("receipt")}
+              >
+                <ReceiptText />
+              </Link>
+            </Button>
+          ),
+        }),
       ]),
-    [tCols, tEnums, f],
+    [tCols, tEnums, tDocs, f],
   );
 
   const totals = useMemo(() => {
