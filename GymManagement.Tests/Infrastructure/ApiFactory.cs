@@ -56,6 +56,9 @@ namespace GymManagement.Tests.Infrastructure
 
                     // Uploaded test photos go to a temp folder, not the project's uploads folder.
                     ["FileStorage:RootPath"] = UploadsPath,
+
+                    // The daily reminder job stays off; tests call IMembershipReminderService themselves.
+                    ["Reminders:Enabled"] = "false",
                 }));
 
             // Emails stay in memory (Emails property) instead of going to an SMTP server.

@@ -67,7 +67,7 @@ namespace GymManagement.Tests.Public
             {
                 // Exactly these public fields, nothing else.
                 var names = trainer.EnumerateObject().Select(p => p.Name).Order().ToArray();
-                Assert.Equal(["bioAr", "bioEn", "categoryName", "id", "joinedAt", "name", "photoUrl", "upcomingClasses"], names);
+                Assert.Equal(["bioAr", "bioEn", "categoryName", "categoryNameAr", "id", "joinedAt", "name", "photoUrl", "upcomingClasses"], names);
 
                 foreach (var secret in new[] { "email", "phone", "dateOfBirth", "address", "userId", "gender" })
                     Assert.False(trainer.TryGetProperty(secret, out _), $"Public trainer JSON exposes '{secret}'.");

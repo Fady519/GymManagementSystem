@@ -77,7 +77,7 @@ namespace GymManagement.Tests.Exports
             Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, bytes[..3]);   // the BOM that makes Excel read UTF-8
 
             var lines = Encoding.UTF8.GetString(bytes[3..]).Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-            Assert.StartsWith("Id,Paid At,Member Id,Member,Plan,Type,Method,Amount", lines[0]);
+            Assert.StartsWith("Id,Paid At,Member Id,Member,Plan,Plan (Arabic),Type,Method,Amount", lines[0]);
             Assert.Equal(3, lines.Length);                                // header + purchase + refund
             Assert.All(lines[1..], l => Assert.Contains(name, l));
             Assert.Contains(lines, l => l.Contains(",Refund,") && l.Contains(",-100.00,"));

@@ -3,7 +3,7 @@
 Generated from the running API by `EndpointSecurityTests`. Do not edit by hand.
 The tests fail if an endpoint is anonymous or open to every role by mistake.
 
-Total: 109 endpoints.
+Total: 121 endpoints.
 
 | Method | Route | Access | Roles | Rate limit |
 |---|---|---|---|---|
@@ -40,18 +40,22 @@ Total: 109 endpoints.
 | GET | `/api/exports/members` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/exports/memberships` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/exports/payments` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/exports/report` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/me` | MemberAccess | Member |  |
 | PUT | `/api/me` | MemberAccess | Member |  |
 | GET | `/api/me/bookings` | MemberAccess | Member |  |
 | POST | `/api/me/bookings` | MemberAccess | Member |  |
 | POST | `/api/me/bookings/{id:int}/cancel` | MemberAccess | Member |  |
+| GET | `/api/me/card` | MemberAccess | Member |  |
 | PUT | `/api/me/health-record` | MemberAccess | Member |  |
 | GET | `/api/me/memberships` | MemberAccess | Member |  |
 | GET | `/api/me/payments` | MemberAccess | Member |  |
+| GET | `/api/me/payments/{id:int}/receipt` | MemberAccess | Member |  |
 | DELETE | `/api/me/photo` | MemberAccess | Member |  |
 | PUT | `/api/me/photo` | MemberAccess | Member |  |
 | GET | `/api/me/qr` | MemberAccess | Member |  |
 | POST | `/api/me/qr/regenerate` | MemberAccess | Member |  |
+| GET | `/api/me/visits` | MemberAccess | Member |  |
 | GET | `/api/members` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/members` | AdminAccess | SuperAdmin, Admin |  |
 | DELETE | `/api/members/{id:int}` | AdminAccess | SuperAdmin, Admin |  |
@@ -60,10 +64,12 @@ Total: 109 endpoints.
 | POST | `/api/members/{id:int}/account` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/members/{id:int}/account/temporary-password` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/members/{id:int}/bookings` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/members/{id:int}/card` | AdminAccess | SuperAdmin, Admin |  |
 | PUT | `/api/members/{id:int}/health-record` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/members/{id:int}/payments` | AdminAccess | SuperAdmin, Admin |  |
 | DELETE | `/api/members/{id:int}/photo` | AdminAccess | SuperAdmin, Admin |  |
 | PUT | `/api/members/{id:int}/photo` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/members/{id:int}/visits` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/memberships` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/memberships` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/memberships/expiring-soon` | AdminAccess | SuperAdmin, Admin |  |
@@ -74,6 +80,7 @@ Total: 109 endpoints.
 | POST | `/api/memberships/{id:int}/unfreeze` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/payments` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/payments/summary` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/payments/{id:int}/receipt` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/plans` | Anonymous |  |  |
 | POST | `/api/plans` | AdminAccess | SuperAdmin, Admin |  |
 | DELETE | `/api/plans/{id:int}` | AdminAccess | SuperAdmin, Admin |  |
@@ -84,6 +91,7 @@ Total: 109 endpoints.
 | GET | `/api/public/rules` | Anonymous |  |  |
 | GET | `/api/public/stats` | Anonymous |  |  |
 | GET | `/api/public/trainers` | Anonymous |  |  |
+| GET | `/api/reports` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/sessions` | Anonymous |  |  |
 | POST | `/api/sessions` | AdminAccess | SuperAdmin, Admin |  |
 | DELETE | `/api/sessions/{id:int}` | AdminAccess | SuperAdmin, Admin |  |
@@ -94,7 +102,11 @@ Total: 109 endpoints.
 | POST | `/api/sessions/{id:int}/cancel` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/settings/gym` | AdminAccess | SuperAdmin, Admin |  |
 | PUT | `/api/settings/gym` | AdminAccess | SuperAdmin, Admin |  |
+| DELETE | `/api/settings/hero-image` | AdminAccess | SuperAdmin, Admin |  |
+| PUT | `/api/settings/hero-image` | AdminAccess | SuperAdmin, Admin |  |
 | PUT | `/api/settings/hours` | AdminAccess | SuperAdmin, Admin |  |
+| DELETE | `/api/settings/logo` | AdminAccess | SuperAdmin, Admin |  |
+| PUT | `/api/settings/logo` | AdminAccess | SuperAdmin, Admin |  |
 | PUT | `/api/settings/rules` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/trainer/bookings/{id:int}/attend` | TrainerOnly | Trainer |  |
 | GET | `/api/trainer/me` | TrainerOnly | Trainer |  |

@@ -2514,6 +2514,80 @@
         ]
       }
     },
+    "/api/exports/report": {
+      "get": {
+        "tags": [
+          "Exports"
+        ],
+        "summary": "The reports page (GET /api/reports) as an Excel workbook: summary, revenue by day / plan / method and trainers.",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role is not allowed to do this.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/me": {
       "get": {
         "tags": [
@@ -3229,6 +3303,220 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/me/card": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "My printable membership card (photo, member number, plan, end date and the QR check-in code).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipCardResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipCardResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipCardResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/me/payments/{id}/receipt": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "The receipt of one of my payments (404 for anyone else's payment).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/me/visits": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "My visits (check-ins, newest first) with this month's count and my week streak.",
+        "parameters": [
+          {
+            "name": "Page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4242,6 +4530,184 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MyBookingItemPagedResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role is not allowed to do this.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/members/{id}/card": {
+      "get": {
+        "tags": [
+          "Members"
+        ],
+        "summary": "The printable membership card: gym, photo, member number, current plan and end date, and the QR check-in code.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipCardResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipCardResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipCardResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role is not allowed to do this.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/members/{id}/visits": {
+      "get": {
+        "tags": [
+          "Members"
+        ],
+        "summary": "The member's visits (check-ins, newest first) with this month's count and the week streak.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitsResponse"
                 }
               }
             }
@@ -5525,6 +5991,82 @@
         ]
       }
     },
+    "/api/payments/{id}/receipt": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "The printable receipt of one payment (gym details, member, plan, method, amount, refunds, received by).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role is not allowed to do this.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/plans": {
       "get": {
         "tags": [
@@ -6119,6 +6661,89 @@
             }
           }
         }
+      }
+    },
+    "/api/reports": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Revenue (income, refunds, net by day / plan / method), new members, memberships sold / renewed / frozen /\r\ncancelled, attendance (check-ins, class attendance rate) and a per-trainer report for a period.\r\nfrom and to are gym-local dates (yyyy-MM-dd), both inclusive, at most 366 days.",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role is not allowed to do this.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
       }
     },
     "/api/sessions": {
@@ -7088,6 +7713,284 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role is not allowed to do this.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/settings/logo": {
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Uploads / replaces the gym's logo (JPG, PNG or WEBP, max 2 MB). Used on the website, the app and the emails.",
+        "description": "The real type is checked from the file's bytes, not its name.",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              },
+              "encoding": {
+                "file": {
+                  "style": "form"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role is not allowed to do this.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Removes the uploaded logo (the built-in logo is used again).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role is not allowed to do this.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/settings/hero-image": {
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Uploads / replaces the landing page hero image (JPG, PNG or WEBP, max 2 MB).",
+        "description": "The real type is checked from the file's bytes, not its name.",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              },
+              "encoding": {
+                "file": {
+                  "style": "form"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role is not allowed to do this.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Removes the uploaded hero image (the built-in image is used again).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingsResponse"
                 }
               }
             }
@@ -8872,6 +9775,9 @@
           },
           "mustChangePassword": {
             "type": "boolean"
+          },
+          "preferredLanguage": {
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -8972,6 +9878,45 @@
           "ratePercent": {
             "type": "number",
             "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AttendanceSummary": {
+        "type": "object",
+        "properties": {
+          "checkIns": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deniedCheckIns": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "uniqueVisitors": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "classesHeld": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bookings": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "attended": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noShows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "attendanceRate": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -9095,6 +10040,10 @@
           "maxTotalFreezeDays": {
             "type": "integer",
             "format": "int32"
+          },
+          "expiryReminderDays": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -9135,6 +10084,18 @@
           },
           "name": {
             "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "descriptionAr": {
+            "type": "string",
+            "nullable": true
           },
           "trainersCount": {
             "type": "integer",
@@ -9417,6 +10378,14 @@
               "$ref": "#/components/schemas/PlanFeatureDto"
             },
             "nullable": true
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "descriptionAr": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -9472,6 +10441,9 @@
           "photoUrl": {
             "type": "string",
             "nullable": true
+          },
+          "preferredLanguage": {
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -9524,6 +10496,31 @@
           "Female"
         ],
         "type": "string"
+      },
+      "GymHeaderDto": {
+        "type": "object",
+        "properties": {
+          "gymName": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "logoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "timeZoneId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "GymSettingsResponse": {
         "type": "object",
@@ -9589,6 +10586,18 @@
             "nullable": true
           },
           "brandColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "logoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "heroImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "mapEmbedUrl": {
             "type": "string",
             "nullable": true
           },
@@ -9660,6 +10669,10 @@
           },
           "password": {
             "type": "string"
+          },
+          "preferredLanguage": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -9835,6 +10848,74 @@
         },
         "additionalProperties": false
       },
+      "MembershipActivity": {
+        "type": "object",
+        "properties": {
+          "newMembers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sold": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "renewed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "frozen": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelled": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MembershipCardResponse": {
+        "type": "object",
+        "properties": {
+          "gym": {
+            "$ref": "#/components/schemas/GymHeaderDto"
+          },
+          "memberId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "memberNumber": {
+            "type": "string"
+          },
+          "memberName": {
+            "type": "string"
+          },
+          "photoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "membershipState": {
+            "$ref": "#/components/schemas/MemberMembershipState"
+          },
+          "planName": {
+            "type": "string",
+            "nullable": true
+          },
+          "planNameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "membershipEndDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "checkInCode": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "MembershipDetailsResponse": {
         "type": "object",
         "properties": {
@@ -9907,6 +10988,10 @@
           },
           "planName": {
             "type": "string"
+          },
+          "planNameAr": {
+            "type": "string",
+            "nullable": true
           },
           "pricePaid": {
             "type": "number",
@@ -10022,8 +11107,16 @@
           "categoryName": {
             "type": "string"
           },
+          "categoryNameAr": {
+            "type": "string",
+            "nullable": true
+          },
           "sessionDescription": {
             "type": "string"
+          },
+          "sessionDescriptionAr": {
+            "type": "string",
+            "nullable": true
           },
           "trainerName": {
             "type": "string"
@@ -10138,6 +11231,10 @@
           },
           "planName": {
             "type": "string"
+          },
+          "planNameAr": {
+            "type": "string",
+            "nullable": true
           },
           "amount": {
             "type": "number",
@@ -10276,8 +11373,16 @@
           "name": {
             "type": "string"
           },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
           "description": {
             "type": "string"
+          },
+          "descriptionAr": {
+            "type": "string",
+            "nullable": true
           },
           "durationDays": {
             "type": "integer",
@@ -10375,6 +11480,10 @@
           "categoryName": {
             "type": "string"
           },
+          "categoryNameAr": {
+            "type": "string",
+            "nullable": true
+          },
           "photoUrl": {
             "type": "string",
             "nullable": true
@@ -10394,6 +11503,84 @@
           "joinedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReceiptResponse": {
+        "type": "object",
+        "properties": {
+          "gym": {
+            "$ref": "#/components/schemas/GymHeaderDto"
+          },
+          "receiptNumber": {
+            "type": "string"
+          },
+          "paymentId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "type": {
+            "$ref": "#/components/schemas/PaymentType"
+          },
+          "method": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "refundedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "receivedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "memberId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "memberNumber": {
+            "type": "string"
+          },
+          "memberName": {
+            "type": "string"
+          },
+          "memberPhone": {
+            "type": "string"
+          },
+          "membershipId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "planName": {
+            "type": "string"
+          },
+          "planNameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "membershipStartDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "membershipEndDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pricePaid": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -10419,6 +11606,10 @@
           },
           "gender": {
             "$ref": "#/components/schemas/Gender"
+          },
+          "preferredLanguage": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -10441,6 +11632,53 @@
         },
         "additionalProperties": false
       },
+      "ReportResponse": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "revenue": {
+            "$ref": "#/components/schemas/RevenueSummary"
+          },
+          "revenueByDay": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueByDay"
+            }
+          },
+          "revenueByPlan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueByPlan"
+            }
+          },
+          "revenueByMethod": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueByMethod"
+            }
+          },
+          "memberships": {
+            "$ref": "#/components/schemas/MembershipActivity"
+          },
+          "attendance": {
+            "$ref": "#/components/schemas/AttendanceSummary"
+          },
+          "trainers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainerReportRow"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "ResetPasswordRequest": {
         "type": "object",
         "properties": {
@@ -10452,6 +11690,82 @@
           },
           "newPassword": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RevenueByDay": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "income": {
+            "type": "number",
+            "format": "double"
+          },
+          "refunds": {
+            "type": "number",
+            "format": "double"
+          },
+          "net": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RevenueByMethod": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "income": {
+            "type": "number",
+            "format": "double"
+          },
+          "refunds": {
+            "type": "number",
+            "format": "double"
+          },
+          "net": {
+            "type": "number",
+            "format": "double"
+          },
+          "payments": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RevenueByPlan": {
+        "type": "object",
+        "properties": {
+          "planName": {
+            "type": "string"
+          },
+          "planNameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "income": {
+            "type": "number",
+            "format": "double"
+          },
+          "refunds": {
+            "type": "number",
+            "format": "double"
+          },
+          "net": {
+            "type": "number",
+            "format": "double"
+          },
+          "sold": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -10520,11 +11834,45 @@
         },
         "additionalProperties": false
       },
+      "RevenueSummary": {
+        "type": "object",
+        "properties": {
+          "income": {
+            "type": "number",
+            "format": "double"
+          },
+          "refunds": {
+            "type": "number",
+            "format": "double"
+          },
+          "net": {
+            "type": "number",
+            "format": "double"
+          },
+          "payments": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "SaveCategoryRequest": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "descriptionAr": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -10554,6 +11902,10 @@
           "trainerId": {
             "type": "integer",
             "format": "int32"
+          },
+          "descriptionAr": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -10636,6 +11988,10 @@
           "description": {
             "type": "string"
           },
+          "descriptionAr": {
+            "type": "string",
+            "nullable": true
+          },
           "capacity": {
             "type": "integer",
             "format": "int32"
@@ -10669,6 +12025,10 @@
           },
           "categoryName": {
             "type": "string"
+          },
+          "categoryNameAr": {
+            "type": "string",
+            "nullable": true
           },
           "trainerId": {
             "type": "integer",
@@ -10817,6 +12177,40 @@
         },
         "additionalProperties": false
       },
+      "TrainerReportRow": {
+        "type": "object",
+        "properties": {
+          "trainerId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "trainerName": {
+            "type": "string"
+          },
+          "classesTaught": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bookings": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "attended": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noShows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "attendanceRate": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "TrainerResponse": {
         "type": "object",
         "properties": {
@@ -10943,6 +12337,10 @@
           "bioAr": {
             "type": "string",
             "nullable": true
+          },
+          "preferredLanguage": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -11011,6 +12409,10 @@
             "nullable": true
           },
           "brandColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "mapEmbedUrl": {
             "type": "string",
             "nullable": true
           }
@@ -11094,6 +12496,14 @@
             "items": {
               "$ref": "#/components/schemas/PlanFeatureDto"
             },
+            "nullable": true
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "descriptionAr": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -11209,6 +12619,93 @@
           }
         },
         "additionalProperties": { }
+      },
+      "VisitItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "checkedInAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "result": {
+            "$ref": "#/components/schemas/CheckInResult"
+          },
+          "denyReason": {
+            "$ref": "#/components/schemas/CheckInDenyReason"
+          }
+        },
+        "additionalProperties": false
+      },
+      "VisitItemPagedResult": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitItem"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "hasNextPage": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "hasPreviousPage": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "VisitsResponse": {
+        "type": "object",
+        "properties": {
+          "visitsThisMonth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "weekStreak": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalVisits": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastVisitAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "items": {
+            "$ref": "#/components/schemas/VisitItemPagedResult"
+          }
+        },
+        "additionalProperties": false
       }
     },
     "securitySchemes": {
@@ -11259,6 +12756,9 @@
     },
     {
       "name": "Public"
+    },
+    {
+      "name": "Reports"
     },
     {
       "name": "Sessions"
