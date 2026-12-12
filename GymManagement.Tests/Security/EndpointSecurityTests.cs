@@ -33,6 +33,7 @@ namespace GymManagement.Tests.Security
 
             // Public website: gym details, landing page numbers and trainer cards (no personal data).
             "GET /api/public/gym",
+            "GET /api/public/rules",
             "GET /api/public/stats",
             "GET /api/public/trainers",
 
@@ -55,6 +56,12 @@ namespace GymManagement.Tests.Security
         [
             "GET /api/auth/me",
             "POST /api/auth/change-password",
+
+            // My account (name, photo, trainer bio) for every role.
+            "GET /api/account",
+            "PUT /api/account",
+            "PUT /api/account/photo",
+            "DELETE /api/account/photo",
         ];
 
         [Fact]

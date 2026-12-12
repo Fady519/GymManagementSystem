@@ -11,16 +11,18 @@ using static GymManagement.Tests.Infrastructure.HttpTestHelpers;
 namespace GymManagement.Tests.Settings
 {
     /// <summary>
-    /// The admin "Gym settings" page (GET/PUT /api/settings/gym). There is only one settings row,
-    /// so every test puts the seeded values back at the end (other tests read them too).
+    /// The admin "Gym settings" page (GET/PUT /api/settings/gym, PUT /api/settings/hours, PUT /api/settings/rules).
+    /// There is only one settings row, so every test puts the seeded values back at the end (other tests read them too).
     /// </summary>
     [Collection(ApiCollection.Name)]
     public sealed class GymSettingsTests(ApiFactory factory) : IAsyncLifetime
     {
         private const string Url = "/api/settings/gym";
+        private const string HoursUrl = "/api/settings/hours";
+        private const string RulesUrl = "/api/settings/rules";
 
         /// <summary>The values the AddGymSettings migration inserts.</summary>
-        private static readonly UpdateGymSettingsRequest Seed = new(
+        internal static readonly UpdateGymSettingsRequest Seed = new(
             GymName: "Power Fitness",
             Phone: "+20 100 555 0199",
             WhatsApp: "+20 100 555 0199",
@@ -28,11 +30,22 @@ namespace GymManagement.Tests.Settings
             Address: "12 Abbas El Akkad St, Nasr City, Cairo",
             MapUrl: "https://maps.google.com/?q=Abbas+El+Akkad+Nasr+City+Cairo",
             FacebookUrl: null,
-            InstagramUrl: null,
-            WeekdayOpensAt: new TimeOnly(6, 0),
-            WeekdayClosesAt: new TimeOnly(23, 0),
-            FridayOpensAt: new TimeOnly(14, 0),
-            FridayClosesAt: new TimeOnly(22, 0));
+            InstagramUrl: null);
+
+        /// <summary>The hours the migration copied from the old columns: Saturday–Thursday 06–23, Friday 14–22.</summary>
+        internal static readonly IReadOnlyList<OpeningHoursDto> SeedWeek =
+        [
+            new(DayOfWeek.Saturday, new TimeOnly(6, 0), new TimeOnly(23, 0)),
+            new(DayOfWeek.Sunday, new TimeOnly(6, 0), new TimeOnly(23, 0)),
+            new(DayOfWeek.Monday, new TimeOnly(6, 0), new TimeOnly(23, 0)),
+            new(DayOfWeek.Tuesday, new TimeOnly(6, 0), new TimeOnly(23, 0)),
+            new(DayOfWeek.Wednesday, new TimeOnly(6, 0), new TimeOnly(23, 0)),
+            new(DayOfWeek.Thursday, new TimeOnly(6, 0), new TimeOnly(23, 0)),
+            new(DayOfWeek.Friday, new TimeOnly(14, 0), new TimeOnly(22, 0)),
+        ];
+
+        /// <summary>The old appsettings values (SessionRules / MembershipRules), now the database defaults.</summary>
+        internal static readonly BusinessRulesDto SeedRules = new(25, 30, 240, 2, 3, 30, 30);
 
         private HttpClient _admin = null!;
 
@@ -40,11 +53,18 @@ namespace GymManagement.Tests.Settings
 
         public async Task DisposeAsync()
         {
-            var response = await _admin.PutAsJsonAsync(Url, Seed, Json);
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await _admin.PutAsJsonAsync(Url, Seed, Json)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await _admin.PutAsJsonAsync(HoursUrl, new UpdateOpeningHoursRequest(SeedWeek, []), Json)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await _admin.PutAsJsonAsync(RulesUrl, SeedRules, Json)).StatusCode);
         }
 
         private Task<HttpResponseMessage> PutAsync(UpdateGymSettingsRequest request) => _admin.PutAsJsonAsync(Url, request, Json);
+
+        private Task<HttpResponseMessage> PutHoursAsync(IReadOnlyList<OpeningHoursDto> week, IReadOnlyList<SpecialHoursDto>? special = null)
+            => _admin.PutAsJsonAsync(HoursUrl, new UpdateOpeningHoursRequest(week, special ?? []), Json);
+
+        private static List<OpeningHoursDto> WeekWith(DayOfWeek day, TimeOnly? opens, TimeOnly? closes)
+            => SeedWeek.Select(d => d.Day == day ? d with { OpensAt = opens, ClosesAt = closes } : d).ToList();
 
         /// <summary>Asserts a 400 "Validation.Failed" whose errors mention <paramref name="field"/>.</summary>
         private static async Task AssertFieldErrorAsync(HttpResponseMessage response, string field)
@@ -52,14 +72,15 @@ namespace GymManagement.Tests.Settings
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
             var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
             Assert.Equal("Validation.Failed", problem.GetProperty("code").GetString());
-            Assert.True(problem.GetProperty("errors").TryGetProperty(field, out _), $"Expected an error for '{field}': {problem}");
+            Assert.True(problem.GetProperty("errors").EnumerateObject().Any(e => e.Name.StartsWith(field, StringComparison.Ordinal)),
+                $"Expected an error for '{field}': {problem}");
         }
 
         #region Read
 
         /// <summary>The values the AddGymSettings migration inserts (UnifyGymAddress kept the English address).</summary>
         [Fact]
-        public async Task Migration_SeedsTheSingleRow()
+        public async Task Migration_SeedsTheSingleRow_WithTheOldRulesAsDefaults()
         {
             await factory.WithDbAsync(async db =>
             {
@@ -69,6 +90,29 @@ namespace GymManagement.Tests.Settings
                 Assert.Equal(GymSettings.SingletonId, settings.Id);
                 Assert.Equal("Power Fitness", settings.GymName);
                 Assert.Equal(Seed.Address, settings.Address);
+                Assert.Equal(25, settings.MaxSessionCapacity);
+                Assert.Equal(2, settings.CancellationDeadlineHours);
+                Assert.Equal(30, settings.MaxTotalFreezeDays);
+            });
+        }
+
+        [Fact]
+        public async Task Migration_CopiesTheOldHours_IntoOneRowPerDay()
+        {
+            await factory.WithDbAsync(async db =>
+            {
+                var days = await db.OpeningHours.ToListAsync();
+
+                Assert.Equal(7, days.Count);
+                Assert.Equal(7, days.Select(d => d.Day).Distinct().Count());
+                var friday = days.Single(d => d.Day == DayOfWeek.Friday);
+                Assert.Equal(new TimeOnly(14, 0), friday.OpensAt);
+                Assert.Equal(new TimeOnly(22, 0), friday.ClosesAt);
+                Assert.All(days.Where(d => d.Day != DayOfWeek.Friday), d =>
+                {
+                    Assert.Equal(new TimeOnly(6, 0), d.OpensAt);
+                    Assert.Equal(new TimeOnly(23, 0), d.ClosesAt);
+                });
             });
         }
 
@@ -85,8 +129,6 @@ namespace GymManagement.Tests.Settings
                     Phone = "0225551234",
                     Email = "other@gym.com",
                     Address = "Somewhere",
-                    WeekdayOpensAt = new TimeOnly(8, 0),
-                    WeekdayClosesAt = new TimeOnly(20, 0),
                 });
 
                 await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
@@ -94,7 +136,7 @@ namespace GymManagement.Tests.Settings
         }
 
         [Fact]
-        public async Task Get_AsAdmin_ReturnsTheSettings()
+        public async Task Get_AsAdmin_ReturnsTheSettings_HoursAndRules()
         {
             var response = await _admin.GetAsync(Url);
 
@@ -102,13 +144,24 @@ namespace GymManagement.Tests.Settings
             var settings = await response.ReadAsAsync<GymSettingsResponse>();
             Assert.Equal(Seed.GymName, settings.GymName);
             Assert.Equal(Seed.Address, settings.Address);
-            Assert.Equal(new TimeOnly(6, 0), settings.WeekdayOpensAt);
-            Assert.Equal(new TimeOnly(22, 0), settings.FridayClosesAt);
+            Assert.Equal("Africa/Cairo", settings.TimeZoneId);
+            Assert.Equal(SeedWeek, settings.OpeningHours);
+            Assert.Equal(DayOfWeek.Saturday, settings.OpeningHours[0].Day);
+            Assert.Empty(settings.SpecialHours);
+            Assert.Equal(SeedRules, settings.Rules);
+        }
+
+        [Fact]
+        public async Task PublicRules_AreAnonymous_AndMatchTheSettings()
+        {
+            var rules = await factory.CreateHttpsClient().GetFromJsonAsync<BusinessRulesDto>("/api/public/rules", Json);
+
+            Assert.Equal(SeedRules, rules);
         }
 
         #endregion
 
-        #region Update
+        #region Update: identity, marketing, brand
 
         [Fact]
         public async Task Put_AsAdmin_SavesEverything_AndSetsUpdatedAt()
@@ -122,10 +175,15 @@ namespace GymManagement.Tests.Settings
                 Address = "5 Tahrir Sq, Cairo",
                 FacebookUrl = "https://facebook.com/newgym",
                 InstagramUrl = "https://instagram.com/newgym",
-                WeekdayOpensAt = new TimeOnly(7, 30),
-                WeekdayClosesAt = new TimeOnly(22, 0),
-                FridayOpensAt = new TimeOnly(15, 0),
-                FridayClosesAt = new TimeOnly(21, 0),
+                TaglineEn = "Train with us",
+                TaglineAr = "تمرّن معنا",
+                HeroTitleEn = "Stronger every week",
+                HeroTitleAr = "أقوى كل أسبوع",
+                HeroSubtitleEn = "Classes and coaching for every level.",
+                HeroSubtitleAr = "حصص وتدريب لكل المستويات.",
+                AboutEn = "A neighbourhood gym.",
+                AboutAr = "جيم في حيّك.",
+                BrandColor = "#0f766e",
             };
 
             var response = await PutAsync(request);
@@ -139,8 +197,13 @@ namespace GymManagement.Tests.Settings
             Assert.Equal(request.Address, saved.Address);
             Assert.Equal(request.FacebookUrl, saved.FacebookUrl);
             Assert.Equal(request.InstagramUrl, saved.InstagramUrl);
-            Assert.Equal(request.WeekdayOpensAt, saved.WeekdayOpensAt);
-            Assert.Equal(request.FridayClosesAt, saved.FridayClosesAt);
+            Assert.Equal(request.TaglineAr, saved.TaglineAr);
+            Assert.Equal(request.HeroTitleEn, saved.HeroTitleEn);
+            Assert.Equal(request.HeroSubtitleAr, saved.HeroSubtitleAr);
+            Assert.Equal(request.AboutEn, saved.AboutEn);
+
+            // Saved upper-case, so the website and emails always get the same text.
+            Assert.Equal("#0F766E", saved.BrandColor);
 
             // UpdatedAt is filled by the DbContext (UTC, now).
             Assert.NotNull(saved.UpdatedAt);
@@ -149,7 +212,7 @@ namespace GymManagement.Tests.Settings
 
             // The public website shows the new values at once.
             var publicGym = await factory.CreateHttpsClient().GetFromJsonAsync<GymSettingsResponse>("/api/public/gym", Json);
-            Assert.Equal(saved, publicGym);
+            Assert.Equal(JsonSerializer.Serialize(saved, Json), JsonSerializer.Serialize(publicGym, Json));
         }
 
         [Fact]
@@ -179,6 +242,9 @@ namespace GymManagement.Tests.Settings
                 MapUrl = "",
                 FacebookUrl = "  ",
                 InstagramUrl = "  https://instagram.com/powerfitness  ",
+                TaglineEn = "   ",
+                HeroTitleAr = "  عنوان  ",
+                BrandColor = " ",
             };
 
             var response = await PutAsync(request);
@@ -190,6 +256,9 @@ namespace GymManagement.Tests.Settings
             Assert.Null(saved.WhatsApp);
             Assert.Null(saved.MapUrl);
             Assert.Null(saved.FacebookUrl);
+            Assert.Null(saved.TaglineEn);
+            Assert.Null(saved.BrandColor);
+            Assert.Equal("عنوان", saved.HeroTitleAr);
             Assert.Equal("https://instagram.com/powerfitness", saved.InstagramUrl);
 
             // Stored as NULL in the database, not as an empty string.
@@ -199,18 +268,8 @@ namespace GymManagement.Tests.Settings
                 Assert.Null(row.WhatsApp);
                 Assert.Null(row.MapUrl);
                 Assert.Null(row.FacebookUrl);
+                Assert.Null(row.TaglineEn);
             });
-        }
-
-        [Fact]
-        public async Task Put_BothFridayTimesEmpty_MeansClosedOnFriday()
-        {
-            var response = await PutAsync(Seed with { FridayOpensAt = null, FridayClosesAt = null });
-
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var saved = await response.ReadAsAsync<GymSettingsResponse>();
-            Assert.Null(saved.FridayOpensAt);
-            Assert.Null(saved.FridayClosesAt);
         }
 
         [Theory]
@@ -224,11 +283,11 @@ namespace GymManagement.Tests.Settings
         [InlineData("http-map-url", "mapUrl")]
         [InlineData("relative-facebook-url", "facebookUrl")]
         [InlineData("javascript-instagram-url", "instagramUrl")]
-        [InlineData("weekday-close-before-open", "weekdayClosesAt")]
-        [InlineData("weekday-close-equals-open", "weekdayClosesAt")]
-        [InlineData("only-friday-open", "fridayClosesAt")]
-        [InlineData("only-friday-close", "fridayOpensAt")]
-        [InlineData("friday-close-before-open", "fridayClosesAt")]
+        [InlineData("long-tagline", "taglineEn")]
+        [InlineData("long-about", "aboutAr")]
+        [InlineData("named-colour", "brandColor")]
+        [InlineData("short-hex-colour", "brandColor")]
+        [InlineData("css-injection-colour", "brandColor")]
         public async Task Put_InvalidValue_Returns400_WithTheField(string invalidCase, string field)
         {
             var request = invalidCase switch
@@ -243,11 +302,11 @@ namespace GymManagement.Tests.Settings
                 "http-map-url" => Seed with { MapUrl = "http://maps.google.com/?q=gym" },
                 "relative-facebook-url" => Seed with { FacebookUrl = "/powerfitness" },
                 "javascript-instagram-url" => Seed with { InstagramUrl = "javascript:alert(1)" },
-                "weekday-close-before-open" => Seed with { WeekdayOpensAt = new TimeOnly(10, 0), WeekdayClosesAt = new TimeOnly(9, 0) },
-                "weekday-close-equals-open" => Seed with { WeekdayOpensAt = new TimeOnly(10, 0), WeekdayClosesAt = new TimeOnly(10, 0) },
-                "only-friday-open" => Seed with { FridayOpensAt = new TimeOnly(14, 0), FridayClosesAt = null },
-                "only-friday-close" => Seed with { FridayOpensAt = null, FridayClosesAt = new TimeOnly(22, 0) },
-                "friday-close-before-open" => Seed with { FridayOpensAt = new TimeOnly(18, 0), FridayClosesAt = new TimeOnly(14, 0) },
+                "long-tagline" => Seed with { TaglineEn = new string('a', 121) },
+                "long-about" => Seed with { AboutAr = new string('ب', 1001) },
+                "named-colour" => Seed with { BrandColor = "red" },
+                "short-hex-colour" => Seed with { BrandColor = "#fff" },
+                "css-injection-colour" => Seed with { BrandColor = "#000000;}body{display:none" },
                 _ => throw new ArgumentOutOfRangeException(nameof(invalidCase)),
             };
 
@@ -259,34 +318,174 @@ namespace GymManagement.Tests.Settings
         [Fact]
         public async Task Put_Invalid_DoesNotChangeAnything()
         {
-            var before = await _admin.GetFromJsonAsync<GymSettingsResponse>(Url, Json);
+            var before = await _admin.GetStringAsync(Url);
 
             await PutAsync(Seed with { GymName = TestData.UniqueName("Gym"), Email = "broken" });
 
-            var after = await _admin.GetFromJsonAsync<GymSettingsResponse>(Url, Json);
+            var after = await _admin.GetStringAsync(Url);
             Assert.Equal(before, after);
+        }
+
+        #endregion
+
+        #region Update: opening hours
+
+        [Fact]
+        public async Task PutHours_SavesEachDay_AndClosedDays()
+        {
+            var week = WeekWith(DayOfWeek.Friday, null, null);
+            week[1] = week[1] with { OpensAt = new TimeOnly(8, 0), ClosesAt = new TimeOnly(20, 30) }; // Sunday
+
+            var response = await PutHoursAsync(week);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var saved = await response.ReadAsAsync<GymSettingsResponse>();
+            Assert.Equal(week, saved.OpeningHours);
+            var friday = saved.OpeningHours.Single(d => d.Day == DayOfWeek.Friday);
+            Assert.Null(friday.OpensAt);
+            Assert.Null(friday.ClosesAt);
+
+            await factory.WithDbAsync(async db =>
+                Assert.Equal(7, await db.OpeningHours.CountAsync()));
+        }
+
+        [Fact]
+        public async Task PutHours_SpecialHours_AreSaved_AndPublicOnlyShowsThoseNotEnded()
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            SpecialHoursDto ramadan = new(today.AddDays(5), today.AddDays(34), "Ramadan", "رمضان", new TimeOnly(12, 0), new TimeOnly(18, 0));
+            SpecialHoursDto past = new(today.AddDays(-20), today.AddDays(-10), "Old holiday", null, null, null);
+
+            var response = await PutHoursAsync(SeedWeek, [ramadan, past]);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var saved = await response.ReadAsAsync<GymSettingsResponse>();
+
+            // The admin sees everything, oldest first.
+            Assert.Equal([past, ramadan], saved.SpecialHours);
+
+            // The website only gets what still matters.
+            var publicGym = await factory.CreateHttpsClient().GetFromJsonAsync<GymSettingsResponse>("/api/public/gym", Json);
+            Assert.Equal([ramadan], publicGym!.SpecialHours);
+
+            // Saving again replaces the list (no duplicates).
+            await PutHoursAsync(SeedWeek, [ramadan]);
+            await factory.WithDbAsync(async db => Assert.Equal(1, await db.SpecialHours.CountAsync()));
+        }
+
+        [Theory]
+        [InlineData("six-days", "openingHours")]
+        [InlineData("duplicate-day", "openingHours")]
+        [InlineData("close-before-open", "openingHours")]
+        [InlineData("only-open-time", "openingHours")]
+        [InlineData("special-end-before-start", "specialHours")]
+        [InlineData("special-only-close-time", "specialHours")]
+        [InlineData("special-overlap", "specialHours")]
+        [InlineData("special-too-long", "specialHours")]
+        [InlineData("special-long-label", "specialHours")]
+        public async Task PutHours_Invalid_Returns400(string invalidCase, string field)
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var week = SeedWeek.ToList();
+            List<SpecialHoursDto> special = [];
+
+            switch (invalidCase)
+            {
+                case "six-days": week.RemoveAt(6); break;
+                case "duplicate-day": week[6] = week[6] with { Day = DayOfWeek.Saturday }; break;
+                case "close-before-open": week = WeekWith(DayOfWeek.Monday, new TimeOnly(18, 0), new TimeOnly(9, 0)); break;
+                case "only-open-time": week = WeekWith(DayOfWeek.Monday, new TimeOnly(9, 0), null); break;
+                case "special-end-before-start": special.Add(new(today.AddDays(5), today.AddDays(2), "x", null, null, null)); break;
+                case "special-only-close-time": special.Add(new(today, today.AddDays(2), "x", null, null, new TimeOnly(18, 0))); break;
+                case "special-overlap":
+                    special.Add(new(today, today.AddDays(10), "a", null, null, null));
+                    special.Add(new(today.AddDays(10), today.AddDays(12), "b", null, null, null));
+                    break;
+                case "special-too-long": special.Add(new(today, today.AddDays(100), "x", null, null, null)); break;
+                case "special-long-label": special.Add(new(today, today.AddDays(1), new string('x', 61), null, null, null)); break;
+            }
+
+            var response = await PutHoursAsync(week, special);
+
+            await AssertFieldErrorAsync(response, field);
+        }
+
+        #endregion
+
+        #region Update: business rules
+
+        [Fact]
+        public async Task PutRules_SavesThem_AndThePublicRulesChangeAtOnce()
+        {
+            var rules = new BusinessRulesDto(20, 45, 120, 6, 5, 20, 40);
+
+            var response = await _admin.PutAsJsonAsync(RulesUrl, rules, Json);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(rules, (await response.ReadAsAsync<GymSettingsResponse>()).Rules);
+
+            // The cache was cleared: the next read already has the new values.
+            var publicRules = await factory.CreateHttpsClient().GetFromJsonAsync<BusinessRulesDto>("/api/public/rules", Json);
+            Assert.Equal(rules, publicRules);
+        }
+
+        [Theory]
+        [InlineData("capacity-above-db-limit", "maxSessionCapacity")]
+        [InlineData("capacity-zero", "maxSessionCapacity")]
+        [InlineData("max-shorter-than-min", "maxSessionMinutes")]
+        [InlineData("deadline-too-long", "cancellationDeadlineHours")]
+        [InlineData("freeze-max-below-min", "maxFreezeDays")]
+        [InlineData("total-below-one-freeze", "maxTotalFreezeDays")]
+        public async Task PutRules_Invalid_Returns400(string invalidCase, string field)
+        {
+            var rules = invalidCase switch
+            {
+                "capacity-above-db-limit" => SeedRules with { MaxSessionCapacity = 26 },
+                "capacity-zero" => SeedRules with { MaxSessionCapacity = 0 },
+                "max-shorter-than-min" => SeedRules with { MinSessionMinutes = 90, MaxSessionMinutes = 60 },
+                "deadline-too-long" => SeedRules with { CancellationDeadlineHours = 73 },
+                "freeze-max-below-min" => SeedRules with { MinFreezeDays = 10, MaxFreezeDays = 5 },
+                "total-below-one-freeze" => SeedRules with { MaxFreezeDays = 30, MaxTotalFreezeDays = 20 },
+                _ => throw new ArgumentOutOfRangeException(nameof(invalidCase)),
+            };
+
+            var response = await _admin.PutAsJsonAsync(RulesUrl, rules, Json);
+
+            await AssertFieldErrorAsync(response, field);
         }
 
         #endregion
 
         #region Security
 
-        [Fact]
-        public async Task Put_WithoutToken_Returns401()
+        [Theory]
+        [InlineData(Url)]
+        [InlineData(HoursUrl)]
+        [InlineData(RulesUrl)]
+        public async Task Put_WithoutToken_Returns401(string url)
         {
-            var response = await factory.CreateHttpsClient().PutAsJsonAsync(Url, Seed, Json);
+            var response = await factory.CreateHttpsClient().PutAsJsonAsync(url, new { }, Json);
 
             await AssertProblemAsync(response, HttpStatusCode.Unauthorized, "Auth.Unauthenticated");
         }
 
         [Theory]
-        [InlineData(AppRoles.Member)]
-        [InlineData(AppRoles.Trainer)]
-        public async Task Put_AsNonAdmin_Returns403(string role)
+        [InlineData(AppRoles.Member, Url)]
+        [InlineData(AppRoles.Trainer, Url)]
+        [InlineData(AppRoles.Member, RulesUrl)]
+        [InlineData(AppRoles.Trainer, HoursUrl)]
+        public async Task Put_AsNonAdmin_Returns403(string role, string url)
         {
             var client = await factory.CreateClientForRoleAsync(role);
 
-            var response = await client.PutAsJsonAsync(Url, Seed with { GymName = "Hacked" }, Json);
+            object body = url switch
+            {
+                Url => Seed with { GymName = "Hacked" },
+                RulesUrl => SeedRules with { CancellationDeadlineHours = 0 },
+                _ => new UpdateOpeningHoursRequest(SeedWeek, []),
+            };
+
+            var response = await client.PutAsJsonAsync(url, body, Json);
 
             await AssertProblemAsync(response, HttpStatusCode.Forbidden, "Auth.Forbidden");
         }

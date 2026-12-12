@@ -32,6 +32,7 @@ namespace GymManagement.Tests.Public
 
         [Theory]
         [InlineData("/api/public/gym")]
+        [InlineData("/api/public/rules")]
         [InlineData("/api/public/stats")]
         [InlineData("/api/public/trainers")]
         public async Task Endpoints_WorkWithoutLogin(string url)
@@ -49,7 +50,8 @@ namespace GymManagement.Tests.Public
             var publicGym = await _anonymous.GetFromJsonAsync<GymSettingsResponse>("/api/public/gym", Json);
             var adminGym = await admin.GetFromJsonAsync<GymSettingsResponse>("/api/settings/gym", Json);
 
-            Assert.Equal(adminGym, publicGym);
+            // Records with lists compare the lists by reference, so compare the JSON instead.
+            Assert.Equal(JsonSerializer.Serialize(adminGym, Json), JsonSerializer.Serialize(publicGym, Json));
             Assert.False(string.IsNullOrWhiteSpace(publicGym!.GymName));
         }
 
@@ -65,7 +67,7 @@ namespace GymManagement.Tests.Public
             {
                 // Exactly these public fields, nothing else.
                 var names = trainer.EnumerateObject().Select(p => p.Name).Order().ToArray();
-                Assert.Equal(["categoryName", "id", "joinedAt", "name", "upcomingClasses"], names);
+                Assert.Equal(["bioAr", "bioEn", "categoryName", "id", "joinedAt", "name", "photoUrl", "upcomingClasses"], names);
 
                 foreach (var secret in new[] { "email", "phone", "dateOfBirth", "address", "userId", "gender" })
                     Assert.False(trainer.TryGetProperty(secret, out _), $"Public trainer JSON exposes '{secret}'.");

@@ -6,6 +6,225 @@
     "version": "v1"
   },
   "paths": {
+    "/api/account": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "My profile (name, email, roles, photo, trainer bio).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountProfileResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountProfileResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Updates my full name (also on my member / trainer profile) and, for trainers, my short public bio\r\nin English and Arabic. The email is the login and is changed by the gym.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAccountProfileRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAccountProfileRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAccountProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountProfileResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountProfileResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/account/photo": {
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Uploads / replaces my profile photo (JPG, PNG or WEBP, max 2 MB).",
+        "description": "The real type is checked from the file's bytes, not its name.",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "photo": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              },
+              "encoding": {
+                "photo": {
+                  "style": "form"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountProfileResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountProfileResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Removes my profile photo.",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/analytics/summary": {
       "get": {
         "tags": [
@@ -4080,7 +4299,7 @@
         "tags": [
           "Members"
         ],
-        "summary": "Gives the member an online account: an invite email is sent so they choose their own password.\r\nCall it again to resend the invite while it's still pending (409 once the password is set).",
+        "summary": "Gives the member an online account: an invite email is sent so they choose their own password.\r\nCall it again to resend the invite while it's still pending (409 once the password is set).\r\ninviteSent = false means the email couldn't be sent: inviteLink then holds the one-time link to share (copy / WhatsApp).",
         "parameters": [
           {
             "name": "id",
@@ -4145,6 +4364,121 @@
           },
           "403": {
             "description": "Your role is not allowed to do this.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/members/{id}/account/temporary-password": {
+      "post": {
+        "tags": [
+          "Members"
+        ],
+        "summary": "Sets a temporary password for the member's online account (created now if missing), so they can sign in\r\nwithout any email. They must choose their own password at the first login. Also works to reset a forgotten password.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemporaryPasswordRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemporaryPasswordRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemporaryPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberWithAccountResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberWithAccountResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberWithAccountResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5663,7 +5997,7 @@
         "tags": [
           "Public"
         ],
-        "summary": "The gym's name, contact details, bilingual address, links and opening hours.",
+        "summary": "The gym's name, contact details, address (one text, as typed by the admin), links, marketing texts\r\n(English / Arabic), brand colour, opening hours per day, upcoming special hours and the business rules.",
         "responses": {
           "200": {
             "description": "OK",
@@ -5681,6 +6015,36 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GymSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/rules": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Only the business rules (cancellation deadline, session and freeze limits).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRulesDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRulesDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRulesDto"
                 }
               }
             }
@@ -5723,7 +6087,7 @@
         "tags": [
           "Public"
         ],
-        "summary": "Trainer cards (name, speciality, upcoming classes), busiest trainers first.",
+        "summary": "Trainer cards (name, photo, short bio, speciality, upcoming classes), busiest trainers first.",
         "responses": {
           "200": {
             "description": "OK",
@@ -6456,7 +6820,7 @@
         "tags": [
           "Settings"
         ],
-        "summary": "Gets the gym's details for the \"Gym settings\" page.",
+        "summary": "Gets everything for the \"Gym settings\" page (including past special hours).",
         "responses": {
           "200": {
             "description": "OK",
@@ -6509,7 +6873,7 @@
         "tags": [
           "Settings"
         ],
-        "summary": "Replaces the gym's details. Texts are trimmed and empty optional texts are saved as null.\r\nLinks must be https; closing time must be after opening time; send both Friday times or neither (closed).",
+        "summary": "Replaces the gym's name, contact details, links, marketing texts (English / Arabic) and brand colour.\r\nTexts are trimmed and empty optional texts are saved as null. Links must be https; the colour is #RRGGBB.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -6525,6 +6889,174 @@
             "application/*+json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateGymSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role is not allowed to do this.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/settings/hours": {
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Replaces the opening hours: one row per day of the week (both times empty = closed) and the\r\nspecial-hours periods (e.g. Ramadan), which win over the regular hours on their dates.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOpeningHoursRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOpeningHoursRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOpeningHoursRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role is not allowed to do this.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/settings/rules": {
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Replaces the business rules: session capacity and length, the booking cancellation deadline and the\r\nfreeze limits. They apply at once to new requests (existing sessions and freezes are not changed).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessRulesDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessRulesDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessRulesDto"
               }
             }
           }
@@ -7010,7 +7542,7 @@
         "tags": [
           "Trainers"
         ],
-        "summary": "Creates a trainer and their login account, and emails them an invite to choose their password.",
+        "summary": "Creates a trainer and their login account, and emails them an invite to choose their password.\r\ninviteSent = false means the email couldn't be sent: inviteLink then holds the one-time link to share.\r\nWith temporaryPassword set, no email is sent: the trainer signs in with it and must change it at once.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -7441,6 +7973,285 @@
         ]
       }
     },
+    "/api/trainers/{id}/account/temporary-password": {
+      "post": {
+        "tags": [
+          "Trainers"
+        ],
+        "summary": "Sets a temporary password for the trainer's account (created now if missing): no email needed.\r\nThe trainer must choose their own password at the next login. Also works to reset a forgotten password.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemporaryPasswordRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemporaryPasswordRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemporaryPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainerWithAccountResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainerWithAccountResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainerWithAccountResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/trainers/{id}/photo": {
+      "put": {
+        "tags": [
+          "Trainers"
+        ],
+        "summary": "Uploads / replaces the trainer's photo (JPG, PNG or WEBP, max 2 MB). It is shown on the website's coach cards.",
+        "description": "The real type is checked from the file's bytes, not its name.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "photo": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              },
+              "encoding": {
+                "photo": {
+                  "style": "form"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainerResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainerResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainerResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role is not allowed to do this.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Trainers"
+        ],
+        "summary": "Removes the trainer's photo (the website shows their initials again).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role is not allowed to do this.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/users": {
       "get": {
         "tags": [
@@ -7625,7 +8436,7 @@
         "tags": [
           "Users"
         ],
-        "summary": "Creates an Admin account and emails them an invite link to choose their own password.\r\nNobody else ever knows the password. inviteSent = false means the email failed: use resend-invite.",
+        "summary": "Creates an Admin account and emails them an invite link to choose their own password.\r\ninviteSent = false means the email failed: inviteLink then holds the one-time link to share (copy / WhatsApp).\r\nWith temporaryPassword set, no email is sent: the admin signs in with it and must change it at once.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -7719,7 +8530,7 @@
         "tags": [
           "Users"
         ],
-        "summary": "Sends the invite email again (e.g. the link expired). Only for accounts that haven't set a password yet.",
+        "summary": "Sends the invite email again (e.g. the link expired). Only for accounts that haven't set a password yet.\r\nWhen the email can't be sent, inviteLink holds the one-time link to share another way.",
         "parameters": [
           {
             "name": "id",
@@ -7774,6 +8585,111 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/users/{id}/temporary-password": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Sets a temporary password (no email needed, e.g. the person can't receive the invite or forgot their password).\r\nThe person must choose their own password at the next login; every session is signed out.\r\nNot allowed for SuperAdmin accounts.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemporaryPasswordRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemporaryPasswordRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemporaryPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7909,6 +8825,53 @@
           },
           "password": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AccountProfileResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "email": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "photoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "memberId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "trainerId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "bioEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "bioAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "mustChangePassword": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -8101,6 +9064,40 @@
           "Cancelled"
         ],
         "type": "string"
+      },
+      "BusinessRulesDto": {
+        "type": "object",
+        "properties": {
+          "maxSessionCapacity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minSessionMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxSessionMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancellationDeadlineHours": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minFreezeDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxFreezeDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxTotalFreezeDays": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
       },
       "CancelMembershipRequest": {
         "type": "object",
@@ -8325,6 +9322,10 @@
           },
           "email": {
             "type": "string"
+          },
+          "temporaryPassword": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -8409,6 +9410,13 @@
           "price": {
             "type": "number",
             "format": "double"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanFeatureDto"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -8421,6 +9429,10 @@
           },
           "inviteSent": {
             "type": "boolean"
+          },
+          "inviteLink": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -8456,9 +9468,25 @@
           },
           "mustChangePassword": {
             "type": "boolean"
+          },
+          "photoUrl": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
+      },
+      "DayOfWeek": {
+        "enum": [
+          "Sunday",
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday"
+        ],
+        "type": "string"
       },
       "ExportFormat": {
         "enum": [
@@ -8528,23 +9556,59 @@
             "type": "string",
             "nullable": true
           },
-          "weekdayOpensAt": {
+          "taglineEn": {
             "type": "string",
-            "format": "time"
-          },
-          "weekdayClosesAt": {
-            "type": "string",
-            "format": "time"
-          },
-          "fridayOpensAt": {
-            "type": "string",
-            "format": "time",
             "nullable": true
           },
-          "fridayClosesAt": {
+          "taglineAr": {
             "type": "string",
-            "format": "time",
             "nullable": true
+          },
+          "heroTitleEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "heroTitleAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "heroSubtitleEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "heroSubtitleAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "aboutEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "aboutAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "brandColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "timeZoneId": {
+            "type": "string"
+          },
+          "openingHours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningHoursDto"
+            }
+          },
+          "specialHours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecialHoursDto"
+            }
+          },
+          "rules": {
+            "$ref": "#/components/schemas/BusinessRulesDto"
           },
           "updatedAt": {
             "type": "string",
@@ -8580,6 +9644,10 @@
         "properties": {
           "inviteSent": {
             "type": "boolean"
+          },
+          "inviteLink": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -8741,6 +9809,10 @@
           },
           "inviteSent": {
             "type": "boolean"
+          },
+          "inviteLink": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -9018,6 +10090,25 @@
         },
         "additionalProperties": false
       },
+      "OpeningHoursDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/DayOfWeek"
+          },
+          "opensAt": {
+            "type": "string",
+            "format": "time",
+            "nullable": true
+          },
+          "closesAt": {
+            "type": "string",
+            "format": "time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "PaymentMethod": {
         "enum": [
           "Cash",
@@ -9161,6 +10252,20 @@
         },
         "additionalProperties": false
       },
+      "PlanFeatureDto": {
+        "type": "object",
+        "properties": {
+          "textEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "textAr": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "PlanResponse": {
         "type": "object",
         "properties": {
@@ -9184,6 +10289,12 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanFeatureDto"
+            }
           },
           "createdAt": {
             "type": "string",
@@ -9263,6 +10374,18 @@
           },
           "categoryName": {
             "type": "string"
+          },
+          "photoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "bioEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "bioAr": {
+            "type": "string",
+            "nullable": true
           },
           "upcomingClasses": {
             "type": "integer",
@@ -9460,6 +10583,18 @@
           },
           "address": {
             "$ref": "#/components/schemas/AddressDto"
+          },
+          "bioEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "bioAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "temporaryPassword": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -9620,6 +10755,47 @@
         },
         "additionalProperties": false
       },
+      "SpecialHoursDto": {
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "labelEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "labelAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "opensAt": {
+            "type": "string",
+            "format": "time",
+            "nullable": true
+          },
+          "closesAt": {
+            "type": "string",
+            "format": "time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "TemporaryPasswordRequest": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "TopCategoryItem": {
         "type": "object",
         "properties": {
@@ -9673,6 +10849,18 @@
           },
           "categoryName": {
             "type": "string"
+          },
+          "photoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "bioEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "bioAr": {
+            "type": "string",
+            "nullable": true
           },
           "hasAccount": {
             "type": "boolean"
@@ -9734,6 +10922,27 @@
           },
           "inviteSent": {
             "type": "boolean"
+          },
+          "inviteLink": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateAccountProfileRequest": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string"
+          },
+          "bioEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "bioAr": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -9769,22 +10978,40 @@
             "type": "string",
             "nullable": true
           },
-          "weekdayOpensAt": {
+          "taglineEn": {
             "type": "string",
-            "format": "time"
-          },
-          "weekdayClosesAt": {
-            "type": "string",
-            "format": "time"
-          },
-          "fridayOpensAt": {
-            "type": "string",
-            "format": "time",
             "nullable": true
           },
-          "fridayClosesAt": {
+          "taglineAr": {
             "type": "string",
-            "format": "time",
+            "nullable": true
+          },
+          "heroTitleEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "heroTitleAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "heroSubtitleEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "heroSubtitleAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "aboutEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "aboutAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "brandColor": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -9827,6 +11054,24 @@
         },
         "additionalProperties": false
       },
+      "UpdateOpeningHoursRequest": {
+        "type": "object",
+        "properties": {
+          "openingHours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningHoursDto"
+            }
+          },
+          "specialHours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecialHoursDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "UpdatePlanRequest": {
         "type": "object",
         "properties": {
@@ -9843,6 +11088,13 @@
           "price": {
             "type": "number",
             "format": "double"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanFeatureDto"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -9969,6 +11221,9 @@
     }
   },
   "tags": [
+    {
+      "name": "Account"
+    },
     {
       "name": "Analytics"
     },

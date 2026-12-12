@@ -3,10 +3,14 @@
 Generated from the running API by `EndpointSecurityTests`. Do not edit by hand.
 The tests fail if an endpoint is anonymous or open to every role by mistake.
 
-Total: 97 endpoints.
+Total: 109 endpoints.
 
 | Method | Route | Access | Roles | Rate limit |
 |---|---|---|---|---|
+| GET | `/api/account` | Any logged-in user |  |  |
+| PUT | `/api/account` | Any logged-in user |  |  |
+| DELETE | `/api/account/photo` | Any logged-in user |  |  |
+| PUT | `/api/account/photo` | Any logged-in user |  |  |
 | GET | `/api/analytics/attendance-rate` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/analytics/members-growth` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/analytics/plans-distribution` | AdminAccess | SuperAdmin, Admin |  |
@@ -54,6 +58,7 @@ Total: 97 endpoints.
 | GET | `/api/members/{id:int}` | AdminAccess | SuperAdmin, Admin |  |
 | PUT | `/api/members/{id:int}` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/members/{id:int}/account` | AdminAccess | SuperAdmin, Admin |  |
+| POST | `/api/members/{id:int}/account/temporary-password` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/members/{id:int}/bookings` | AdminAccess | SuperAdmin, Admin |  |
 | PUT | `/api/members/{id:int}/health-record` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/members/{id:int}/payments` | AdminAccess | SuperAdmin, Admin |  |
@@ -76,6 +81,7 @@ Total: 97 endpoints.
 | PUT | `/api/plans/{id:int}` | AdminAccess | SuperAdmin, Admin |  |
 | PATCH | `/api/plans/{id:int}/status` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/public/gym` | Anonymous |  |  |
+| GET | `/api/public/rules` | Anonymous |  |  |
 | GET | `/api/public/stats` | Anonymous |  |  |
 | GET | `/api/public/trainers` | Anonymous |  |  |
 | GET | `/api/sessions` | Anonymous |  |  |
@@ -88,6 +94,8 @@ Total: 97 endpoints.
 | POST | `/api/sessions/{id:int}/cancel` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/settings/gym` | AdminAccess | SuperAdmin, Admin |  |
 | PUT | `/api/settings/gym` | AdminAccess | SuperAdmin, Admin |  |
+| PUT | `/api/settings/hours` | AdminAccess | SuperAdmin, Admin |  |
+| PUT | `/api/settings/rules` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/trainer/bookings/{id:int}/attend` | TrainerOnly | Trainer |  |
 | GET | `/api/trainer/me` | TrainerOnly | Trainer |  |
 | GET | `/api/trainer/sessions` | TrainerOnly | Trainer |  |
@@ -98,9 +106,13 @@ Total: 97 endpoints.
 | GET | `/api/trainers/{id:int}` | AdminAccess | SuperAdmin, Admin |  |
 | PUT | `/api/trainers/{id:int}` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/trainers/{id:int}/account` | AdminAccess | SuperAdmin, Admin |  |
+| POST | `/api/trainers/{id:int}/account/temporary-password` | AdminAccess | SuperAdmin, Admin |  |
+| DELETE | `/api/trainers/{id:int}/photo` | AdminAccess | SuperAdmin, Admin |  |
+| PUT | `/api/trainers/{id:int}/photo` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/users` | SuperAdminOnly | SuperAdmin |  |
 | POST | `/api/users/admins` | SuperAdminOnly | SuperAdmin |  |
 | GET | `/api/users/{id:int}` | SuperAdminOnly | SuperAdmin |  |
 | POST | `/api/users/{id:int}/resend-invite` | SuperAdminOnly | SuperAdmin |  |
 | PATCH | `/api/users/{id:int}/status` | SuperAdminOnly | SuperAdmin |  |
+| POST | `/api/users/{id:int}/temporary-password` | SuperAdminOnly | SuperAdmin |  |
 | ANY | `/health` | Anonymous |  |  |
