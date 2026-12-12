@@ -78,6 +78,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
                     t.Id,
                     t.Name,
                     t.Category.Name,
+                    t.Category.NameAr,
                     t.Photo, // file name; turned into a URL below
                     t.BioEn,
                     t.BioAr,

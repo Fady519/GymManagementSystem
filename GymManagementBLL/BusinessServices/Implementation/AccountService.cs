@@ -54,6 +54,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             // The name is shown in the header (account) and on the gym profile: keep both the same.
             user.FullName = name;
+            if (request.PreferredLanguage is not null)
+                user.PreferredLanguage = Emails.EmailTemplates.NormalizeLanguage(request.PreferredLanguage);
             var updated = await _userManager.UpdateAsync(user);
             if (!updated.Succeeded)
                 return AuthErrors.IdentityFailed(updated.Errors);
@@ -178,7 +180,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 trainer?.Id,
                 trainer?.BioEn,
                 trainer?.BioAr,
-                user.MustChangePassword);
+                user.MustChangePassword,
+                user.PreferredLanguage);
         }
 
         private string? Url(string folder, string? fileName)

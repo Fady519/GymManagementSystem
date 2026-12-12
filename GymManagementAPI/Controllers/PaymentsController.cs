@@ -2,6 +2,8 @@ using GymManagementAPI.Infrastructure;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.Common;
 using GymManagementBLL.DTOs.Payments;
+using GymManagementBLL.DTOs.Documents;
+using GymManagementBLL.BusinessServices.Implementation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -28,5 +30,15 @@ namespace GymManagementAPI.Controllers
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
         public async Task<ActionResult<PaymentSummaryResponse>> GetSummary([FromQuery] PaymentQuery query, CancellationToken ct)
             => Ok(await paymentService.GetSummaryAsync(query, ct));
+
+        /// <summary>The printable receipt of one payment (gym details, member, plan, method, amount, refunds, received by).</summary>
+        [HttpGet("{id:int}/receipt")]
+        [ProducesResponseType<ReceiptResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+        public async Task<ActionResult<ReceiptResponse>> GetReceipt(int id, [FromServices] IDocumentService documentService, CancellationToken ct)
+        {
+            var result = await documentService.GetReceiptAsync(id, onlyForMemberId: null, ct);
+            return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
+        }
     }
 }

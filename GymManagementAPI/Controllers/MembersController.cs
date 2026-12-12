@@ -6,6 +6,9 @@ using GymManagementBLL.DTOs.Common;
 using GymManagementBLL.DTOs.Members;
 using GymManagementBLL.DTOs.Payments;
 using GymManagementBLL.DTOs.Users;
+using GymManagementBLL.DTOs.Documents;
+using GymManagementBLL.DTOs.Visits;
+using GymManagementBLL.BusinessServices.Implementation;
 using GymManagementBLL.Errors;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -137,6 +140,28 @@ namespace GymManagementAPI.Controllers
             [FromServices] IBookingService bookingService, CancellationToken ct)
         {
             var result = await bookingService.GetForMemberAsync(id, query, ct);
+            return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
+        }
+
+        /// <summary>The printable membership card: gym, photo, member number, current plan and end date, and the QR check-in code.</summary>
+        [HttpGet("{id:int}/card")]
+        [ProducesResponseType<MembershipCardResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+        public async Task<ActionResult<MembershipCardResponse>> GetCard(int id, [FromServices] IDocumentService documentService, CancellationToken ct)
+        {
+            var result = await documentService.GetCardAsync(id, ct);
+            return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
+        }
+
+        /// <summary>The member's visits (check-ins, newest first) with this month's count and the week streak.</summary>
+        [HttpGet("{id:int}/visits")]
+        [ProducesResponseType<VisitsResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+        public async Task<ActionResult<VisitsResponse>> GetVisits(int id, [FromQuery] VisitsQuery query,
+            [FromServices] IVisitService visitService, CancellationToken ct)
+        {
+            var result = await visitService.GetAsync(id, query, ct);
             return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
         }
 

@@ -444,6 +444,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             EndDate = start.AddDays(plan.DurationDays),
             Status = MembershipStatus.Active,
             PlanName = plan.Name,
+            PlanNameAr = plan.NameAr,
             PricePaid = plan.Price,
             DurationDays = plan.DurationDays,
         };

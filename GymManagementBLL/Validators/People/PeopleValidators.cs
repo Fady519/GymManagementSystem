@@ -14,6 +14,11 @@ namespace GymManagementBLL.Validators.People
         public SaveCategoryRequestValidator()
         {
             RuleFor(x => x.Name).NotEmpty().Length(2, 50);
+            RuleFor(x => x.NameAr!).Must(v => v.Trim().Length is >= 2 and <= 50)
+                .WithMessage("The Arabic name must be 2-50 characters.")
+                .When(x => !string.IsNullOrWhiteSpace(x.NameAr));
+            RuleFor(x => x.Description).MaximumLength(300);
+            RuleFor(x => x.DescriptionAr).MaximumLength(300);
         }
     }
 

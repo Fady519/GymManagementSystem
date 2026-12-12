@@ -13,9 +13,12 @@ namespace GymManagementBLL.DTOs.Sessions
         Cancelled = 3
     }
 
+    /// <param name="DescriptionAr">Optional Arabic description (show Description when null).</param>
+    /// <param name="CategoryNameAr">The program's Arabic name, or null.</param>
     public sealed record SessionResponse(
         int Id,
         string Description,
+        string? DescriptionAr,
         int Capacity,
         int BookedCount,
         int AvailableSlots,
@@ -25,6 +28,7 @@ namespace GymManagementBLL.DTOs.Sessions
         string? CancelReason,
         int CategoryId,
         string CategoryName,
+        string? CategoryNameAr,
         int TrainerId,
         string TrainerName,
         DateTime CreatedAt);
@@ -36,7 +40,8 @@ namespace GymManagementBLL.DTOs.Sessions
         DateTime StartDate,
         DateTime EndDate,
         int CategoryId,
-        int TrainerId);
+        int TrainerId,
+        string? DescriptionAr = null);
 
     /// <summary>The reason is emailed to every booked member and shown on the session.</summary>
     public sealed record CancelSessionRequest(string Reason);

@@ -15,6 +15,7 @@ namespace GymManagementBLL.Validators.Sessions
             RuleLevelCascadeMode = CascadeMode.Stop;
 
             RuleFor(x => x.Description).NotEmpty().Length(2, 500);
+            RuleFor(x => x.DescriptionAr).MaximumLength(500);
 
             // H7 fix: the old form accepted 0; the database needs at least 1.
             RuleFor(x => x.Capacity).InclusiveBetween(1, rules.MaxSessionCapacity);

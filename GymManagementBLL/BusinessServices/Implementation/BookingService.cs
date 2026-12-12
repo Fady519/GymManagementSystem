@@ -7,6 +7,7 @@ using GymManagementDAL.Entities;
 using GymManagementDAL.Entities.Enums;
 using GymManagementDAL.UnitOfWorkPattern;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace GymManagementBLL.BusinessServices.Implementation
 {
@@ -18,12 +19,19 @@ namespace GymManagementBLL.BusinessServices.Implementation
         private readonly IUnitOfWork _unitOfWork;
         private readonly IClock _clock;
         private readonly IGymSettingsCache _settings;
+        private readonly IAppEmailService _emails;
+        private readonly MemberRecipients _recipients;
+        private readonly ILogger<BookingService> _logger;
 
-        public BookingService(IUnitOfWork unitOfWork, IClock clock, IGymSettingsCache settings)
+        public BookingService(IUnitOfWork unitOfWork, IClock clock, IGymSettingsCache settings, IAppEmailService emails,
+            MemberRecipients recipients, ILogger<BookingService> logger)
         {
             _unitOfWork = unitOfWork;
             _clock = clock;
             _settings = settings;
+            _emails = emails;
+            _recipients = recipients;
+            _logger = logger;
         }
 
         public async Task<Result<BookingResponse>> CreateAsync(CreateBookingRequest request, CurrentUser user, CancellationToken ct = default)
@@ -40,7 +48,13 @@ namespace GymManagementBLL.BusinessServices.Implementation
             {
                 try
                 {
-                    return await TryCreateAsync(request.SessionId, memberId.Value, ct);
+                    var result = await TryCreateAsync(request.SessionId, memberId.Value, ct);
+
+                    // A confirmation email after the save; a mail problem never undoes the booking.
+                    if (result.IsSuccess)
+                        await SendConfirmationAsync(result.Value.Id, ct);
+
+                    return result;
                 }
                 catch (DbUpdateConcurrencyException)
                 {
@@ -123,7 +137,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             return await bookings
                 .Select(b => new MyBookingItem(
-                    b.Id, b.SessionId, b.Session.Category.Name, b.Session.Description, b.Session.Trainer.Name,
+                    b.Id, b.SessionId, b.Session.Category.Name, b.Session.Category.NameAr,
+                    b.Session.Description, b.Session.DescriptionAr, b.Session.Trainer.Name,
                     b.Session.StartDate, b.Session.EndDate, b.Session.Status, b.Session.CancelReason, b.Status, b.CreatedAt))
                 .ToPagedResultAsync(query.Page, query.PageSize, ct);
         }
@@ -204,6 +219,39 @@ namespace GymManagementBLL.BusinessServices.Implementation
                     b.Id, b.SessionId, b.Session.Description, b.Session.StartDate, b.Session.EndDate,
                     b.MemberId, b.Member.Name, b.Status, b.CreatedAt))
                 .FirstAsync(ct);
+        }
+
+        /// <summary>Emails the member that the booking is confirmed (in their language). Never throws.</summary>
+        private async Task SendConfirmationAsync(int bookingId, CancellationToken ct)
+        {
+            try
+            {
+                var info = await _unitOfWork.GetRepository<Booking>().Query().IgnoreQueryFilters()
+                    .Where(b => b.Id == bookingId)
+                    .Select(b => new
+                    {
+                        b.MemberId,
+                        Category = b.Session.Category.Name,
+                        CategoryAr = b.Session.Category.NameAr,
+                        b.Session.Description,
+                        b.Session.DescriptionAr,
+                        Trainer = b.Session.Trainer.Name,
+                        b.Session.StartDate,
+                    })
+                    .FirstOrDefaultAsync(ct);
+
+                if (info is null || await _recipients.GetAsync(info.MemberId, ct) is not { } recipient)
+                    return;
+
+                await _emails.SendBookingConfirmedAsync(recipient,
+                    info.Category + " - " + info.Description,
+                    (info.CategoryAr ?? info.Category) + " - " + (info.DescriptionAr ?? info.Description),
+                    info.Trainer, info.StartDate, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "Could not send the booking confirmation for booking {BookingId}", bookingId);
+            }
         }
 
         /// <summary>The booking (tracked, so changes are saved) with its session.</summary>

@@ -19,16 +19,21 @@ namespace GymManagementBLL.BusinessServices.Implementation
     /// </summary>
     public class GymSettingsService : IGymSettingsService
     {
+        /// <summary>Sub-folder of the uploads folder for the gym's logo and hero image.</summary>
+        public const string BrandingFolder = "branding";
+
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IFileStorage _fileStorage;
         private readonly IGymSettingsCache _cache;
         private readonly GymTimeZone _gymTime;
         private readonly IClock _clock;
         private readonly string _timeZoneId;
 
         public GymSettingsService(IUnitOfWork unitOfWork, IGymSettingsCache cache, GymTimeZone gymTime, IClock clock,
-            IOptions<GymOptions> gymOptions)
+            IOptions<GymOptions> gymOptions, IFileStorage fileStorage)
         {
             _unitOfWork = unitOfWork;
+            _fileStorage = fileStorage;
             _cache = cache;
             _gymTime = gymTime;
             _clock = clock;
@@ -73,6 +78,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             settings.AboutEn = GymSettingsRules.Clean(request.AboutEn);
             settings.AboutAr = GymSettingsRules.Clean(request.AboutAr);
             settings.BrandColor = GymSettingsRules.Clean(request.BrandColor)?.ToUpperInvariant();
+            settings.MapEmbedUrl = GymSettingsRules.Clean(request.MapEmbedUrl);
 
             return await SaveAsync(settings, ct);
         }
@@ -131,11 +137,57 @@ namespace GymManagementBLL.BusinessServices.Implementation
             settings.MinFreezeDays = request.MinFreezeDays;
             settings.MaxFreezeDays = request.MaxFreezeDays;
             settings.MaxTotalFreezeDays = request.MaxTotalFreezeDays;
+            settings.ExpiryReminderDays = request.ExpiryReminderDays;
 
             return await SaveAsync(settings, ct);
         }
 
+        public Task<Result<GymSettingsResponse>> SetLogoAsync(Stream content, long length, CancellationToken ct = default)
+            => SetImageAsync(content, length, s => s.LogoFile, (s, f) => s.LogoFile = f, ct);
+
+        public Task<Result<GymSettingsResponse>> DeleteLogoAsync(CancellationToken ct = default)
+            => DeleteImageAsync(s => s.LogoFile, (s, f) => s.LogoFile = f, ct);
+
+        public Task<Result<GymSettingsResponse>> SetHeroImageAsync(Stream content, long length, CancellationToken ct = default)
+            => SetImageAsync(content, length, s => s.HeroImageFile, (s, f) => s.HeroImageFile = f, ct);
+
+        public Task<Result<GymSettingsResponse>> DeleteHeroImageAsync(CancellationToken ct = default)
+            => DeleteImageAsync(s => s.HeroImageFile, (s, f) => s.HeroImageFile = f, ct);
+
         #region Helper Methods
+
+        /// <summary>Same checks as profile photos (JPG / PNG / WEBP from the real bytes, max 2 MB); the old file is deleted after the save.</summary>
+        private async Task<Result<GymSettingsResponse>> SetImageAsync(Stream content, long length,
+            Func<GymSettings, string?> get, Action<GymSettings, string?> set, CancellationToken ct)
+        {
+            var saved = await PhotoUpload.SaveAsync(_fileStorage, content, length, BrandingFolder, ct);
+            if (saved.IsFailure)
+                return saved.Error;
+
+            var settings = await LoadForUpdateAsync(ct);
+            var old = get(settings);
+            set(settings, saved.Value);
+            var response = await SaveAsync(settings, ct);
+
+            if (old is not null)
+                await _fileStorage.DeleteAsync(BrandingFolder, old, ct);
+
+            return response;
+        }
+
+        private async Task<Result<GymSettingsResponse>> DeleteImageAsync(
+            Func<GymSettings, string?> get, Action<GymSettings, string?> set, CancellationToken ct)
+        {
+            var settings = await LoadForUpdateAsync(ct);
+            var old = get(settings);
+            if (old is null)
+                return await BuildResponseAsync(settings, publicView: false, ct);
+
+            set(settings, null);
+            var response = await SaveAsync(settings, ct);
+            await _fileStorage.DeleteAsync(BrandingFolder, old, ct);
+            return response;
+        }
 
         private async Task<GymSettings> LoadForUpdateAsync(CancellationToken ct)
             => await _unitOfWork.GetRepository<GymSettings>().GetByIdAsync(GymSettings.SingletonId, ct)
@@ -166,7 +218,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             var specialList = await special.OrderBy(s => s.StartDate).ToListAsync(ct);
 
-            return settings.ToResponse(_timeZoneId, days, specialList);
+            return settings.ToResponse(_timeZoneId, days, specialList, file => _fileStorage.GetPublicUrl(BrandingFolder, file));
         }
 
         private static InvalidOperationException MissingRow()

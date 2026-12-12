@@ -23,6 +23,7 @@ namespace GymManagementBLL.DTOs.Public
         int Id,
         string Name,
         string CategoryName,
+        string? CategoryNameAr,
         string? PhotoUrl,
         string? BioEn,
         string? BioAr,

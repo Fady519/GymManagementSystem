@@ -44,4 +44,10 @@ namespace GymManagementBLL.Errors
         public static Error RefundTooHigh(decimal pricePaid) =>
             Error.Validation("Membership.RefundTooHigh", $"The refund can't be more than the amount paid ({pricePaid:0.00}).");
     }
+
+    public static class PaymentErrors
+    {
+        public static Error NotFound(int id) =>
+            Error.NotFound("Payment.NotFound", $"Payment with id {id} was not found.");
+    }
 }

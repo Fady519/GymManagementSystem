@@ -2,6 +2,7 @@ using GymManagementBLL.Abstractions;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.Common;
 using GymManagementBLL.DTOs.Auth;
+using GymManagementBLL.Emails;
 using GymManagementBLL.Errors;
 using GymManagementBLL.Options;
 using GymManagementDAL.Entities;
@@ -68,6 +69,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 Email = email,
                 FullName = request.Name.Trim(),
                 CreatedAt = _clock.UtcNow,
+                PreferredLanguage = EmailTemplates.NormalizeLanguage(request.PreferredLanguage),
             };
 
             var created = await _userManager.CreateAsync(user, request.Password);
@@ -90,6 +92,9 @@ namespace GymManagementBLL.BusinessServices.Implementation
             var result = await IssueTokensAsync(user, ct);
 
             await transaction.CommitAsync(ct);
+
+            // After the commit; the sender never throws, and a failed email doesn't undo the sign-up.
+            await _emails.SendWelcomeAsync(user, ct);
             return result;
         }
 
@@ -117,6 +122,17 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 return AuthErrors.AccountDisabled;
 
             await _userManager.ResetAccessFailedCountAsync(user);
+
+            // The website tells us which language the person uses: their emails follow it.
+            if (request.PreferredLanguage is not null)
+            {
+                var language = EmailTemplates.NormalizeLanguage(request.PreferredLanguage);
+                if (user.PreferredLanguage != language)
+                {
+                    user.PreferredLanguage = language;
+                    await _userManager.UpdateAsync(user);
+                }
+            }
 
             return await IssueTokensAsync(user, ct);
         }
@@ -310,6 +326,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
             user.EmailConfirmed = true;
             await _userManager.UpdateAsync(user);
 
+            // Members get a welcome email once their account is active (staff don't need one).
+            if (await _userManager.IsInRoleAsync(user, AppRoles.Member))
+                await _emails.SendWelcomeAsync(user, ct);
+
             return Result.Success();
         }
 
@@ -365,7 +385,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 member?.Id,
                 trainer?.Id,
                 user.MustChangePassword,
-                photoUrl);
+                photoUrl,
+                user.PreferredLanguage);
         }
 
         private string? PhotoUrl(string folder, string? fileName)

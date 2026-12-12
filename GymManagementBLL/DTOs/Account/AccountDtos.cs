@@ -16,14 +16,17 @@ namespace GymManagementBLL.DTOs.Account
         int? TrainerId,
         string? BioEn,
         string? BioAr,
-        bool MustChangePassword);
+        bool MustChangePassword,
+        string PreferredLanguage);
 
     /// <summary>
     /// What anyone can change about their own account. The email is the login and stays with the gym.
     /// BioEn / BioAr are only used for trainers (ignored for other roles).
     /// </summary>
+    /// <param name="PreferredLanguage">Optional "en" or "ar": the language of the emails. Null keeps the current one.</param>
     public sealed record UpdateAccountProfileRequest(
         string FullName,
         string? BioEn = null,
-        string? BioAr = null);
+        string? BioAr = null,
+        string? PreferredLanguage = null);
 }

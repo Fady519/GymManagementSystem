@@ -42,6 +42,8 @@ namespace GymManagementBLL.Validators.Plans
 
             RuleFor(x => x.Name).NotEmpty().Length(PlanRules.NameMin, PlanRules.NameMax);
             RuleFor(x => x.Description).NotEmpty().Length(PlanRules.DescriptionMin, PlanRules.DescriptionMax);
+            RuleFor(x => x.NameAr!).Length(PlanRules.NameMin, PlanRules.NameMax).When(x => !string.IsNullOrWhiteSpace(x.NameAr));
+            RuleFor(x => x.DescriptionAr).MaximumLength(PlanRules.DescriptionMax);
             RuleFor(x => x.DurationDays).InclusiveBetween(PlanRules.DurationMin, PlanRules.DurationMax);
             RuleFor(x => x.Price).GreaterThan(0).LessThanOrEqualTo(PlanRules.PriceMax).PrecisionScale(10, 2, true);
             RuleFor(x => x.Features!.Count).LessThanOrEqualTo(PlanRules.MaxFeatures)
@@ -59,6 +61,8 @@ namespace GymManagementBLL.Validators.Plans
 
             RuleFor(x => x.Name).NotEmpty().Length(PlanRules.NameMin, PlanRules.NameMax);
             RuleFor(x => x.Description).NotEmpty().Length(PlanRules.DescriptionMin, PlanRules.DescriptionMax);
+            RuleFor(x => x.NameAr!).Length(PlanRules.NameMin, PlanRules.NameMax).When(x => !string.IsNullOrWhiteSpace(x.NameAr));
+            RuleFor(x => x.DescriptionAr).MaximumLength(PlanRules.DescriptionMax);
             RuleFor(x => x.DurationDays).InclusiveBetween(PlanRules.DurationMin, PlanRules.DurationMax);
             RuleFor(x => x.Price).GreaterThan(0).LessThanOrEqualTo(PlanRules.PriceMax).PrecisionScale(10, 2, true);
             RuleFor(x => x.Features!.Count).LessThanOrEqualTo(PlanRules.MaxFeatures)

@@ -7,6 +7,9 @@ using GymManagementBLL.DTOs.Common;
 using GymManagementBLL.DTOs.Members;
 using GymManagementBLL.DTOs.Memberships;
 using GymManagementBLL.DTOs.Payments;
+using GymManagementBLL.DTOs.Documents;
+using GymManagementBLL.DTOs.Visits;
+using GymManagementBLL.BusinessServices.Implementation;
 using GymManagementBLL.Errors;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -173,6 +176,48 @@ namespace GymManagementAPI.Controllers
             // The service checks that the booking belongs to this member (else 403).
             var result = await bookingService.CancelAsync(id, CurrentUser, ct);
             return result.IsSuccess ? NoContent() : Problem(result.Error);
+        }
+
+        /// <summary>My printable membership card (photo, member number, plan, end date and the QR check-in code).</summary>
+        [HttpGet("card")]
+        [ProducesResponseType<MembershipCardResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+        public async Task<ActionResult<MembershipCardResponse>> GetCard([FromServices] IDocumentService documentService, CancellationToken ct)
+        {
+            if (CurrentUser.MemberId is not int memberId)
+                return Problem(AuthErrors.NotAMember);
+
+            var result = await documentService.GetCardAsync(memberId, ct);
+            return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
+        }
+
+        /// <summary>The receipt of one of my payments (404 for anyone else's payment).</summary>
+        [HttpGet("payments/{id:int}/receipt")]
+        [ProducesResponseType<ReceiptResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+        public async Task<ActionResult<ReceiptResponse>> GetReceipt(int id, [FromServices] IDocumentService documentService, CancellationToken ct)
+        {
+            if (CurrentUser.MemberId is not int memberId)
+                return Problem(AuthErrors.NotAMember);
+
+            var result = await documentService.GetReceiptAsync(id, onlyForMemberId: memberId, ct);
+            return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
+        }
+
+        /// <summary>My visits (check-ins, newest first) with this month's count and my week streak.</summary>
+        [HttpGet("visits")]
+        [ProducesResponseType<VisitsResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+        public async Task<ActionResult<VisitsResponse>> GetVisits([FromQuery] VisitsQuery query, [FromServices] IVisitService visitService,
+            CancellationToken ct)
+        {
+            if (CurrentUser.MemberId is not int memberId)
+                return Problem(AuthErrors.NotAMember);
+
+            var result = await visitService.GetAsync(memberId, query, ct);
+            return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
         }
 
         /// <summary>My QR check-in code (text). The app draws it as a QR image for the reception scanner.</summary>

@@ -11,7 +11,9 @@ namespace GymManagementBLL.Mapping
         public static PlanResponse ToResponse(this Plan plan) => new(
             plan.Id,
             plan.Name,
+            plan.NameAr,
             plan.Description,
+            plan.DescriptionAr,
             plan.DurationDays,
             plan.Price,
             plan.IsActive,

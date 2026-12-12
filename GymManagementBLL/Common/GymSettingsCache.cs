@@ -6,7 +6,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace GymManagementBLL.Common
 {
     /// <summary>The settings that many services need on almost every request (gym name, brand colour, rules).</summary>
-    public sealed record GymSnapshot(string GymName, string? BrandColor, BusinessRulesDto Rules);
+    /// <param name="LogoFile">Uploaded logo file name (uploads/branding), or null.</param>
+    public sealed record GymSnapshot(string GymName, string? BrandColor, BusinessRulesDto Rules, string? LogoFile = null,
+        string? Address = null, string? Phone = null, string? Email = null);
 
     /// <summary>
     /// Keeps the gym's name and business rules in memory, so validators and services don't read the
@@ -74,7 +76,8 @@ namespace GymManagementBLL.Common
         private static IQueryable<GymSnapshot> Project(IQueryable<GymSettings> settings)
             => settings.Select(s => new GymSnapshot(s.GymName, s.BrandColor, new BusinessRulesDto(
                 s.MaxSessionCapacity, s.MinSessionMinutes, s.MaxSessionMinutes, s.CancellationDeadlineHours,
-                s.MinFreezeDays, s.MaxFreezeDays, s.MaxTotalFreezeDays)));
+                s.MinFreezeDays, s.MaxFreezeDays, s.MaxTotalFreezeDays, s.ExpiryReminderDays),
+                s.LogoFile, s.Address, s.Phone, s.Email));
 
         private static InvalidOperationException MissingRow()
             => new("The GymSettings row (Id = 1) is missing. Run the database migrations (AddGymSettings creates it).");

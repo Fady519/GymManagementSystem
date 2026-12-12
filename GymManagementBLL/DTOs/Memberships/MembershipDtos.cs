@@ -22,6 +22,7 @@ namespace GymManagementBLL.DTOs.Memberships
         string MemberName,
         int PlanId,
         string PlanName,
+        string? PlanNameAr,
         decimal PricePaid,
         int DurationDays,
         DateTime StartDate,

@@ -26,7 +26,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             // Projection: SQL returns only these columns, and COUNT runs in the database.
             return await _unitOfWork.GetRepository<Category>().Query()
                 .OrderBy(c => c.Name)
-                .Select(c => new CategoryResponse(c.Id, c.Name, c.Trainers.Count(), c.CreatedAt))
+                .Select(c => new CategoryResponse(c.Id, c.Name, c.NameAr, c.Description, c.DescriptionAr, c.Trainers.Count(), c.CreatedAt))
                 .ToListAsync(ct);
         }
 
@@ -34,7 +34,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
         {
             var category = await _unitOfWork.GetRepository<Category>().Query()
                 .Where(c => c.Id == id)
-                .Select(c => new CategoryResponse(c.Id, c.Name, c.Trainers.Count(), c.CreatedAt))
+                .Select(c => new CategoryResponse(c.Id, c.Name, c.NameAr, c.Description, c.DescriptionAr, c.Trainers.Count(), c.CreatedAt))
                 .FirstOrDefaultAsync(ct);
 
             return category is null ? CategoryErrors.NotFound(id) : category;
@@ -48,11 +48,18 @@ namespace GymManagementBLL.BusinessServices.Implementation
             if (await repo.AnyAsync(c => c.Name == name, ct))
                 return CategoryErrors.NameTaken(name);
 
-            var category = new Category { Name = name };
+            var category = new Category
+            {
+                Name = name,
+                NameAr = Clean(request.NameAr),
+                Description = Clean(request.Description),
+                DescriptionAr = Clean(request.DescriptionAr),
+            };
             repo.Add(category);
             await _unitOfWork.SaveChangesAsync(ct);
 
-            return new CategoryResponse(category.Id, category.Name, 0, category.CreatedAt);
+            return new CategoryResponse(category.Id, category.Name, category.NameAr, category.Description, category.DescriptionAr,
+                0, category.CreatedAt);
         }
 
         public async Task<Result<CategoryResponse>> UpdateAsync(int id, SaveCategoryRequest request, CancellationToken ct = default)
@@ -68,6 +75,9 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 return CategoryErrors.NameTaken(name);
 
             category.Name = name;
+            category.NameAr = Clean(request.NameAr);
+            category.Description = Clean(request.Description);
+            category.DescriptionAr = Clean(request.DescriptionAr);
             await _unitOfWork.SaveChangesAsync(ct);
 
             return await GetByIdAsync(id, ct);
@@ -95,5 +105,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             return Result.Success();
         }
+
+        private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
     }
 }

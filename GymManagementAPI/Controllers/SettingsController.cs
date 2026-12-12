@@ -1,6 +1,7 @@
 using GymManagementAPI.Infrastructure;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.DTOs.Settings;
+using GymManagementBLL.Errors;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -56,6 +57,58 @@ namespace GymManagementAPI.Controllers
         public async Task<ActionResult<GymSettingsResponse>> UpdateRules(BusinessRulesDto request, CancellationToken ct)
         {
             var result = await gymSettingsService.UpdateRulesAsync(request, ct);
+            return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
+        }
+
+        /// <summary>Uploads / replaces the gym's logo (JPG, PNG or WEBP, max 2 MB). Used on the website, the app and the emails.</summary>
+        /// <remarks>The real type is checked from the file's bytes, not its name.</remarks>
+        [HttpPut("logo")]
+        [Consumes("multipart/form-data")]
+        [RequestSizeLimit(3 * 1024 * 1024)]
+        [ProducesResponseType<GymSettingsResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+        public async Task<ActionResult<GymSettingsResponse>> SetLogo(IFormFile? file, CancellationToken ct)
+        {
+            if (file is null)
+                return Problem(FileErrors.Empty);
+
+            await using var stream = file.OpenReadStream();
+            var result = await gymSettingsService.SetLogoAsync(stream, file.Length, ct);
+            return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
+        }
+
+        /// <summary>Removes the uploaded logo (the built-in logo is used again).</summary>
+        [HttpDelete("logo")]
+        [ProducesResponseType<GymSettingsResponse>(StatusCodes.Status200OK)]
+        public async Task<ActionResult<GymSettingsResponse>> DeleteLogo(CancellationToken ct)
+        {
+            var result = await gymSettingsService.DeleteLogoAsync(ct);
+            return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
+        }
+
+        /// <summary>Uploads / replaces the landing page hero image (JPG, PNG or WEBP, max 2 MB).</summary>
+        /// <remarks>The real type is checked from the file's bytes, not its name.</remarks>
+        [HttpPut("hero-image")]
+        [Consumes("multipart/form-data")]
+        [RequestSizeLimit(3 * 1024 * 1024)]
+        [ProducesResponseType<GymSettingsResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+        public async Task<ActionResult<GymSettingsResponse>> SetHeroImage(IFormFile? file, CancellationToken ct)
+        {
+            if (file is null)
+                return Problem(FileErrors.Empty);
+
+            await using var stream = file.OpenReadStream();
+            var result = await gymSettingsService.SetHeroImageAsync(stream, file.Length, ct);
+            return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
+        }
+
+        /// <summary>Removes the uploaded hero image (the built-in image is used again).</summary>
+        [HttpDelete("hero-image")]
+        [ProducesResponseType<GymSettingsResponse>(StatusCodes.Status200OK)]
+        public async Task<ActionResult<GymSettingsResponse>> DeleteHeroImage(CancellationToken ct)
+        {
+            var result = await gymSettingsService.DeleteHeroImageAsync(ct);
             return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
         }
     }

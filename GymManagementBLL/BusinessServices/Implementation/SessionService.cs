@@ -17,12 +17,14 @@ namespace GymManagementBLL.BusinessServices.Implementation
         private readonly IUnitOfWork _unitOfWork;
         private readonly IAppEmailService _emails;
         private readonly IClock _clock;
+        private readonly MemberRecipients _recipients;
 
-        public SessionService(IUnitOfWork unitOfWork, IAppEmailService emails, IClock clock)
+        public SessionService(IUnitOfWork unitOfWork, IAppEmailService emails, IClock clock, MemberRecipients recipients)
         {
             _unitOfWork = unitOfWork;
             _emails = emails;
             _clock = clock;
+            _recipients = recipients;
         }
 
         public async Task<PagedResult<SessionResponse>> GetAllAsync(SessionQuery query, CancellationToken ct = default)
@@ -77,6 +79,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             var session = new Session
             {
                 Description = request.Description.Trim(),
+                DescriptionAr = string.IsNullOrWhiteSpace(request.DescriptionAr) ? null : request.DescriptionAr.Trim(),
                 Capacity = request.Capacity,
                 StartDate = request.StartDate,
                 EndDate = request.EndDate,
@@ -108,6 +111,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 return check.Error;
 
             session.Description = request.Description.Trim();
+            session.DescriptionAr = string.IsNullOrWhiteSpace(request.DescriptionAr) ? null : request.DescriptionAr.Trim();
             session.Capacity = request.Capacity;
             session.StartDate = request.StartDate;
             session.EndDate = request.EndDate;
@@ -141,10 +145,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 .ToListAsync(ct);
 
             // Who to email: read before saving (afterwards the bookings are no longer "Booked").
-            var recipients = await _unitOfWork.GetRepository<Booking>().Query()
-                .Where(b => b.SessionId == id && b.Status == BookingStatus.Booked)
-                .Select(b => new EmailRecipient(b.Member.Name, b.Member.Email))
-                .ToListAsync(ct);
+            // (Each member gets the email in their preferred language.)
+            var recipients = (await _recipients.GetAsync(bookings.Select(b => b.MemberId), ct)).Values.ToList();
 
             foreach (var booking in bookings)
                 booking.Status = BookingStatus.Cancelled;
@@ -155,7 +157,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
             // Emails only AFTER the save: we never tell members about a cancel that didn't happen.
             // A failed email doesn't undo the cancel (the sender logs it).
             if (recipients.Count > 0)
-                await _emails.SendSessionCancelledAsync(recipients, session.Category.Name + " - " + session.Description, session.StartDate, reason, ct);
+                await _emails.SendSessionCancelledAsync(recipients,
+                    session.Category.Name + " - " + session.Description,
+                    (session.Category.NameAr ?? session.Category.Name) + " - " + (session.DescriptionAr ?? session.Description),
+                    session.StartDate, reason, ct);
 
             return Result.Success();
         }
@@ -254,6 +259,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             => sessions.Select(s => new SessionResponse(
                 s.Id,
                 s.Description,
+                s.DescriptionAr,
                 s.Capacity,
                 s.Bookings.Count(b => b.Status != BookingStatus.Cancelled),
                 s.Capacity - s.Bookings.Count(b => b.Status != BookingStatus.Cancelled),
@@ -266,6 +272,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 s.CancelReason,
                 s.CategoryId,
                 s.Category.Name,
+                s.Category.NameAr,
                 s.TrainerId,
                 s.Trainer.Name,
                 s.CreatedAt));

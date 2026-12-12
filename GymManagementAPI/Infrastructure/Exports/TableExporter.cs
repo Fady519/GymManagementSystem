@@ -75,6 +75,27 @@ namespace GymManagementAPI.Infrastructure.Exports
         public static byte[] ToXlsx<T>(string sheetName, IReadOnlyList<T> rows, IReadOnlyList<ExportColumn<T>> columns)
         {
             using var workbook = new XLWorkbook();
+            AddSheet(workbook, sheetName, rows, columns);
+
+            using var stream = new MemoryStream();
+            workbook.SaveAs(stream);
+            return stream.ToArray();
+        }
+
+        /// <summary>A workbook with several sheets (e.g. the report: summary, revenue by day / plan / method, trainers).</summary>
+        public static byte[] ToXlsx(Action<XLWorkbook> addSheets)
+        {
+            using var workbook = new XLWorkbook();
+            addSheets(workbook);
+
+            using var stream = new MemoryStream();
+            workbook.SaveAs(stream);
+            return stream.ToArray();
+        }
+
+        /// <summary>One sheet: bold header row, frozen header, auto filter and fitted column widths.</summary>
+        public static void AddSheet<T>(XLWorkbook workbook, string sheetName, IReadOnlyList<T> rows, IReadOnlyList<ExportColumn<T>> columns)
+        {
             var sheet = workbook.Worksheets.Add(sheetName);
 
             for (var col = 0; col < columns.Count; col++)
@@ -93,10 +114,6 @@ namespace GymManagementAPI.Infrastructure.Exports
             sheet.SheetView.FreezeRows(1);                     // the header stays visible when scrolling
             sheet.Range(1, 1, rows.Count + 1, columns.Count).SetAutoFilter();
             sheet.Columns(1, columns.Count).AdjustToContents(1, Math.Min(rows.Count + 1, RowsToMeasure));
-
-            using var stream = new MemoryStream();
-            workbook.SaveAs(stream);
-            return stream.ToArray();
         }
 
         /// <summary>

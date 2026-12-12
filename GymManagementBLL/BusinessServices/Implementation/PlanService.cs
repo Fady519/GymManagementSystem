@@ -52,6 +52,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
             {
                 Name = name,
                 Description = request.Description.Trim(),
+                NameAr = Clean(request.NameAr),
+                DescriptionAr = Clean(request.DescriptionAr),
                 DurationDays = request.DurationDays,
                 Price = request.Price,
                 IsActive = true,
@@ -81,6 +83,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
             // (snapshot) of the plan's name, price and duration.
             plan.Name = name;
             plan.Description = request.Description.Trim();
+            plan.NameAr = Clean(request.NameAr);
+            plan.DescriptionAr = Clean(request.DescriptionAr);
             plan.DurationDays = request.DurationDays;
             plan.Price = request.Price;
             plan.Features = request.Features.ToEntities();
@@ -128,6 +132,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
         }
 
         #region Helper Methods
+
+        private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
         /// <summary>Active = not cancelled and not expired yet (frozen memberships count as active).</summary>
         private Task<bool> HasActiveMembershipsAsync(int planId, CancellationToken ct)

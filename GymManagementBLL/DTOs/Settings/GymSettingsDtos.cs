@@ -26,6 +26,9 @@ namespace GymManagementBLL.DTOs.Settings
         string? AboutEn,
         string? AboutAr,
         string? BrandColor,
+        string? LogoUrl,
+        string? HeroImageUrl,
+        string? MapEmbedUrl,
         string TimeZoneId,
         IReadOnlyList<OpeningHoursDto> OpeningHours,
         IReadOnlyList<SpecialHoursDto> SpecialHours,
@@ -37,6 +40,7 @@ namespace GymManagementBLL.DTOs.Settings
     /// text (WhatsApp, URLs, marketing texts, brand colour) is saved as null.
     /// </summary>
     /// <param name="BrandColor">Optional "#RRGGBB". Null = the default theme colour.</param>
+    /// <param name="MapEmbedUrl">Optional Google Maps embed link (https://www.google.com/maps/embed?pb=...), shown as a map on the website.</param>
     public sealed record UpdateGymSettingsRequest(
         string GymName,
         string Phone,
@@ -54,7 +58,8 @@ namespace GymManagementBLL.DTOs.Settings
         string? HeroSubtitleAr = null,
         string? AboutEn = null,
         string? AboutAr = null,
-        string? BrandColor = null);
+        string? BrandColor = null,
+        string? MapEmbedUrl = null);
 
     /// <summary>The regular hours of one day. Both times null = closed that day.</summary>
     public sealed record OpeningHoursDto(DayOfWeek Day, TimeOnly? OpensAt, TimeOnly? ClosesAt);
@@ -80,7 +85,7 @@ namespace GymManagementBLL.DTOs.Settings
     /// The business rules (stored in the database, editable by admins).
     /// Sessions: capacity and length limits. Bookings: members can cancel until CancellationDeadlineHours
     /// before the start. Memberships: one freeze lasts MinFreezeDays..MaxFreezeDays, all freezes together
-    /// at most MaxTotalFreezeDays.
+    /// at most MaxTotalFreezeDays. Emails: members get a reminder ExpiryReminderDays before their membership ends (0 = off).
     /// </summary>
     public sealed record BusinessRulesDto(
         int MaxSessionCapacity,
@@ -89,5 +94,6 @@ namespace GymManagementBLL.DTOs.Settings
         int CancellationDeadlineHours,
         int MinFreezeDays,
         int MaxFreezeDays,
-        int MaxTotalFreezeDays);
+        int MaxTotalFreezeDays,
+        int ExpiryReminderDays = 3);
 }

@@ -4,7 +4,9 @@ namespace GymManagementBLL.DTOs.Plans
     public sealed record PlanResponse(
         int Id,
         string Name,
+        string? NameAr,
         string Description,
+        string? DescriptionAr,
         int DurationDays,
         decimal Price,
         bool IsActive,
@@ -16,20 +18,28 @@ namespace GymManagementBLL.DTOs.Plans
     public sealed record PlanFeatureDto(string? TextEn, string? TextAr);
 
     /// <param name="Features">Optional feature lines (max 8). Null or empty = no feature list.</param>
+    /// <param name="NameAr">Optional Arabic name (the website falls back to Name).</param>
+    /// <param name="DescriptionAr">Optional Arabic description.</param>
     public sealed record CreatePlanRequest(
         string Name,
         string Description,
         int DurationDays,
         decimal Price,
-        IReadOnlyList<PlanFeatureDto>? Features = null);
+        IReadOnlyList<PlanFeatureDto>? Features = null,
+        string? NameAr = null,
+        string? DescriptionAr = null);
 
     /// <param name="Features">Replaces the feature lines (max 8). Null or empty = no feature list.</param>
+    /// <param name="NameAr">Optional Arabic name (the website falls back to Name).</param>
+    /// <param name="DescriptionAr">Optional Arabic description.</param>
     public sealed record UpdatePlanRequest(
         string Name,
         string Description,
         int DurationDays,
         decimal Price,
-        IReadOnlyList<PlanFeatureDto>? Features = null);
+        IReadOnlyList<PlanFeatureDto>? Features = null,
+        string? NameAr = null,
+        string? DescriptionAr = null);
 
     public sealed record SetPlanStatusRequest(bool IsActive);
 }

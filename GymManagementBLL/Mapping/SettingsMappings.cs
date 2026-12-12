@@ -20,10 +20,11 @@ namespace GymManagementBLL.Mapping
             s.CancellationDeadlineHours,
             s.MinFreezeDays,
             s.MaxFreezeDays,
-            s.MaxTotalFreezeDays);
+            s.MaxTotalFreezeDays,
+            s.ExpiryReminderDays);
 
         public static GymSettingsResponse ToResponse(this GymSettings settings, string timeZoneId,
-            IEnumerable<OpeningHours> days, IEnumerable<SpecialHours> special)
+            IEnumerable<OpeningHours> days, IEnumerable<SpecialHours> special, Func<string, string> brandingUrl)
         {
             var byDay = days.ToDictionary(d => d.Day);
 
@@ -56,6 +57,9 @@ namespace GymManagementBLL.Mapping
                 settings.AboutEn,
                 settings.AboutAr,
                 settings.BrandColor,
+                settings.LogoFile is null ? null : brandingUrl(settings.LogoFile),
+                settings.HeroImageFile is null ? null : brandingUrl(settings.HeroImageFile),
+                settings.MapEmbedUrl,
                 timeZoneId,
                 week,
                 specialHours,

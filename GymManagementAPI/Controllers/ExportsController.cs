@@ -5,6 +5,7 @@ using GymManagementBLL.DTOs.CheckIns;
 using GymManagementBLL.DTOs.Members;
 using GymManagementBLL.DTOs.Memberships;
 using GymManagementBLL.DTOs.Payments;
+using GymManagementBLL.DTOs.Reports;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -41,6 +42,13 @@ namespace GymManagementAPI.Controllers
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
         public async Task<IActionResult> CheckIns([FromQuery] CheckInQuery query, CancellationToken ct, [FromQuery] ExportFormat format = ExportFormat.Xlsx)
             => ToFile(await exportService.CheckInsAsync(query, format, ct));
+
+        /// <summary>The reports page (GET /api/reports) as an Excel workbook: summary, revenue by day / plan / method and trainers.</summary>
+        [HttpGet("report")]
+        [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, TableExporter.XlsxContentType)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+        public async Task<IActionResult> Report([FromQuery] ReportQuery query, CancellationToken ct)
+            => ToFile(await exportService.ReportAsync(query, ct));
 
         /// <summary>The file as a download (Content-Disposition: attachment), or a ProblemDetails error.</summary>
         private IActionResult ToFile(Result<ExportFile> result)

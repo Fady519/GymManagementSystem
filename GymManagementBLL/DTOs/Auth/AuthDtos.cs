@@ -3,15 +3,18 @@ using GymManagementDAL.Entities.Enums;
 namespace GymManagementBLL.DTOs.Auth
 {
     /// <summary>Self sign-up for a new gym member.</summary>
+    /// <param name="PreferredLanguage">"en" or "ar" (the website language): the language of the emails. Default "en".</param>
     public sealed record RegisterRequest(
         string Name,
         string Email,
         string Phone,
         string Password,
         DateOnly DateOfBirth,
-        Gender Gender);
+        Gender Gender,
+        string? PreferredLanguage = null);
 
-    public sealed record LoginRequest(string Email, string Password);
+    /// <param name="PreferredLanguage">Optional "en" or "ar": the website language. When sent, the account's email language is updated.</param>
+    public sealed record LoginRequest(string Email, string Password, string? PreferredLanguage = null);
 
     public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
@@ -37,7 +40,8 @@ namespace GymManagementBLL.DTOs.Auth
         int? MemberId,
         int? TrainerId,
         bool MustChangePassword,
-        string? PhotoUrl = null);
+        string? PhotoUrl = null,
+        string PreferredLanguage = "en");
 
     /// <summary>Returned by register / login / refresh. The refresh token is NOT here: it is sent as an httpOnly cookie.</summary>
     public sealed record AuthResponse(

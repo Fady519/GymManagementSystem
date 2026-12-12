@@ -18,6 +18,7 @@ namespace GymManagementBLL.Validators.Auth
             RuleFor(x => x.Password).StrongPassword();
             RuleFor(x => x.DateOfBirth).Age(DateOnly.FromDateTime(clock.UtcNow), minAge: 12);
             RuleFor(x => x.Gender).IsInEnum();
+            RuleFor(x => x.PreferredLanguage).MaximumLength(10);
         }
     }
 
@@ -27,6 +28,7 @@ namespace GymManagementBLL.Validators.Auth
         {
             RuleFor(x => x.Email).NotEmpty();
             RuleFor(x => x.Password).NotEmpty();
+            RuleFor(x => x.PreferredLanguage).MaximumLength(10);
         }
     }
 

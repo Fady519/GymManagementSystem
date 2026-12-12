@@ -82,6 +82,29 @@ namespace GymManagementBLL.Validators.Reports
         }
     }
 
+    public sealed class ReportQueryValidator : AbstractValidator<GymManagementBLL.DTOs.Reports.ReportQuery>
+    {
+        public ReportQueryValidator()
+        {
+            RuleLevelCascadeMode = CascadeMode.Stop;
+
+            RuleFor(x => x.From).NotEmpty().WithMessage("Choose the first day.");
+            RuleFor(x => x.To).NotEmpty().WithMessage("Choose the last day.")
+                .GreaterThanOrEqualTo(x => x.From).WithMessage("To must be on or after From.")
+                .Must((x, to) => to.DayNumber - x.From.DayNumber < ReportLimits.MaxRangeDays)
+                .WithMessage("The range can cover at most " + ReportLimits.MaxRangeDays + " days.");
+        }
+    }
+
+    public sealed class VisitsQueryValidator : AbstractValidator<GymManagementBLL.DTOs.Visits.VisitsQuery>
+    {
+        public VisitsQueryValidator()
+        {
+            RuleFor(x => x.Page).GreaterThanOrEqualTo(1);
+            RuleFor(x => x.PageSize).InclusiveBetween(1, PaginationExtensions.MaxPageSize);
+        }
+    }
+
     public sealed class MembersGrowthQueryValidator : AbstractValidator<MembersGrowthQuery>
     {
         public MembersGrowthQueryValidator()

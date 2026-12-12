@@ -8,6 +8,7 @@ namespace GymManagementBLL.DTOs.Payments
         int MemberId,
         string MemberName,
         string PlanName,
+        string? PlanNameAr,
         decimal Amount,
         PaymentMethod Method,
         PaymentType Type,

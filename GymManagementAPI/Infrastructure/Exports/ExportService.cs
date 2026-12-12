@@ -5,6 +5,8 @@ using GymManagementBLL.DTOs.CheckIns;
 using GymManagementBLL.DTOs.Members;
 using GymManagementBLL.DTOs.Memberships;
 using GymManagementBLL.DTOs.Payments;
+using GymManagementBLL.DTOs.Reports;
+using GymManagementBLL.BusinessServices.Implementation;
 using GymManagementDAL.Entities.Enums;
 using Microsoft.Extensions.Options;
 using System.ComponentModel.DataAnnotations;
@@ -32,6 +34,7 @@ namespace GymManagementAPI.Infrastructure.Exports
         IMembershipService membershipService,
         IPaymentService paymentService,
         ICheckInService checkInService,
+        IReportService reportService,
         GymTimeZone gymTime,
         IClock clock,
         IOptions<ExportOptions> options)
@@ -68,6 +71,7 @@ namespace GymManagementAPI.Infrastructure.Exports
                 new("Member Id", m => m.MemberId),
                 new("Member", m => m.MemberName),
                 new("Plan", m => m.PlanName),
+                new("Plan (Arabic)", m => m.PlanNameAr),
                 new("Price Paid", m => m.PricePaid),
                 new("Start", m => gymTime.ToLocal(m.StartDate)),
                 new("End", m => gymTime.ToLocal(m.EndDate)),
@@ -91,6 +95,7 @@ namespace GymManagementAPI.Infrastructure.Exports
                 new("Member Id", p => p.MemberId),
                 new("Member", p => p.MemberName),
                 new("Plan", p => p.PlanName),
+                new("Plan (Arabic)", p => p.PlanNameAr),
                 new("Type", p => p.Type.ToString()),
                 new("Method", p => p.Method.ToString()),
                 // Refunds are negative here, so a SUM in Excel gives the net revenue directly.
@@ -117,6 +122,81 @@ namespace GymManagementAPI.Infrastructure.Exports
                 new("Reason", c => c.DenyReason?.ToString()),
                 new("Checked By", c => c.CheckedBy),
             ]);
+        }
+
+        /// <summary>The reports page as an Excel workbook: a summary sheet plus one sheet per table.</summary>
+        public async Task<Result<ExportFile>> ReportAsync(ReportQuery query, CancellationToken ct)
+        {
+            var report = await reportService.GetAsync(query, ct);
+
+            var summary = new List<(string Metric, object Value)>
+            {
+                ("From", report.From),
+                ("To", report.To),
+                ("Income", report.Revenue.Income),
+                ("Refunds", report.Revenue.Refunds),
+                ("Net revenue", report.Revenue.Net),
+                ("Payments", report.Revenue.Payments),
+                ("New members", report.Memberships.NewMembers),
+                ("Memberships sold", report.Memberships.Sold),
+                ("Renewals", report.Memberships.Renewed),
+                ("Freezes", report.Memberships.Frozen),
+                ("Cancellations", report.Memberships.Cancelled),
+                ("Check-ins", report.Attendance.CheckIns),
+                ("Refused check-ins", report.Attendance.DeniedCheckIns),
+                ("Unique visitors", report.Attendance.UniqueVisitors),
+                ("Classes held", report.Attendance.ClassesHeld),
+                ("Class bookings", report.Attendance.Bookings),
+                ("Attended", report.Attendance.Attended),
+                ("No-shows", report.Attendance.NoShows),
+                ("Attendance rate %", (object?)report.Attendance.AttendanceRate ?? "-"),
+            };
+
+            var content = TableExporter.ToXlsx(workbook =>
+            {
+                TableExporter.AddSheet(workbook, "Summary", summary,
+                [
+                    new("Metric", r => r.Metric),
+                    new("Value", r => r.Value),
+                ]);
+                TableExporter.AddSheet(workbook, "Revenue by day", report.RevenueByDay,
+                [
+                    new("Day", r => r.Day),
+                    new("Income", r => r.Income),
+                    new("Refunds", r => r.Refunds),
+                    new("Net", r => r.Net),
+                ]);
+                TableExporter.AddSheet(workbook, "Revenue by plan", report.RevenueByPlan,
+                [
+                    new("Plan", r => r.PlanName),
+                    new("Plan (Arabic)", r => r.PlanNameAr),
+                    new("Sold", r => r.Sold),
+                    new("Income", r => r.Income),
+                    new("Refunds", r => r.Refunds),
+                    new("Net", r => r.Net),
+                ]);
+                TableExporter.AddSheet(workbook, "Revenue by method", report.RevenueByMethod,
+                [
+                    new("Method", r => r.Method.ToString()),
+                    new("Payments", r => r.Payments),
+                    new("Income", r => r.Income),
+                    new("Refunds", r => r.Refunds),
+                    new("Net", r => r.Net),
+                ]);
+                TableExporter.AddSheet(workbook, "Trainers", report.Trainers,
+                [
+                    new("Trainer", r => r.TrainerName),
+                    new("Classes taught", r => r.ClassesTaught),
+                    new("Bookings", r => r.Bookings),
+                    new("Attended", r => r.Attended),
+                    new("No-shows", r => r.NoShows),
+                    new("Attendance rate %", r => r.AttendanceRate),
+                ]);
+            });
+
+            var fileName = "report-" + query.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                + "-to-" + query.To.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".xlsx";
+            return new ExportFile(content, TableExporter.XlsxContentType, fileName);
         }
 
         /// <summary>File name like "payments-2026-10-07.xlsx" (the gym's local date).</summary>

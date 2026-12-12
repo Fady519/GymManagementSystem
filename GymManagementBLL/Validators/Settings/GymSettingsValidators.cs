@@ -19,6 +19,24 @@ namespace GymManagementBLL.Validators.Settings
         public const int SpecialLabelMax = 60;
         public const int MaxSpecialHours = 30;
         public const int MaxSpecialRangeDays = 62;
+        public const int MapEmbedUrlMax = 1000;
+
+        /// <summary>
+        /// A Google Maps embed link: https, host google.com / www.google.com / maps.google.com and either the
+        /// /maps/embed path (Share > Embed a map) or the classic "output=embed" form. Nothing else may go into the iframe.
+        /// </summary>
+        public static bool IsGoogleMapsEmbed(string value)
+        {
+            if (!Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+                return false;
+
+            var host = uri.Host.ToLowerInvariant();
+            if (host is not ("www.google.com" or "google.com" or "maps.google.com"))
+                return false;
+
+            return uri.AbsolutePath.StartsWith("/maps/embed", StringComparison.Ordinal)
+                   || (uri.AbsolutePath.StartsWith("/maps", StringComparison.Ordinal) && uri.Query.Contains("output=embed", StringComparison.Ordinal));
+        }
 
         /// <summary>
         /// A gym phone can be a landline or written in international format (e.g. +20 100 555 0199),
@@ -121,6 +139,14 @@ namespace GymManagementBLL.Validators.Settings
             RuleFor(x => x.BrandColor!)
                 .Must(GymSettingsRules.IsHexColor).WithMessage("Use a hex colour like #1E1EB4.")
                 .When(x => !string.IsNullOrWhiteSpace(x.BrandColor));
+
+            // Only Google Maps embed links: the website puts this URL in an <iframe>.
+            RuleFor(x => x.MapEmbedUrl!)
+                .Must(v => GymSettingsRules.FitsIn(v, GymSettingsRules.MapEmbedUrlMax))
+                .WithMessage($"The link must be at most {GymSettingsRules.MapEmbedUrlMax} characters.")
+                .Must(GymSettingsRules.IsGoogleMapsEmbed)
+                .WithMessage("Paste the link from Google Maps > Share > Embed a map (it starts with https://www.google.com/maps/embed).")
+                .When(x => !string.IsNullOrWhiteSpace(x.MapEmbedUrl));
         }
     }
 
@@ -199,6 +225,7 @@ namespace GymManagementBLL.Validators.Settings
             RuleFor(x => x.MaxFreezeDays).InclusiveBetween(1, 90)
                 .GreaterThanOrEqualTo(x => x.MinFreezeDays)
                 .WithMessage("The longest freeze can't be shorter than the shortest one.");
+            RuleFor(x => x.ExpiryReminderDays).InclusiveBetween(0, 30);
             RuleFor(x => x.MaxTotalFreezeDays).InclusiveBetween(1, 180)
                 .GreaterThanOrEqualTo(x => x.MaxFreezeDays)
                 .WithMessage("The total freeze limit can't be smaller than one freeze.");

@@ -63,6 +63,18 @@ namespace GymManagementAPI.Extensions
             services.AddScoped<IGymSettingsService, GymSettingsService>();
             services.AddScoped<IPublicSiteService, PublicSiteService>();
             services.AddScoped<IAccountService, AccountService>();
+            services.AddScoped<MemberRecipients>();
+            services.AddScoped<IDocumentService, DocumentService>();
+            services.AddScoped<IVisitService, VisitService>();
+            services.AddScoped<IReportService, ReportService>();
+            services.AddScoped<IMembershipReminderService, MembershipReminderService>();
+
+            // Daily membership expiry reminders ("Reminders" section).
+            services.AddOptions<ReminderOptions>()
+                .BindConfiguration(ReminderOptions.SectionName)
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+            services.AddHostedService<MembershipReminderHostedService>();
             services.AddScoped<ExportService>();
 
             // The gym's time zone ("Gym" section): what "today" means for check-ins, reports and emails.
