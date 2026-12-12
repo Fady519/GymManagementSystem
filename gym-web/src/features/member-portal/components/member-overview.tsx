@@ -23,10 +23,12 @@ import { QueryError } from "@/components/shared/query-error";
 import { useAuth } from "@/features/auth/hooks";
 import { MembershipStateBadge } from "@/components/shared/membership-state-badge";
 import { useMyBookings, useMyMemberships } from "@/features/member-portal/queries";
+import { MyVisits } from "@/features/visits/components/member-visits";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { Link } from "@/i18n/navigation";
 import { daysUntil, firstName } from "@/lib/format";
+import { useLocalized } from "@/lib/localized";
 import type { MembershipResponse } from "@/types";
 
 /** Days left at or below this number show a "renew soon" reminder on the card. */
@@ -51,6 +53,7 @@ function MembershipCard({
   upcoming: MembershipResponse | undefined;
 }) {
   const t = useTranslations("MemberPortal.card");
+  const l = useLocalized();
   const f = useFormat();
   const now = useNow();
   const shown = current ?? upcoming;
@@ -94,7 +97,9 @@ function MembershipCard({
           <p className="text-xs font-semibold tracking-widest text-white/70 uppercase">
             {t("label")}
           </p>
-          <p className="mt-1 text-2xl font-extrabold sm:text-3xl">{shown.planName}</p>
+          <p className="mt-1 text-2xl font-extrabold sm:text-3xl">
+            {l(shown.planName, shown.planNameAr) || shown.planName}
+          </p>
         </div>
         <MembershipStateBadge
           state={shown.state}
@@ -145,7 +150,10 @@ function MembershipCard({
           {current && upcoming && (
             <p className="flex items-center gap-2">
               <CalendarCheck2 className="size-4 shrink-0" />
-              {t("renewed", { plan: upcoming.planName, date: f.date(upcoming.startDate) })}
+              {t("renewed", {
+                plan: l(upcoming.planName, upcoming.planNameAr) || upcoming.planName,
+                date: f.date(upcoming.startDate),
+              })}
             </p>
           )}
           {endingSoon && (
@@ -194,6 +202,7 @@ function QuickActions() {
 /** The member's next booked class (GET /api/me/bookings?upcoming=true, first item). */
 function NextClassCard() {
   const t = useTranslations("MemberPortal.overview");
+  const l = useLocalized();
   const f = useFormat();
   const bookings = useMyBookings(true, 1, 1);
   const next = bookings.data?.items[0];
@@ -231,8 +240,10 @@ function NextClassCard() {
               </span>
             </div>
             <div className="min-w-0 flex-1 space-y-1">
-              <Badge variant="secondary">{next.categoryName}</Badge>
-              <p className="truncate font-semibold">{next.sessionDescription}</p>
+              <Badge variant="secondary">{l(next.categoryName, next.categoryNameAr)}</Badge>
+              <p className="truncate font-semibold">
+                {l(next.sessionDescription, next.sessionDescriptionAr)}
+              </p>
               <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 <Clock className="size-3.5" /> {f.longDay(next.sessionStartDate)}
               </p>
@@ -255,6 +266,7 @@ function NextClassCard() {
 
 function HistoryCard({ memberships }: { memberships: MembershipResponse[] }) {
   const t = useTranslations("MemberPortal.overview");
+  const l = useLocalized();
   const f = useFormat();
 
   return (
@@ -273,7 +285,7 @@ function HistoryCard({ memberships }: { memberships: MembershipResponse[] }) {
             {memberships.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                 <div>
-                  <p className="font-medium">{m.planName}</p>
+                  <p className="font-medium">{l(m.planName, m.planNameAr) || m.planName}</p>
                   <p className="text-sm text-muted-foreground">
                     {f.date(m.startDate)} – {f.date(m.endDate)} ·{" "}
                     {t("paid", { amount: f.money(m.pricePaid) })}
@@ -289,7 +301,7 @@ function HistoryCard({ memberships }: { memberships: MembershipResponse[] }) {
   );
 }
 
-/** The member home page: membership card, quick actions, next class and membership history. */
+/** The member home page: membership card, quick actions, next class, membership history and visits. */
 export function MemberOverview() {
   const t = useTranslations("MemberPortal.overview");
   const f = useFormat();
@@ -327,6 +339,8 @@ export function MemberOverview() {
         <NextClassCard />
         {memberships.data && <HistoryCard memberships={memberships.data} />}
       </div>
+
+      <MyVisits />
     </div>
   );
 }
