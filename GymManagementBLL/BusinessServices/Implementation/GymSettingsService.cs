@@ -1,42 +1,57 @@
+using GymManagementBLL.Abstractions;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.Common;
 using GymManagementBLL.DTOs.Settings;
 using GymManagementBLL.Mapping;
+using GymManagementBLL.Options;
 using GymManagementBLL.Validators.Settings;
 using GymManagementDAL.Entities;
 using GymManagementDAL.UnitOfWorkPattern;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace GymManagementBLL.BusinessServices.Implementation
 {
     /// <summary>
-    /// Reads and edits the single GymSettings row (Id = 1). The row is created by the
-    /// AddGymSettings migration, so it always exists; a missing row means the database is not migrated.
+    /// Reads and edits the single GymSettings row (Id = 1) and the opening hours. The row is created by the
+    /// AddGymSettings migration and the 7 opening-hours rows by PerDayOpeningHours, so they always exist;
+    /// a missing row means the database is not migrated.
     /// </summary>
     public class GymSettingsService : IGymSettingsService
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IGymSettingsCache _cache;
+        private readonly GymTimeZone _gymTime;
+        private readonly IClock _clock;
+        private readonly string _timeZoneId;
 
-        public GymSettingsService(IUnitOfWork unitOfWork)
+        public GymSettingsService(IUnitOfWork unitOfWork, IGymSettingsCache cache, GymTimeZone gymTime, IClock clock,
+            IOptions<GymOptions> gymOptions)
         {
             _unitOfWork = unitOfWork;
+            _cache = cache;
+            _gymTime = gymTime;
+            _clock = clock;
+            _timeZoneId = gymOptions.Value.TimeZoneId;
         }
 
-        public async Task<GymSettingsResponse> GetAsync(CancellationToken ct = default)
+        public async Task<GymSettingsResponse> GetAsync(bool publicView = false, CancellationToken ct = default)
         {
             // Query() = read-only (no tracking).
             var settings = await _unitOfWork.GetRepository<GymSettings>().Query()
                 .FirstOrDefaultAsync(s => s.Id == GymSettings.SingletonId, ct)
                 ?? throw MissingRow();
 
-            return settings.ToResponse();
+            return await BuildResponseAsync(settings, publicView, ct);
         }
+
+        public async Task<BusinessRulesDto> GetRulesAsync(CancellationToken ct = default)
+            => (await _cache.GetAsync(ct)).Rules;
 
         public async Task<Result<GymSettingsResponse>> UpdateAsync(UpdateGymSettingsRequest request, CancellationToken ct = default)
         {
             // The validator already checked the request (400 if invalid). Here we only clean and save.
-            var settings = await _unitOfWork.GetRepository<GymSettings>().GetByIdAsync(GymSettings.SingletonId, ct)
-                ?? throw MissingRow();
+            var settings = await LoadForUpdateAsync(ct);
 
             // Required texts are trimmed; optional ones become null when empty
             // (e.g. no Instagram link = the website hides the Instagram icon).
@@ -48,18 +63,115 @@ namespace GymManagementBLL.BusinessServices.Implementation
             settings.MapUrl = GymSettingsRules.Clean(request.MapUrl);
             settings.FacebookUrl = GymSettingsRules.Clean(request.FacebookUrl);
             settings.InstagramUrl = GymSettingsRules.Clean(request.InstagramUrl);
-            settings.WeekdayOpensAt = request.WeekdayOpensAt;
-            settings.WeekdayClosesAt = request.WeekdayClosesAt;
-            settings.FridayOpensAt = request.FridayOpensAt;
-            settings.FridayClosesAt = request.FridayClosesAt;
 
+            settings.TaglineEn = GymSettingsRules.Clean(request.TaglineEn);
+            settings.TaglineAr = GymSettingsRules.Clean(request.TaglineAr);
+            settings.HeroTitleEn = GymSettingsRules.Clean(request.HeroTitleEn);
+            settings.HeroTitleAr = GymSettingsRules.Clean(request.HeroTitleAr);
+            settings.HeroSubtitleEn = GymSettingsRules.Clean(request.HeroSubtitleEn);
+            settings.HeroSubtitleAr = GymSettingsRules.Clean(request.HeroSubtitleAr);
+            settings.AboutEn = GymSettingsRules.Clean(request.AboutEn);
+            settings.AboutAr = GymSettingsRules.Clean(request.AboutAr);
+            settings.BrandColor = GymSettingsRules.Clean(request.BrandColor)?.ToUpperInvariant();
+
+            return await SaveAsync(settings, ct);
+        }
+
+        public async Task<Result<GymSettingsResponse>> UpdateHoursAsync(UpdateOpeningHoursRequest request, CancellationToken ct = default)
+        {
+            var settings = await LoadForUpdateAsync(ct);
+
+            // The 7 rows always exist: update them in place (one per day).
+            var days = await _unitOfWork.GetRepository<OpeningHours>().Query(asTracking: true).ToListAsync(ct);
+            foreach (var dto in request.OpeningHours)
+            {
+                var row = days.FirstOrDefault(d => d.Day == dto.Day);
+                if (row is null)
+                {
+                    row = new OpeningHours { Day = dto.Day };
+                    _unitOfWork.GetRepository<OpeningHours>().Add(row);
+                }
+
+                row.OpensAt = dto.OpensAt;
+                row.ClosesAt = dto.ClosesAt;
+            }
+
+            // Special hours: the list replaces the old one (a small list, so delete + insert is simplest).
+            var specialRepo = _unitOfWork.GetRepository<SpecialHours>();
+            foreach (var old in await specialRepo.Query(asTracking: true).ToListAsync(ct))
+                specialRepo.Remove(old);
+
+            foreach (var dto in request.SpecialHours.OrderBy(s => s.StartDate))
+            {
+                specialRepo.Add(new SpecialHours
+                {
+                    StartDate = dto.StartDate,
+                    EndDate = dto.EndDate,
+                    LabelEn = GymSettingsRules.Clean(dto.LabelEn),
+                    LabelAr = GymSettingsRules.Clean(dto.LabelAr),
+                    OpensAt = dto.OpensAt,
+                    ClosesAt = dto.ClosesAt,
+                });
+            }
+
+            // Touch the settings row so UpdatedAt shows when anything on the page changed.
+            settings.UpdatedAt = _clock.UtcNow;
+
+            return await SaveAsync(settings, ct);
+        }
+
+        public async Task<Result<GymSettingsResponse>> UpdateRulesAsync(BusinessRulesDto request, CancellationToken ct = default)
+        {
+            var settings = await LoadForUpdateAsync(ct);
+
+            settings.MaxSessionCapacity = request.MaxSessionCapacity;
+            settings.MinSessionMinutes = request.MinSessionMinutes;
+            settings.MaxSessionMinutes = request.MaxSessionMinutes;
+            settings.CancellationDeadlineHours = request.CancellationDeadlineHours;
+            settings.MinFreezeDays = request.MinFreezeDays;
+            settings.MaxFreezeDays = request.MaxFreezeDays;
+            settings.MaxTotalFreezeDays = request.MaxTotalFreezeDays;
+
+            return await SaveAsync(settings, ct);
+        }
+
+        #region Helper Methods
+
+        private async Task<GymSettings> LoadForUpdateAsync(CancellationToken ct)
+            => await _unitOfWork.GetRepository<GymSettings>().GetByIdAsync(GymSettings.SingletonId, ct)
+               ?? throw MissingRow();
+
+        private async Task<GymSettingsResponse> SaveAsync(GymSettings settings, CancellationToken ct)
+        {
             // SaveChanges fills UpdatedAt (only when something really changed).
             await _unitOfWork.SaveChangesAsync(ct);
 
-            return settings.ToResponse();
+            // Validators and services read the rules / gym name from the cache: refresh it now.
+            _cache.Invalidate();
+
+            return await BuildResponseAsync(settings, publicView: false, ct);
+        }
+
+        private async Task<GymSettingsResponse> BuildResponseAsync(GymSettings settings, bool publicView, CancellationToken ct)
+        {
+            var days = await _unitOfWork.GetRepository<OpeningHours>().ListAsync(ct: ct);
+
+            var special = _unitOfWork.GetRepository<SpecialHours>().Query();
+            if (publicView)
+            {
+                // The website only needs periods that haven't ended yet (in the gym's calendar).
+                var today = _gymTime.LocalDate(_clock.UtcNow);
+                special = special.Where(s => s.EndDate >= today);
+            }
+
+            var specialList = await special.OrderBy(s => s.StartDate).ToListAsync(ct);
+
+            return settings.ToResponse(_timeZoneId, days, specialList);
         }
 
         private static InvalidOperationException MissingRow()
             => new("The GymSettings row (Id = 1) is missing. Run the database migrations (AddGymSettings creates it).");
+
+        #endregion
     }
 }

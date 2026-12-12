@@ -285,38 +285,56 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
         public async Task<Result<MemberWithAccountResponse>> CreateAccountAsync(int id, CancellationToken ct = default)
         {
-            var member = await _unitOfWork.GetRepository<Member>().GetByIdAsync(id, ct);
-            if (member is null)
-                return MemberErrors.NotFound(id);
-
-            int userId;
-
-            if (member.UserId is not null)
-            {
-                // Already has an account: only a pending invite can be resent.
-                userId = member.UserId.Value;
-            }
-            else
-            {
-                // Account + link to the member saved together (all or nothing).
-                await using var transaction = await _unitOfWork.BeginTransactionAsync(ct);
-
-                var account = await _userService.CreateAccountAsync(member.Email, member.Name, AppRoles.Member, ct);
-                if (account.IsFailure)
-                    return account.Error == UserErrors.EmailTaken ? MemberErrors.EmailTaken : account.Error;
-
-                member.UserId = userId = account.Value;
-                await _unitOfWork.SaveChangesAsync(ct);
-                await transaction.CommitAsync(ct);
-            }
+            var account = await EnsureAccountAsync(id, ct);
+            if (account.IsFailure)
+                return account.Error;
 
             // The email is sent after the commit, so a mail problem never undoes the account.
-            var invite = await _userService.SendInviteAsync(userId, ct);
+            var invite = await _userService.SendInviteAsync(account.Value, ct);
             if (invite.IsFailure)
                 return invite.Error == UserErrors.AlreadyActivated ? MemberErrors.AlreadyHasAccount : invite.Error;
 
             var updated = await GetByIdAsync(id, ct);
-            return new MemberWithAccountResponse(updated.Value, invite.Value);
+            return new MemberWithAccountResponse(updated.Value, invite.Value.Sent, invite.Value.Link);
+        }
+
+        public async Task<Result<MemberWithAccountResponse>> SetTemporaryPasswordAsync(int id, string password, CancellationToken ct = default)
+        {
+            var account = await EnsureAccountAsync(id, ct);
+            if (account.IsFailure)
+                return account.Error;
+
+            var set = await _userService.SetTemporaryPasswordAsync(account.Value, password, ct);
+            if (set.IsFailure)
+                return set.Error;
+
+            var updated = await GetByIdAsync(id, ct);
+            return new MemberWithAccountResponse(updated.Value, InviteSent: false, InviteLink: null);
+        }
+
+        /// <summary>The member's account id; creates the account (no password yet) if the member has none.</summary>
+        private async Task<Result<int>> EnsureAccountAsync(int id, CancellationToken ct)
+        {
+            var member = await _unitOfWork.GetRepository<Member>().GetByIdAsync(id, ct);
+            if (member is null)
+                return MemberErrors.NotFound(id);
+
+            // Already has an account: only a pending invite can be resent (or a temporary password set).
+            if (member.UserId is not null)
+                return member.UserId.Value;
+
+            // Account + link to the member saved together (all or nothing).
+            await using var transaction = await _unitOfWork.BeginTransactionAsync(ct);
+
+            var account = await _userService.CreateAccountAsync(member.Email, member.Name, AppRoles.Member, ct);
+            if (account.IsFailure)
+                return account.Error == UserErrors.EmailTaken ? MemberErrors.EmailTaken : account.Error;
+
+            member.UserId = account.Value;
+            await _unitOfWork.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+
+            return account.Value;
         }
 
         public async Task<Result<MemberResponse>> UpdateMyProfileAsync(int memberId, UpdateMyProfileRequest request, CancellationToken ct = default)

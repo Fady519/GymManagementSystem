@@ -27,7 +27,7 @@ namespace GymManagementBLL.Mapping
         }
 
         /// <summary>The trainer must be loaded with its Category.</summary>
-        public static TrainerResponse ToResponse(this Trainer trainer) => new(
+        public static TrainerResponse ToResponse(this Trainer trainer, string? photoUrl) => new(
             trainer.Id,
             trainer.Name,
             trainer.Email,
@@ -37,6 +37,9 @@ namespace GymManagementBLL.Mapping
             trainer.Address.ToDto(),
             trainer.CategoryId,
             trainer.Category.Name,
+            photoUrl,
+            trainer.BioEn,
+            trainer.BioAr,
             trainer.UserId is not null,
             trainer.CreatedAt,
             trainer.UpdatedAt);

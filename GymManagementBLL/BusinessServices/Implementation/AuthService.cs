@@ -21,6 +21,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
         private readonly IAppEmailService _emails;
         private readonly JwtOptions _jwt;
         private readonly IClock _clock;
+        private readonly IFileStorage _fileStorage;
 
         public AuthService(
             UserManager<ApplicationUser> userManager,
@@ -28,8 +29,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
             ITokenService tokenService,
             IAppEmailService emails,
             IOptions<JwtOptions> jwtOptions,
-            IClock clock)
+            IClock clock,
+            IFileStorage fileStorage)
         {
+            _fileStorage = fileStorage;
             _userManager = userManager;
             _unitOfWork = unitOfWork;
             _tokenService = tokenService;
@@ -339,25 +342,34 @@ namespace GymManagementBLL.BusinessServices.Implementation
         {
             var roles = await _userManager.GetRolesAsync(user);
 
-            var memberId = await _unitOfWork.GetRepository<Member>().Query()
+            var member = await _unitOfWork.GetRepository<Member>().Query()
                 .Where(m => m.UserId == user.Id)
-                .Select(m => (int?)m.Id)
+                .Select(m => new { m.Id, m.Photo })
                 .FirstOrDefaultAsync(ct);
 
-            var trainerId = await _unitOfWork.GetRepository<Trainer>().Query()
+            var trainer = await _unitOfWork.GetRepository<Trainer>().Query()
                 .Where(t => t.UserId == user.Id)
-                .Select(t => (int?)t.Id)
+                .Select(t => new { t.Id, t.Photo })
                 .FirstOrDefaultAsync(ct);
+
+            // Same photo as the /account page: the member / trainer profile photo, else the account's own.
+            var photoUrl = member is not null ? PhotoUrl(MemberService.PhotoFolder, member.Photo)
+                : trainer is not null ? PhotoUrl(TrainerService.PhotoFolder, trainer.Photo)
+                : PhotoUrl(AccountService.UserPhotoFolder, user.Photo);
 
             return new CurrentUserResponse(
                 user.Id,
                 user.Email!,
                 user.FullName,
                 roles.ToList(),
-                memberId,
-                trainerId,
-                user.MustChangePassword);
+                member?.Id,
+                trainer?.Id,
+                user.MustChangePassword,
+                photoUrl);
         }
+
+        private string? PhotoUrl(string folder, string? fileName)
+            => fileName is null ? null : _fileStorage.GetPublicUrl(folder, fileName);
 
         #endregion
     }

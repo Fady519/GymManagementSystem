@@ -71,6 +71,9 @@ namespace GymManagementBLL.Errors
         public static readonly Error AlreadyActivated =
             Error.Conflict("User.AlreadyActivated", "This account is already activated (the password was set). Use 'Forgot password' instead.");
 
+        public static readonly Error CannotChangeSuperAdminPassword =
+            Error.Forbidden("User.CannotChangeSuperAdminPassword", "A SuperAdmin's password can only be changed by its owner.");
+
         public static Error UnknownRole(string role) =>
             Error.Validation("User.UnknownRole", $"Role '{role}' does not exist.");
     }

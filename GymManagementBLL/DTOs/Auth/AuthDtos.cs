@@ -27,6 +27,8 @@ namespace GymManagementBLL.DTOs.Auth
     public sealed record MessageResponse(string Message);
 
     /// <summary>Who is logged in. The frontend uses this to choose the menu and the home page.</summary>
+    /// <param name="MustChangePassword">true after staff set a temporary password: the app sends the user to /account until they choose their own.</param>
+    /// <param name="PhotoUrl">The profile photo for the header avatar, or null.</param>
     public sealed record CurrentUserResponse(
         int Id,
         string Email,
@@ -34,7 +36,8 @@ namespace GymManagementBLL.DTOs.Auth
         IReadOnlyList<string> Roles,
         int? MemberId,
         int? TrainerId,
-        bool MustChangePassword);
+        bool MustChangePassword,
+        string? PhotoUrl = null);
 
     /// <summary>Returned by register / login / refresh. The refresh token is NOT here: it is sent as an httpOnly cookie.</summary>
     public sealed record AuthResponse(

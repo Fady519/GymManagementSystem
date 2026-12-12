@@ -16,10 +16,16 @@ namespace GymManagementBLL.DTOs.Public
     /// A trainer card on the public website. On purpose it has NO email, phone, date of birth,
     /// address or account id: the website is open to everyone, so only public information is sent.
     /// </summary>
+    /// <param name="PhotoUrl">The trainer's photo, or null (the website then shows their initials).</param>
+    /// <param name="BioEn">Short bio in English (optional).</param>
+    /// <param name="BioAr">Short bio in Arabic (optional).</param>
     public sealed record PublicTrainerResponse(
         int Id,
         string Name,
         string CategoryName,
+        string? PhotoUrl,
+        string? BioEn,
+        string? BioAr,
         int UpcomingClasses,
         DateTime JoinedAt);
 }

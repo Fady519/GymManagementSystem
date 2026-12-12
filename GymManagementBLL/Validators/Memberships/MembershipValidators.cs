@@ -2,8 +2,6 @@ using FluentValidation;
 using GymManagementBLL.Common;
 using GymManagementBLL.DTOs.Memberships;
 using GymManagementBLL.DTOs.Payments;
-using GymManagementBLL.Options;
-using Microsoft.Extensions.Options;
 
 namespace GymManagementBLL.Validators.Memberships
 {
@@ -46,9 +44,10 @@ namespace GymManagementBLL.Validators.Memberships
 
     public sealed class FreezeMembershipRequestValidator : AbstractValidator<FreezeMembershipRequest>
     {
-        public FreezeMembershipRequestValidator(IOptions<MembershipRulesOptions> options)
+        public FreezeMembershipRequestValidator(IGymSettingsCache settings)
         {
-            var rules = options.Value;
+            // The limits are gym settings stored in the database (cached in memory).
+            var rules = settings.Get().Rules;
 
             RuleFor(x => x.Days).InclusiveBetween(rules.MinFreezeDays, rules.MaxFreezeDays)
                 .WithMessage($"A freeze lasts between {rules.MinFreezeDays} and {rules.MaxFreezeDays} days.");

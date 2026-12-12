@@ -13,10 +13,15 @@ namespace GymManagementDAL.Data.Configurations
                 // Only one row may ever exist.
                 t.HasCheckConstraint("CK_GymSettings_SingleRow", "Id = 1");
                 t.HasCheckConstraint("CK_GymSettings_Email", "Email LIKE '_%@_%._%'");
-                t.HasCheckConstraint("CK_GymSettings_WeekdayHours", "WeekdayClosesAt > WeekdayOpensAt");
-                // Friday: both times empty (closed), or both set with close after open.
-                t.HasCheckConstraint("CK_GymSettings_FridayHours",
-                    "(FridayOpensAt IS NULL AND FridayClosesAt IS NULL) OR (FridayClosesAt > FridayOpensAt)");
+
+                // The validator gives friendly messages; these are the safety net.
+                t.HasCheckConstraint("CK_GymSettings_SessionCapacity", "MaxSessionCapacity BETWEEN 1 AND 25");
+                t.HasCheckConstraint("CK_GymSettings_SessionMinutes", "MinSessionMinutes >= 5 AND MaxSessionMinutes >= MinSessionMinutes");
+                t.HasCheckConstraint("CK_GymSettings_CancellationHours", "CancellationDeadlineHours BETWEEN 0 AND 72");
+                t.HasCheckConstraint("CK_GymSettings_FreezeDays",
+                    "MinFreezeDays >= 1 AND MaxFreezeDays >= MinFreezeDays AND MaxTotalFreezeDays >= MaxFreezeDays");
+                t.HasCheckConstraint("CK_GymSettings_BrandColor",
+                    "BrandColor IS NULL OR (LEN(BrandColor) = 7 AND BrandColor LIKE '#%' AND BrandColor NOT LIKE '#%[^0-9A-Fa-f]%')");
             });
 
             // We always use Id = 1, so SQL Server must not generate it.
@@ -33,6 +38,26 @@ namespace GymManagementDAL.Data.Configurations
             builder.Property(x => x.FacebookUrl).HasMaxLength(300).IsUnicode();
             builder.Property(x => x.InstagramUrl).HasMaxLength(300).IsUnicode();
 
+            builder.Property(x => x.TaglineEn).HasMaxLength(120).IsUnicode();
+            builder.Property(x => x.TaglineAr).HasMaxLength(120).IsUnicode();
+            builder.Property(x => x.HeroTitleEn).HasMaxLength(120).IsUnicode();
+            builder.Property(x => x.HeroTitleAr).HasMaxLength(120).IsUnicode();
+            builder.Property(x => x.HeroSubtitleEn).HasMaxLength(300).IsUnicode();
+            builder.Property(x => x.HeroSubtitleAr).HasMaxLength(300).IsUnicode();
+            builder.Property(x => x.AboutEn).HasMaxLength(1000).IsUnicode();
+            builder.Property(x => x.AboutAr).HasMaxLength(1000).IsUnicode();
+            builder.Property(x => x.BrandColor).HasMaxLength(7).IsUnicode(false);
+
+            // Defaults = the old appsettings values (SessionRules / MembershipRules), so an existing
+            // database gets exactly the rules it had before.
+            builder.Property(x => x.MaxSessionCapacity).HasDefaultValue(25);
+            builder.Property(x => x.MinSessionMinutes).HasDefaultValue(30);
+            builder.Property(x => x.MaxSessionMinutes).HasDefaultValue(240);
+            builder.Property(x => x.CancellationDeadlineHours).HasDefaultValue(2);
+            builder.Property(x => x.MinFreezeDays).HasDefaultValue(3);
+            builder.Property(x => x.MaxFreezeDays).HasDefaultValue(30);
+            builder.Property(x => x.MaxTotalFreezeDays).HasDefaultValue(30);
+
             // The single row is created by the migration, so it exists in every environment
             // (dev, tests, production). CreatedAt is a fixed value so the model snapshot never changes.
             builder.HasData(new GymSettings
@@ -46,12 +71,49 @@ namespace GymManagementDAL.Data.Configurations
                 MapUrl = "https://maps.google.com/?q=Abbas+El+Akkad+Nasr+City+Cairo",
                 FacebookUrl = null,
                 InstagramUrl = null,
-                WeekdayOpensAt = new TimeOnly(6, 0),
-                WeekdayClosesAt = new TimeOnly(23, 0),
-                FridayOpensAt = new TimeOnly(14, 0),
-                FridayClosesAt = new TimeOnly(22, 0),
+                MaxSessionCapacity = 25,
+                MinSessionMinutes = 30,
+                MaxSessionMinutes = 240,
+                CancellationDeadlineHours = 2,
+                MinFreezeDays = 3,
+                MaxFreezeDays = 30,
+                MaxTotalFreezeDays = 30,
                 CreatedAt = new DateTime(2026, 10, 8, 0, 0, 0, DateTimeKind.Utc),
             });
+        }
+    }
+
+    internal class OpeningHoursConfigurations : IEntityTypeConfiguration<OpeningHours>
+    {
+        public void Configure(EntityTypeBuilder<OpeningHours> builder)
+        {
+            builder.ToTable("OpeningHours", t =>
+            {
+                // Closed (both empty), or open with closing after opening (same day).
+                t.HasCheckConstraint("CK_OpeningHours_Times",
+                    "(OpensAt IS NULL AND ClosesAt IS NULL) OR (ClosesAt > OpensAt)");
+            });
+
+            // Stored as text ("Saturday") like every other enum column.
+            builder.Property(x => x.Day).HasConversion<string>().HasMaxLength(10);
+            builder.HasIndex(x => x.Day).IsUnique();
+        }
+    }
+
+    internal class SpecialHoursConfigurations : IEntityTypeConfiguration<SpecialHours>
+    {
+        public void Configure(EntityTypeBuilder<SpecialHours> builder)
+        {
+            builder.ToTable("SpecialHours", t =>
+            {
+                t.HasCheckConstraint("CK_SpecialHours_Dates", "EndDate >= StartDate");
+                t.HasCheckConstraint("CK_SpecialHours_Times",
+                    "(OpensAt IS NULL AND ClosesAt IS NULL) OR (ClosesAt > OpensAt)");
+            });
+
+            builder.Property(x => x.LabelEn).HasMaxLength(60).IsUnicode();
+            builder.Property(x => x.LabelAr).HasMaxLength(60).IsUnicode();
+            builder.HasIndex(x => x.StartDate);
         }
     }
 }

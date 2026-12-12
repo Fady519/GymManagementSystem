@@ -3,12 +3,10 @@ using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.Common;
 using GymManagementBLL.DTOs.Bookings;
 using GymManagementBLL.Errors;
-using GymManagementBLL.Options;
 using GymManagementDAL.Entities;
 using GymManagementDAL.Entities.Enums;
 using GymManagementDAL.UnitOfWorkPattern;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace GymManagementBLL.BusinessServices.Implementation
 {
@@ -19,13 +17,13 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
         private readonly IUnitOfWork _unitOfWork;
         private readonly IClock _clock;
-        private readonly SessionRulesOptions _rules;
+        private readonly IGymSettingsCache _settings;
 
-        public BookingService(IUnitOfWork unitOfWork, IClock clock, IOptions<SessionRulesOptions> rules)
+        public BookingService(IUnitOfWork unitOfWork, IClock clock, IGymSettingsCache settings)
         {
             _unitOfWork = unitOfWork;
             _clock = clock;
-            _rules = rules.Value;
+            _settings = settings;
         }
 
         public async Task<Result<BookingResponse>> CreateAsync(CreateBookingRequest request, CurrentUser user, CancellationToken ct = default)
@@ -72,8 +70,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 return BookingErrors.SessionStarted;
 
             // The deadline is for members; the reception can cancel until the session starts.
-            if (!user.IsAdmin && booking.Session.StartDate - now < TimeSpan.FromHours(_rules.CancellationDeadlineHours))
-                return BookingErrors.CancellationDeadlinePassed(_rules.CancellationDeadlineHours);
+            // The deadline is a gym setting (admins can change it), read from the settings cache.
+            var deadlineHours = (await _settings.GetAsync(ct)).Rules.CancellationDeadlineHours;
+            if (!user.IsAdmin && booking.Session.StartDate - now < TimeSpan.FromHours(deadlineHours))
+                return BookingErrors.CancellationDeadlinePassed(deadlineHours);
 
             booking.Status = BookingStatus.Cancelled;
             await _unitOfWork.SaveChangesAsync(ct);

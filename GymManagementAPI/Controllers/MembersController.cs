@@ -5,6 +5,7 @@ using GymManagementBLL.DTOs.Bookings;
 using GymManagementBLL.DTOs.Common;
 using GymManagementBLL.DTOs.Members;
 using GymManagementBLL.DTOs.Payments;
+using GymManagementBLL.DTOs.Users;
 using GymManagementBLL.Errors;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -142,6 +143,7 @@ namespace GymManagementAPI.Controllers
         /// <summary>
         /// Gives the member an online account: an invite email is sent so they choose their own password.
         /// Call it again to resend the invite while it's still pending (409 once the password is set).
+        /// inviteSent = false means the email couldn't be sent: inviteLink then holds the one-time link to share (copy / WhatsApp).
         /// </summary>
         [HttpPost("{id:int}/account")]
         [ProducesResponseType<MemberWithAccountResponse>(StatusCodes.Status200OK)]
@@ -150,6 +152,22 @@ namespace GymManagementAPI.Controllers
         public async Task<ActionResult<MemberWithAccountResponse>> CreateAccount(int id, CancellationToken ct)
         {
             var result = await memberService.CreateAccountAsync(id, ct);
+            return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
+        }
+
+        /// <summary>
+        /// Sets a temporary password for the member's online account (created now if missing), so they can sign in
+        /// without any email. They must choose their own password at the first login. Also works to reset a forgotten password.
+        /// </summary>
+        [HttpPost("{id:int}/account/temporary-password")]
+        [ProducesResponseType<MemberWithAccountResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+        public async Task<ActionResult<MemberWithAccountResponse>> SetTemporaryPassword(int id, TemporaryPasswordRequest request, CancellationToken ct)
+        {
+            var result = await memberService.SetTemporaryPasswordAsync(id, request.Password, ct);
             return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
         }
     }

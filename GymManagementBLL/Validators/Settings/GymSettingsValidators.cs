@@ -12,12 +12,22 @@ namespace GymManagementBLL.Validators.Settings
         public const int AddressMax = 200;
         public const int MapUrlMax = 500;
         public const int SocialUrlMax = 300;
+        public const int TaglineMax = 120;
+        public const int HeroTitleMax = 120;
+        public const int HeroSubtitleMax = 300;
+        public const int AboutMax = 1000;
+        public const int SpecialLabelMax = 60;
+        public const int MaxSpecialHours = 30;
+        public const int MaxSpecialRangeDays = 62;
 
         /// <summary>
         /// A gym phone can be a landline or written in international format (e.g. +20 100 555 0199),
         /// so it can't use the members' "Egyptian mobile" rule: digits, spaces, + and -, 7–20 characters.
         /// </summary>
         public const string PhonePattern = @"^[0-9+\- ]{7,20}$";
+
+        /// <summary>A CSS hex colour: # and 6 hex digits.</summary>
+        public const string HexColorPattern = "^#[0-9A-Fa-f]{6}$";
 
         /// <summary>Trims the text; an empty text becomes null. The service saves the cleaned value.</summary>
         public static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
@@ -28,16 +38,29 @@ namespace GymManagementBLL.Validators.Settings
 
         public static bool IsPhone(string value) => Regex.IsMatch(value.Trim(), PhonePattern);
 
+        public static bool IsHexColor(string value) => Regex.IsMatch(value.Trim(), HexColorPattern);
+
         /// <summary>Only absolute https links (no http, no "javascript:", no relative paths).</summary>
         public static bool IsHttpsUrl(string value)
             => Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
+
+        /// <summary>Closed (both empty) or open with closing later the same day.</summary>
+        public static bool ValidTimes(TimeOnly? opensAt, TimeOnly? closesAt)
+            => (opensAt is null && closesAt is null) || (opensAt is not null && closesAt is not null && closesAt > opensAt);
+
+        /// <summary>Optional text with a max length (checked after trimming).</summary>
+        public static IRuleBuilderOptionsConditions<T, string?> OptionalText<T>(this IRuleBuilder<T, string?> rule, int max)
+            => rule.Custom((value, context) =>
+            {
+                if (!string.IsNullOrWhiteSpace(value) && value.Trim().Length > max)
+                    context.AddFailure($"Must be at most {max} characters.");
+            });
     }
 
     public sealed class UpdateGymSettingsRequestValidator : AbstractValidator<UpdateGymSettingsRequest>
     {
         private const string PhoneMessage = "Use only digits, spaces, + and - (7–20 characters).";
         private const string HttpsMessage = "Must be a full https:// link.";
-        private const string FridayBothMessage = "Send both Friday times, or neither if the gym is closed on Friday.";
 
         public UpdateGymSettingsRequestValidator()
         {
@@ -85,22 +108,100 @@ namespace GymManagementBLL.Validators.Settings
                 .Must(GymSettingsRules.IsHttpsUrl).WithMessage(HttpsMessage)
                 .When(x => !string.IsNullOrWhiteSpace(x.InstagramUrl));
 
+            // Marketing texts: optional, one copy per language.
+            RuleFor(x => x.TaglineEn).OptionalText(GymSettingsRules.TaglineMax);
+            RuleFor(x => x.TaglineAr).OptionalText(GymSettingsRules.TaglineMax);
+            RuleFor(x => x.HeroTitleEn).OptionalText(GymSettingsRules.HeroTitleMax);
+            RuleFor(x => x.HeroTitleAr).OptionalText(GymSettingsRules.HeroTitleMax);
+            RuleFor(x => x.HeroSubtitleEn).OptionalText(GymSettingsRules.HeroSubtitleMax);
+            RuleFor(x => x.HeroSubtitleAr).OptionalText(GymSettingsRules.HeroSubtitleMax);
+            RuleFor(x => x.AboutEn).OptionalText(GymSettingsRules.AboutMax);
+            RuleFor(x => x.AboutAr).OptionalText(GymSettingsRules.AboutMax);
+
+            RuleFor(x => x.BrandColor!)
+                .Must(GymSettingsRules.IsHexColor).WithMessage("Use a hex colour like #1E1EB4.")
+                .When(x => !string.IsNullOrWhiteSpace(x.BrandColor));
+        }
+    }
+
+    public sealed class UpdateOpeningHoursRequestValidator : AbstractValidator<UpdateOpeningHoursRequest>
+    {
+        public UpdateOpeningHoursRequestValidator()
+        {
+            RuleLevelCascadeMode = CascadeMode.Stop;
+
+            // Exactly one row per day of the week.
+            RuleFor(x => x.OpeningHours).NotNull()
+                .Must(h => h.Count == 7 && h.Select(d => d.Day).Distinct().Count() == 7 && h.All(d => Enum.IsDefined(d.Day)))
+                .WithMessage("Send exactly one row for each of the 7 days of the week.");
+
             // Overnight hours (e.g. open until 02:00) are not supported: closing must be later the same day.
-            RuleFor(x => x.WeekdayClosesAt)
-                .GreaterThan(x => x.WeekdayOpensAt).WithMessage("The gym must close after it opens (Saturday to Thursday).");
+            RuleForEach(x => x.OpeningHours)
+                .Must(d => GymSettingsRules.ValidTimes(d.OpensAt, d.ClosesAt))
+                .WithMessage("Send both times with closing after opening, or neither (closed that day).")
+                .When(x => x.OpeningHours is not null);
 
-            // Friday: both times (open that day) or neither (closed on Friday).
-            RuleFor(x => x.FridayClosesAt)
-                .NotNull().WithMessage(FridayBothMessage)
-                .When(x => x.FridayOpensAt is not null);
+            RuleFor(x => x.SpecialHours).NotNull()
+                .Must(s => s.Count <= GymSettingsRules.MaxSpecialHours)
+                .WithMessage($"At most {GymSettingsRules.MaxSpecialHours} special-hours periods.");
 
-            RuleFor(x => x.FridayOpensAt)
-                .NotNull().WithMessage(FridayBothMessage)
-                .When(x => x.FridayClosesAt is not null);
+            RuleForEach(x => x.SpecialHours).ChildRules(s =>
+            {
+                s.RuleLevelCascadeMode = CascadeMode.Stop;
 
-            RuleFor(x => x.FridayClosesAt)
-                .GreaterThan(x => x.FridayOpensAt).WithMessage("The gym must close after it opens on Friday.")
-                .When(x => x.FridayOpensAt is not null && x.FridayClosesAt is not null);
+                s.RuleFor(x => x.EndDate).GreaterThanOrEqualTo(x => x.StartDate)
+                    .WithMessage("The last day must be on or after the first day.")
+                    .Must((x, end) => end.DayNumber - x.StartDate.DayNumber < GymSettingsRules.MaxSpecialRangeDays)
+                    .WithMessage($"A special-hours period lasts at most {GymSettingsRules.MaxSpecialRangeDays} days.");
+
+                s.RuleFor(x => x.LabelEn).OptionalText(GymSettingsRules.SpecialLabelMax);
+                s.RuleFor(x => x.LabelAr).OptionalText(GymSettingsRules.SpecialLabelMax);
+
+                s.RuleFor(x => x)
+                    .Must(x => GymSettingsRules.ValidTimes(x.OpensAt, x.ClosesAt))
+                    .OverridePropertyName("ClosesAt")
+                    .WithMessage("Send both times with closing after opening, or neither (closed on those dates).");
+            }).When(x => x.SpecialHours is not null);
+
+            // Two periods can't cover the same day (which one would win?).
+            RuleFor(x => x.SpecialHours)
+                .Must(NotOverlap).WithMessage("Special-hours periods can't overlap.")
+                .When(x => x.SpecialHours is not null && x.SpecialHours.All(s => s.EndDate >= s.StartDate));
+        }
+
+        private static bool NotOverlap(IReadOnlyList<SpecialHoursDto> periods)
+        {
+            var ordered = periods.OrderBy(p => p.StartDate).ToList();
+            for (var i = 1; i < ordered.Count; i++)
+            {
+                if (ordered[i].StartDate <= ordered[i - 1].EndDate)
+                    return false;
+            }
+            return true;
+        }
+    }
+
+    public sealed class BusinessRulesDtoValidator : AbstractValidator<BusinessRulesDto>
+    {
+        public BusinessRulesDtoValidator()
+        {
+            // The Sessions table allows at most 25 people (CK_Sessions_Capacity).
+            RuleFor(x => x.MaxSessionCapacity).InclusiveBetween(1, 25);
+
+            RuleFor(x => x.MinSessionMinutes).InclusiveBetween(5, 240);
+            RuleFor(x => x.MaxSessionMinutes).InclusiveBetween(30, 720)
+                .GreaterThanOrEqualTo(x => x.MinSessionMinutes)
+                .WithMessage("The longest session can't be shorter than the shortest one.");
+
+            RuleFor(x => x.CancellationDeadlineHours).InclusiveBetween(0, 72);
+
+            RuleFor(x => x.MinFreezeDays).InclusiveBetween(1, 30);
+            RuleFor(x => x.MaxFreezeDays).InclusiveBetween(1, 90)
+                .GreaterThanOrEqualTo(x => x.MinFreezeDays)
+                .WithMessage("The longest freeze can't be shorter than the shortest one.");
+            RuleFor(x => x.MaxTotalFreezeDays).InclusiveBetween(1, 180)
+                .GreaterThanOrEqualTo(x => x.MaxFreezeDays)
+                .WithMessage("The total freeze limit can't be smaller than one freeze.");
         }
     }
 }

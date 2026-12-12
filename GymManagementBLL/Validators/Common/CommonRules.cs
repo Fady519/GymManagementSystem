@@ -13,6 +13,7 @@ namespace GymManagementBLL.Validators.Common
         public const int EmailMax = 100;
         public const int PasswordMin = 8;
         public const int PasswordMax = 100;
+        public const int BioMax = 300;
 
         /// <summary>Letters of any language (\p{L} = Arabic, English...), spaces, dot, apostrophe and dash.</summary>
         public const string NamePattern = @"^[\p{L}\s.'-]+$";

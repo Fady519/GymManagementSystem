@@ -56,6 +56,9 @@ namespace GymManagementDAL.Data.SeedData
             if (plans.Count == 0 || categories.Count == 0)
                 return "Demo data not seeded: there are no active plans or no categories.";
 
+            // Feature lines for the website's plan cards (only for plans that have none yet).
+            AddPlanFeatures(plans);
+
             var usedPhones = await db.Members.IgnoreQueryFilters().Select(m => m.Phone)
                 .Concat(db.Trainers.IgnoreQueryFilters().Select(t => t.Phone))
                 .ToListAsync(ct);
@@ -86,6 +89,29 @@ namespace GymManagementDAL.Data.SeedData
                 + $"{builder.Memberships.Count} memberships, {builder.Memberships.Sum(m => m.Payments.Count)} payments, "
                 + $"{builder.Sessions.Count} sessions, {builder.Bookings.Count} bookings, {builder.CheckIns.Count} check-ins. "
                 + $"Logins: {AdminEmail}, {TrainerEmail}, {MemberEmail}.";
+        }
+
+        /// <summary>
+        /// Gives the seeded plans (cheapest first) feature lines that match their descriptions in plans.json.
+        /// Plans the admin already described are left alone.
+        /// </summary>
+        private static void AddPlanFeatures(List<Plan> plans)
+        {
+            PlanFeature F(string en, string ar) => new() { TextEn = en, TextAr = ar };
+
+            List<PlanFeature>[] byPrice =
+            [
+                [F("Gym floor and equipment", "صالة الأجهزة والمعدات"), F("Locker rooms", "غرف تغيير الملابس")],
+                [F("Gym floor and equipment", "صالة الأجهزة والمعدات"), F("2 group classes a week", "حصتان جماعيتان أسبوعيًا"), F("QR check-in", "دخول بكود QR")],
+                [F("Unlimited group classes", "حصص جماعية بلا حدود"), F("Sauna", "الساونا"), F("Online class booking", "حجز الحصص أونلاين")],
+                [F("Personal trainer sessions", "جلسات مع مدرب شخصي"), F("Unlimited group classes", "حصص جماعية بلا حدود"), F("Sauna", "الساونا")],
+            ];
+
+            for (var i = 0; i < plans.Count && i < byPrice.Length; i++)
+            {
+                if (plans[i].Features.Count == 0)
+                    plans[i].Features = byPrice[i];
+            }
         }
 
         private static async Task<ApplicationUser> CreateAccountAsync(
@@ -129,6 +155,15 @@ namespace GymManagementDAL.Data.SeedData
                 ["Yoga"] = ["Morning Yoga Flow", "Power Yoga", "Stretch and Relax"],
                 ["Boxing"] = ["Boxing Basics", "Boxing Conditioning", "Pads and Footwork"],
                 ["CrossFit"] = ["CrossFit WOD", "HIIT Circuit", "Olympic Lifting"],
+            };
+
+            /// <summary>A short public bio per speciality (shown on the website's coach cards).</summary>
+            private static readonly Dictionary<string, (string En, string Ar)> TrainerBios = new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["General Fitness"] = ("Strength and conditioning for every level.", "تمارين القوة واللياقة لكل المستويات."),
+                ["Yoga"] = ("Yoga for flexibility, balance and calm.", "يوجا للمرونة والتوازن والهدوء."),
+                ["Boxing"] = ("Boxing technique, pads and conditioning.", "أساسيات الملاكمة والتمارين على الوسائد واللياقة."),
+                ["CrossFit"] = ("High-intensity functional training.", "تدريب وظيفي عالي الشدة."),
             };
 
             private readonly Random _random = new(2026); // fixed seed: the same data shape on every run
@@ -177,6 +212,8 @@ namespace GymManagementDAL.Data.SeedData
                         Address = NewAddress(),
                         Category = category,
                         UserId = isDemo ? demoTrainerUserId : null,
+                        BioEn = TrainerBios.TryGetValue(category.Name, out var bio) ? bio.En : null,
+                        BioAr = TrainerBios.TryGetValue(category.Name, out var bioAr) ? bioAr.Ar : null,
                         CreatedAt = joined,
                     });
                 }

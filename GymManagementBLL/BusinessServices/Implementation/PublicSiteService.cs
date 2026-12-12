@@ -21,11 +21,13 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
         private readonly IUnitOfWork _unitOfWork;
         private readonly IClock _clock;
+        private readonly IFileStorage _fileStorage;
 
-        public PublicSiteService(IUnitOfWork unitOfWork, IClock clock)
+        public PublicSiteService(IUnitOfWork unitOfWork, IClock clock, IFileStorage fileStorage)
         {
             _unitOfWork = unitOfWork;
             _clock = clock;
+            _fileStorage = fileStorage;
         }
 
         public async Task<PublicStatsResponse> GetStatsAsync(CancellationToken ct = default)
@@ -68,7 +70,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             // Projection: SQL returns only these public columns (never email, phone, birth date, address or UserId).
             // The ordering is done in SQL before the projection: busiest trainers first, then by name (Id = stable tiebreaker).
-            return await _unitOfWork.GetRepository<Trainer>().Query()
+            var trainers = await _unitOfWork.GetRepository<Trainer>().Query()
                 .OrderByDescending(t => t.Sessions.Count(s => s.Status == SessionStatus.Scheduled && s.StartDate > now))
                 .ThenBy(t => t.Name)
                 .ThenBy(t => t.Id)
@@ -76,9 +78,16 @@ namespace GymManagementBLL.BusinessServices.Implementation
                     t.Id,
                     t.Name,
                     t.Category.Name,
+                    t.Photo, // file name; turned into a URL below
+                    t.BioEn,
+                    t.BioAr,
                     t.Sessions.Count(s => s.Status == SessionStatus.Scheduled && s.StartDate > now),
                     t.CreatedAt))
                 .ToListAsync(ct);
+
+            return trainers
+                .Select(t => t with { PhotoUrl = t.PhotoUrl is null ? null : _fileStorage.GetPublicUrl(TrainerService.PhotoFolder, t.PhotoUrl) })
+                .ToList();
         }
     }
 }

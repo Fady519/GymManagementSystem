@@ -59,8 +59,12 @@ namespace GymManagementBLL.DTOs.Members
         Gender Gender,
         AddressDto? Address);
 
-    /// <summary>InviteSent = false means the email could not be sent (call the endpoint again to resend).</summary>
-    public sealed record MemberWithAccountResponse(MemberResponse Member, bool InviteSent);
+    /// <summary>
+    /// InviteSent = false means no email went out (call the endpoint again to resend). Then InviteLink holds the one-time
+    /// "set your password" link for the admin to share (copy / WhatsApp); it is null when the email was sent or a
+    /// temporary password was set.
+    /// </summary>
+    public sealed record MemberWithAccountResponse(MemberResponse Member, bool InviteSent, string? InviteLink);
 
     /// <summary>
     /// What a member may change about themselves (PUT /api/me). Name, email and date of birth

@@ -50,6 +50,34 @@ namespace GymManagementBLL.Validators.Auth
 
             RuleFor(x => x.FullName).PersonName();
             RuleFor(x => x.Email).ValidEmail();
+            RuleFor(x => x.TemporaryPassword!).StrongPassword()
+                .When(x => !string.IsNullOrEmpty(x.TemporaryPassword));
+        }
+    }
+
+    public sealed class UpdateAccountProfileRequestValidator : AbstractValidator<GymManagementBLL.DTOs.Account.UpdateAccountProfileRequest>
+    {
+        public UpdateAccountProfileRequestValidator()
+        {
+            RuleLevelCascadeMode = CascadeMode.Stop;
+
+            RuleFor(x => x.FullName).PersonName();
+            RuleFor(x => x.BioEn!).Must(b => b.Trim().Length <= CommonRules.BioMax)
+                .WithMessage($"The bio must be at most {CommonRules.BioMax} characters.")
+                .When(x => !string.IsNullOrWhiteSpace(x.BioEn));
+            RuleFor(x => x.BioAr!).Must(b => b.Trim().Length <= CommonRules.BioMax)
+                .WithMessage($"The bio must be at most {CommonRules.BioMax} characters.")
+                .When(x => !string.IsNullOrWhiteSpace(x.BioAr));
+        }
+    }
+
+    public sealed class TemporaryPasswordRequestValidator : AbstractValidator<TemporaryPasswordRequest>
+    {
+        public TemporaryPasswordRequestValidator()
+        {
+            RuleLevelCascadeMode = CascadeMode.Stop;
+
+            RuleFor(x => x.Password).StrongPassword();
         }
     }
 

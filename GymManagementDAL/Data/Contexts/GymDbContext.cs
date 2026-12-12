@@ -35,6 +35,8 @@ namespace GymManagementDAL.Data.Contexts
         public DbSet<MembershipFreeze> MembershipFreezes => Set<MembershipFreeze>();
         public DbSet<CheckIn> CheckIns => Set<CheckIn>();
         public DbSet<GymSettings> GymSettings => Set<GymSettings>();
+        public DbSet<OpeningHours> OpeningHours => Set<OpeningHours>();
+        public DbSet<SpecialHours> SpecialHours => Set<SpecialHours>();
         public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)

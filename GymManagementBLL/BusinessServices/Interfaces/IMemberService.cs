@@ -29,6 +29,12 @@ namespace GymManagementBLL.BusinessServices.Interfaces
         /// </summary>
         Task<Result<MemberWithAccountResponse>> CreateAccountAsync(int id, CancellationToken ct = default);
 
+        /// <summary>
+        /// Sets a temporary password typed by the reception (creating the account if needed), so the member can log in
+        /// without any email. The member must choose their own password at the first login.
+        /// </summary>
+        Task<Result<MemberWithAccountResponse>> SetTemporaryPasswordAsync(int id, string password, CancellationToken ct = default);
+
         /// <summary>The member edits their own contact data (phone + address only).</summary>
         Task<Result<MemberResponse>> UpdateMyProfileAsync(int memberId, UpdateMyProfileRequest request, CancellationToken ct = default);
     }

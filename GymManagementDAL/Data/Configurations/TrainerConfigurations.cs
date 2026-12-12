@@ -13,6 +13,10 @@ namespace GymManagementDAL.Data.Configurations
         {
             base.Configure(builder);
 
+            builder.Property(x => x.Photo).HasMaxLength(200);
+            builder.Property(x => x.BioEn).HasMaxLength(300).IsUnicode();
+            builder.Property(x => x.BioAr).HasMaxLength(300).IsUnicode();
+
             // Restrict: a category that trainers use can't be hard-deleted.
             builder.HasOne(x => x.Category)
                 .WithMany(c => c.Trainers)

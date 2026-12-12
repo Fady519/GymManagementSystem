@@ -55,6 +55,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 DurationDays = request.DurationDays,
                 Price = request.Price,
                 IsActive = true,
+                Features = request.Features.ToEntities(),
             };
 
             repo.Add(plan);
@@ -82,6 +83,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             plan.Description = request.Description.Trim();
             plan.DurationDays = request.DurationDays;
             plan.Price = request.Price;
+            plan.Features = request.Features.ToEntities();
 
             await _unitOfWork.SaveChangesAsync(ct);
 

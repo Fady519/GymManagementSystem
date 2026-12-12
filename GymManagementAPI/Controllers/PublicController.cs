@@ -12,11 +12,20 @@ namespace GymManagementAPI.Controllers
     [AllowAnonymous]
     public sealed class PublicController(IGymSettingsService gymSettingsService, IPublicSiteService publicSiteService) : ApiControllerBase
     {
-        /// <summary>The gym's name, contact details, bilingual address, links and opening hours.</summary>
+        /// <summary>
+        /// The gym's name, contact details, address (one text, as typed by the admin), links, marketing texts
+        /// (English / Arabic), brand colour, opening hours per day, upcoming special hours and the business rules.
+        /// </summary>
         [HttpGet("gym")]
         [ProducesResponseType<GymSettingsResponse>(StatusCodes.Status200OK)]
         public async Task<ActionResult<GymSettingsResponse>> GetGym(CancellationToken ct)
-            => Ok(await gymSettingsService.GetAsync(ct));
+            => Ok(await gymSettingsService.GetAsync(publicView: true, ct));
+
+        /// <summary>Only the business rules (cancellation deadline, session and freeze limits).</summary>
+        [HttpGet("rules")]
+        [ProducesResponseType<BusinessRulesDto>(StatusCodes.Status200OK)]
+        public async Task<ActionResult<BusinessRulesDto>> GetRules(CancellationToken ct)
+            => Ok(await gymSettingsService.GetRulesAsync(ct));
 
         /// <summary>The numbers on the landing page: active members, trainers, programs, classes in the next 7 days and the "from" monthly price.</summary>
         [HttpGet("stats")]
@@ -24,7 +33,7 @@ namespace GymManagementAPI.Controllers
         public async Task<ActionResult<PublicStatsResponse>> GetStats(CancellationToken ct)
             => Ok(await publicSiteService.GetStatsAsync(ct));
 
-        /// <summary>Trainer cards (name, speciality, upcoming classes), busiest trainers first.</summary>
+        /// <summary>Trainer cards (name, photo, short bio, speciality, upcoming classes), busiest trainers first.</summary>
         [HttpGet("trainers")]
         [ProducesResponseType<IReadOnlyList<PublicTrainerResponse>>(StatusCodes.Status200OK)]
         public async Task<ActionResult<IReadOnlyList<PublicTrainerResponse>>> GetTrainers(CancellationToken ct)

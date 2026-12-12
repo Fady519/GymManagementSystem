@@ -62,6 +62,7 @@ namespace GymManagementAPI.Extensions
             services.AddScoped<IAnalyticsService, AnalyticsService>();
             services.AddScoped<IGymSettingsService, GymSettingsService>();
             services.AddScoped<IPublicSiteService, PublicSiteService>();
+            services.AddScoped<IAccountService, AccountService>();
             services.AddScoped<ExportService>();
 
             // The gym's time zone ("Gym" section): what "today" means for check-ins, reports and emails.
@@ -92,18 +93,14 @@ namespace GymManagementAPI.Extensions
                 .ValidateDataAnnotations()
                 .ValidateOnStart();
 
-            // Session / booking rules from appsettings ("SessionRules"); invalid values stop the app at startup.
-            services.AddOptions<SessionRulesOptions>()
-                .BindConfiguration(SessionRulesOptions.SectionName)
-                .ValidateDataAnnotations()
-                .ValidateOnStart();
+            // Session, booking and freeze rules are gym settings in the database (editable in the dashboard).
+            // They are cached in memory and the cache is cleared whenever an admin saves the settings.
+            services.AddSingleton<IGymSettingsCache, GymSettingsCache>();
 
-            // Freeze limits and the "expiring soon" window ("MembershipRules").
+            // The default "expiring soon" window ("MembershipRules").
             services.AddOptions<MembershipRulesOptions>()
                 .BindConfiguration(MembershipRulesOptions.SectionName)
                 .ValidateDataAnnotations()
-                .Validate(o => o.MinFreezeDays <= o.MaxFreezeDays && o.MaxFreezeDays <= o.MaxTotalFreezeDays,
-                    "MembershipRules: MinFreezeDays <= MaxFreezeDays <= MaxTotalFreezeDays.")
                 .ValidateOnStart();
 
             // Uploaded files go to a local folder; the path is read lazily so tests can change it.

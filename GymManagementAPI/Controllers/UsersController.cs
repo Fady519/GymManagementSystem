@@ -41,7 +41,8 @@ namespace GymManagementAPI.Controllers
 
         /// <summary>
         /// Creates an Admin account and emails them an invite link to choose their own password.
-        /// Nobody else ever knows the password. inviteSent = false means the email failed: use resend-invite.
+        /// inviteSent = false means the email failed: inviteLink then holds the one-time link to share (copy / WhatsApp).
+        /// With temporaryPassword set, no email is sent: the admin signs in with it and must change it at once.
         /// </summary>
         [HttpPost("admins")]
         [ProducesResponseType<CreatedUserResponse>(StatusCodes.Status201Created)]
@@ -56,7 +57,10 @@ namespace GymManagementAPI.Controllers
                 : Problem(result.Error);
         }
 
-        /// <summary>Sends the invite email again (e.g. the link expired). Only for accounts that haven't set a password yet.</summary>
+        /// <summary>
+        /// Sends the invite email again (e.g. the link expired). Only for accounts that haven't set a password yet.
+        /// When the email can't be sent, inviteLink holds the one-time link to share another way.
+        /// </summary>
         [HttpPost("{id:int}/resend-invite")]
         [ProducesResponseType<InviteResponse>(StatusCodes.Status200OK)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
@@ -65,7 +69,23 @@ namespace GymManagementAPI.Controllers
         public async Task<ActionResult<InviteResponse>> ResendInvite(int id, CancellationToken ct)
         {
             var result = await userService.SendInviteAsync(id, ct);
-            return result.IsSuccess ? Ok(new InviteResponse(result.Value)) : Problem(result.Error);
+            return result.IsSuccess ? Ok(new InviteResponse(result.Value.Sent, result.Value.Link)) : Problem(result.Error);
+        }
+
+        /// <summary>
+        /// Sets a temporary password (no email needed, e.g. the person can't receive the invite or forgot their password).
+        /// The person must choose their own password at the next login; every session is signed out.
+        /// Not allowed for SuperAdmin accounts.
+        /// </summary>
+        [HttpPost("{id:int}/temporary-password")]
+        [ProducesResponseType<UserResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+        public async Task<ActionResult<UserResponse>> SetTemporaryPassword(int id, TemporaryPasswordRequest request, CancellationToken ct)
+        {
+            var result = await userService.SetTemporaryPasswordAndGetAsync(id, request.Password, ct);
+            return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
         }
 
         /// <summary>Enables or disables an account. Disabling signs the user out of all devices.</summary>

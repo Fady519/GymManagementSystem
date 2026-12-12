@@ -1,9 +1,11 @@
 namespace GymManagementDAL.Entities
 {
     /// <summary>
-    /// The gym's own details shown on the public website (name, contact, address, opening hours).
+    /// The gym's own details shown on the public website (name, contact, address, marketing texts)
+    /// and the business rules the API enforces (session limits, cancellation deadline, freeze limits).
     /// There is always exactly ONE row (Id = 1): it is created by the AddGymSettings migration
     /// and admins can only edit it, never add or delete rows.
+    /// Opening hours live in their own tables (OpeningHours, SpecialHours).
     /// </summary>
     public class GymSettings : BaseEntity
     {
@@ -24,12 +26,34 @@ namespace GymManagementDAL.Entities
         public string? FacebookUrl { get; set; }
         public string? InstagramUrl { get; set; }
 
-        /// <summary>Opening hours from Saturday to Thursday (gym local time).</summary>
-        public TimeOnly WeekdayOpensAt { get; set; }
-        public TimeOnly WeekdayClosesAt { get; set; }
+        // ---- Marketing texts (optional, one copy per language; the website falls back to neutral defaults) ----
 
-        /// <summary>Friday hours (gym local time). Both null = closed on Friday.</summary>
-        public TimeOnly? FridayOpensAt { get; set; }
-        public TimeOnly? FridayClosesAt { get; set; }
+        public string? TaglineEn { get; set; }
+        public string? TaglineAr { get; set; }
+        public string? HeroTitleEn { get; set; }
+        public string? HeroTitleAr { get; set; }
+        public string? HeroSubtitleEn { get; set; }
+        public string? HeroSubtitleAr { get; set; }
+        public string? AboutEn { get; set; }
+        public string? AboutAr { get; set; }
+
+        /// <summary>Optional brand colour (#RRGGBB) used as the website's primary colour. Null = the default theme.</summary>
+        public string? BrandColor { get; set; }
+
+        // ---- Business rules (were the SessionRules / MembershipRules appsettings sections) ----
+
+        /// <summary>Max people in one session. The Sessions table also allows at most 25.</summary>
+        public int MaxSessionCapacity { get; set; } = 25;
+        public int MinSessionMinutes { get; set; } = 30;
+        public int MaxSessionMinutes { get; set; } = 240;
+
+        /// <summary>A member can cancel a booking until this many hours before the session starts.</summary>
+        public int CancellationDeadlineHours { get; set; } = 2;
+
+        public int MinFreezeDays { get; set; } = 3;
+        public int MaxFreezeDays { get; set; } = 30;
+
+        /// <summary>All freezes of one membership together can't be longer than this.</summary>
+        public int MaxTotalFreezeDays { get; set; } = 30;
     }
 }

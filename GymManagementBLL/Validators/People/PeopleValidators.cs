@@ -30,6 +30,14 @@ namespace GymManagementBLL.Validators.People
             RuleFor(x => x.Gender).IsInEnum();
             RuleFor(x => x.CategoryId).GreaterThan(0);
             RuleFor(x => x.Address!).SetValidator(new AddressDtoValidator()).When(x => x.Address is not null);
+            RuleFor(x => x.BioEn!).Must(b => b.Trim().Length <= CommonRules.BioMax)
+                .WithMessage($"The bio must be at most {CommonRules.BioMax} characters.")
+                .When(x => !string.IsNullOrWhiteSpace(x.BioEn));
+            RuleFor(x => x.BioAr!).Must(b => b.Trim().Length <= CommonRules.BioMax)
+                .WithMessage($"The bio must be at most {CommonRules.BioMax} characters.")
+                .When(x => !string.IsNullOrWhiteSpace(x.BioAr));
+            RuleFor(x => x.TemporaryPassword!).StrongPassword()
+                .When(x => !string.IsNullOrEmpty(x.TemporaryPassword));
         }
     }
 

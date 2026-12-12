@@ -3,6 +3,9 @@ using GymManagementDAL.Entities.Enums;
 
 namespace GymManagementBLL.DTOs.Trainers
 {
+    /// <param name="PhotoUrl">Public URL of the photo (also shown on the website's coach cards), or null.</param>
+    /// <param name="BioEn">Short public bio in English (optional).</param>
+    /// <param name="BioAr">Short public bio in Arabic (optional).</param>
     public sealed record TrainerResponse(
         int Id,
         string Name,
@@ -13,11 +16,20 @@ namespace GymManagementBLL.DTOs.Trainers
         AddressDto? Address,
         int CategoryId,
         string CategoryName,
+        string? PhotoUrl,
+        string? BioEn,
+        string? BioAr,
         bool HasAccount,
         DateTime CreatedAt,
         DateTime? UpdatedAt);
 
     /// <summary>Used for create and update.</summary>
+    /// <param name="BioEn">Optional short public bio in English (max 300 characters).</param>
+    /// <param name="BioAr">Optional short public bio in Arabic (max 300 characters).</param>
+    /// <param name="TemporaryPassword">
+    /// Create only (ignored on update). Optional: set it to skip the invite email; the trainer logs in with it
+    /// and must change it at once. Empty = send the invite email (the normal way).
+    /// </param>
     public sealed record SaveTrainerRequest(
         string Name,
         string Email,
@@ -25,14 +37,17 @@ namespace GymManagementBLL.DTOs.Trainers
         DateOnly DateOfBirth,
         Gender Gender,
         int CategoryId,
-        AddressDto? Address);
+        AddressDto? Address,
+        string? BioEn = null,
+        string? BioAr = null,
+        string? TemporaryPassword = null);
 
     /// <summary>
-    /// Returned when a login account is created (or the invite is sent again) for a trainer.
-    /// The trainer gets an invite email and chooses their own password; nobody else ever knows it.
-    /// InviteSent = false means the email could not be sent (try again later).
+    /// Returned when a login account is created (or the invite is sent again, or a temporary password is set) for a trainer.
+    /// InviteSent = false means no email went out; then InviteLink is the one-time "set your password" link for the admin
+    /// to share (copy / WhatsApp). InviteLink is null when the email was sent or a temporary password was set.
     /// </summary>
-    public sealed record TrainerWithAccountResponse(TrainerResponse Trainer, bool InviteSent);
+    public sealed record TrainerWithAccountResponse(TrainerResponse Trainer, bool InviteSent, string? InviteLink);
 
     /// <summary>Filters for the trainers list ([FromQuery]).</summary>
     public sealed class TrainerQuery

@@ -24,12 +24,15 @@ namespace GymManagementBLL.BusinessServices.Implementation
         private readonly IUnitOfWork _unitOfWork;
         private readonly IClock _clock;
         private readonly MembershipRulesOptions _rules;
+        private readonly IGymSettingsCache _settings;
 
-        public MembershipService(IUnitOfWork unitOfWork, IClock clock, IOptions<MembershipRulesOptions> rules)
+        public MembershipService(IUnitOfWork unitOfWork, IClock clock, IOptions<MembershipRulesOptions> rules,
+            IGymSettingsCache settings)
         {
             _unitOfWork = unitOfWork;
             _clock = clock;
             _rules = rules.Value;
+            _settings = settings;
         }
 
         private IQueryable<Membership> Memberships(bool asTracking = false)
@@ -276,8 +279,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
             if (membership.StartDate > now || membership.Status == MembershipStatus.Frozen)
                 return MembershipErrors.NotActive;
 
-            if (membership.TotalFrozenDays + request.Days > _rules.MaxTotalFreezeDays)
-                return MembershipErrors.FreezeLimitReached(membership.TotalFrozenDays, _rules.MaxTotalFreezeDays);
+            // Freeze limits are gym settings (admins can change them), read from the settings cache.
+            var maxTotalFreezeDays = (await _settings.GetAsync(ct)).Rules.MaxTotalFreezeDays;
+            if (membership.TotalFrozenDays + request.Days > maxTotalFreezeDays)
+                return MembershipErrors.FreezeLimitReached(membership.TotalFrozenDays, maxTotalFreezeDays);
 
             // Read the waiting renewal BEFORE moving EndDate (it is found by the old EndDate).
             var queuedRenewal = await FindQueuedRenewalAsync(membership, asTracking: true, ct);

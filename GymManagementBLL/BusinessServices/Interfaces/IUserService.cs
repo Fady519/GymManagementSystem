@@ -23,9 +23,20 @@ namespace GymManagementBLL.BusinessServices.Interfaces
 
         /// <summary>
         /// (Re)sends the "set your password" email. Fails with User.AlreadyActivated when the password is already set.
-        /// The bool is false when the email server could not be reached (the account is still fine; resend later).
+        /// Sent = false when the email server could not be reached (the account is still fine); then Link holds the
+        /// one-time link so an admin can share it another way.
         /// </summary>
-        Task<Result<bool>> SendInviteAsync(int userId, CancellationToken ct = default);
+        Task<Result<InviteDelivery>> SendInviteAsync(int userId, CancellationToken ct = default);
+
+        /// <summary>
+        /// Sets a password chosen by staff (works without email). The account gets MustChangePassword = true, so the
+        /// owner has to choose their own password at the first login. Pending invite links stop working and every
+        /// session is signed out. A SuperAdmin's password can't be set this way.
+        /// </summary>
+        Task<Result> SetTemporaryPasswordAsync(int userId, string password, CancellationToken ct = default);
+
+        /// <summary><see cref="SetTemporaryPasswordAsync"/> + the updated account (for the SuperAdmin's accounts page).</summary>
+        Task<Result<UserResponse>> SetTemporaryPasswordAndGetAsync(int userId, string password, CancellationToken ct = default);
 
         /// <summary>Keeps the account's email/name in sync when a member/trainer profile is edited.</summary>
         Task<Result> UpdateAccountProfileAsync(int userId, string email, string fullName, CancellationToken ct = default);

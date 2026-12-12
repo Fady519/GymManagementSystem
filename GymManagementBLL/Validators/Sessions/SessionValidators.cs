@@ -3,22 +3,21 @@ using GymManagementBLL.Abstractions;
 using GymManagementBLL.Common;
 using GymManagementBLL.DTOs.Bookings;
 using GymManagementBLL.DTOs.Sessions;
-using GymManagementBLL.Options;
-using Microsoft.Extensions.Options;
 
 namespace GymManagementBLL.Validators.Sessions
 {
     public sealed class SaveSessionRequestValidator : AbstractValidator<SaveSessionRequest>
     {
-        public SaveSessionRequestValidator(IClock clock, IOptions<SessionRulesOptions> options)
+        public SaveSessionRequestValidator(IClock clock, IGymSettingsCache settings)
         {
-            var rules = options.Value;
+            // The limits are gym settings stored in the database (cached in memory).
+            var rules = settings.Get().Rules;
             RuleLevelCascadeMode = CascadeMode.Stop;
 
             RuleFor(x => x.Description).NotEmpty().Length(2, 500);
 
             // H7 fix: the old form accepted 0; the database needs at least 1.
-            RuleFor(x => x.Capacity).InclusiveBetween(1, rules.MaxCapacity);
+            RuleFor(x => x.Capacity).InclusiveBetween(1, rules.MaxSessionCapacity);
 
             RuleFor(x => x.CategoryId).GreaterThan(0);
             RuleFor(x => x.TrainerId).GreaterThan(0);
@@ -33,10 +32,10 @@ namespace GymManagementBLL.Validators.Sessions
                 .GreaterThan(x => x.StartDate).WithMessage("The session must end after it starts.");
 
             RuleFor(x => x)
-                .Must(x => (x.EndDate - x.StartDate).TotalMinutes >= rules.MinDurationMinutes
-                        && (x.EndDate - x.StartDate).TotalMinutes <= rules.MaxDurationMinutes)
+                .Must(x => (x.EndDate - x.StartDate).TotalMinutes >= rules.MinSessionMinutes
+                        && (x.EndDate - x.StartDate).TotalMinutes <= rules.MaxSessionMinutes)
                 .OverridePropertyName("EndDate")
-                .WithMessage($"A session lasts between {rules.MinDurationMinutes} minutes and {rules.MaxDurationMinutes / 60} hours.")
+                .WithMessage($"A session lasts between {rules.MinSessionMinutes} and {rules.MaxSessionMinutes} minutes.")
                 .When(x => x.EndDate > x.StartDate);
         }
     }

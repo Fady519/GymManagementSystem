@@ -15,8 +15,14 @@ namespace GymManagementDAL.Entities.Identity
         /// <summary>Disabled users can't log in or refresh their token.</summary>
         public bool IsActive { get; set; } = true;
 
-        /// <summary>True for accounts created with a temporary password (admins, trainers).</summary>
+        /// <summary>True when staff set a temporary password: the user must choose their own at the next login.</summary>
         public bool MustChangePassword { get; set; }
+
+        /// <summary>
+        /// Profile photo file name (uploads/users) for staff accounts (admins). Members and trainers keep
+        /// their photo on their Members / Trainers row, so reception and the website see the same picture.
+        /// </summary>
+        public string? Photo { get; set; }
 
         public DateTime CreatedAt { get; set; }
 

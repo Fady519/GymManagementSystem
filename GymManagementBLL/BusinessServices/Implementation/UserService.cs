@@ -92,13 +92,27 @@ namespace GymManagementBLL.BusinessServices.Implementation
             if (account.IsFailure)
                 return account.Error;
 
+            // Optional temporary password (no email needed): the admin must change it at the first login.
+            if (!string.IsNullOrWhiteSpace(request.TemporaryPassword))
+            {
+                var set = await SetTemporaryPasswordAsync(account.Value, request.TemporaryPassword, ct);
+                if (set.IsFailure)
+                    return set.Error;
+
+                await transaction.CommitAsync(ct);
+
+                var withPassword = (await _userManager.FindByIdAsync(account.Value.ToString()))!;
+                return new CreatedUserResponse(ToResponse(withPassword, [AppRoles.Admin]), InviteSent: false, InviteLink: null);
+            }
+
             await transaction.CommitAsync(ct);
 
             // The email goes out AFTER the commit: we never email a link for an account that was rolled back.
             var invite = await SendInviteAsync(account.Value, ct);
 
             var user = (await _userManager.FindByIdAsync(account.Value.ToString()))!;
-            return new CreatedUserResponse(ToResponse(user, [AppRoles.Admin]), invite.IsSuccess && invite.Value);
+            return new CreatedUserResponse(ToResponse(user, [AppRoles.Admin]),
+                invite.IsSuccess && invite.Value.Sent, invite.IsSuccess ? invite.Value.Link : null);
         }
 
         public async Task<Result<UserResponse>> SetStatusAsync(int id, bool isActive, CancellationToken ct = default)
@@ -154,7 +168,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             return user.Id;
         }
 
-        public async Task<Result<bool>> SendInviteAsync(int userId, CancellationToken ct = default)
+        public async Task<Result<InviteDelivery>> SendInviteAsync(int userId, CancellationToken ct = default)
         {
             var user = await _userManager.FindByIdAsync(userId.ToString());
             if (user is null)
@@ -169,6 +183,44 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             var roles = await _userManager.GetRolesAsync(user);
             return await _emails.SendInviteAsync(user, roles.FirstOrDefault() ?? "", ct);
+        }
+
+        public async Task<Result> SetTemporaryPasswordAsync(int userId, string password, CancellationToken ct = default)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user is null)
+                return UserErrors.NotFound(userId);
+
+            if (!user.IsActive)
+                return AuthErrors.AccountDisabled;
+
+            // Only the SuperAdmin themself may change a SuperAdmin password (protects the owner account).
+            if (await _userManager.IsInRoleAsync(user, AppRoles.SuperAdmin))
+                return UserErrors.CannotChangeSuperAdminPassword;
+
+            // A reset token works whether or not the account already has a password, and it runs the
+            // Identity password rules. It also changes the security stamp, so any pending invite link dies.
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var reset = await _userManager.ResetPasswordAsync(user, token, password);
+            if (!reset.Succeeded)
+                return AuthErrors.IdentityFailed(reset.Errors);
+
+            // The staff member typed this password, so the owner must replace it at the first login.
+            user.MustChangePassword = true;
+            user.AccessFailedCount = 0;
+            user.LockoutEnd = null;
+            await _userManager.UpdateAsync(user);
+
+            // Whoever was signed in with the old password is signed out.
+            await _authService.RevokeAllSessionsAsync(user.Id, ct);
+
+            return Result.Success();
+        }
+
+        public async Task<Result<UserResponse>> SetTemporaryPasswordAndGetAsync(int userId, string password, CancellationToken ct = default)
+        {
+            var set = await SetTemporaryPasswordAsync(userId, password, ct);
+            return set.IsFailure ? set.Error : await GetByIdAsync(userId, ct);
         }
 
         public async Task<Result> UpdateAccountProfileAsync(int userId, string email, string fullName, CancellationToken ct = default)
