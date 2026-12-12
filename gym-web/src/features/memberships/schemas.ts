@@ -1,15 +1,15 @@
 import type { useTranslations } from "next-intl";
 import { z } from "zod";
+import type { BusinessRulesDto } from "@/types";
 
 export type MembershipErrorText = ReturnType<typeof useTranslations<"Memberships.errors">>;
 
-/** Same numbers as MembershipRulesOptions.cs (appsettings "MembershipRules"). The API checks them too. */
-export const FREEZE_RULES = {
-  minDays: 3,
-  maxDays: 30,
-  /** All freezes of one membership together. */
-  maxTotalDays: 30,
-} as const;
+/**
+ * The freeze limits are the gym's business rules from the settings (useGymRules()):
+ * minFreezeDays / maxFreezeDays for one freeze, maxTotalFreezeDays for all freezes of one membership.
+ * The API checks them too.
+ */
+export type FreezeRules = Pick<BusinessRulesDto, "minFreezeDays" | "maxFreezeDays" | "maxTotalFreezeDays">;
 
 const NOTES_MAX = 500;
 const REASON_MAX = 200;
@@ -58,20 +58,29 @@ export function renewSchema(t: MembershipErrorText) {
 export type RenewValues = z.infer<ReturnType<typeof renewSchema>>;
 
 /** Days left in the freeze allowance of a membership. */
-export function freezeAllowance(totalFrozenDays: number): number {
-  return Math.max(0, FREEZE_RULES.maxTotalDays - totalFrozenDays);
+export function freezeAllowance(totalFrozenDays: number, rules: FreezeRules): number {
+  return Math.max(0, rules.maxTotalFreezeDays - totalFrozenDays);
 }
 
-/** Mirrors FreezeMembershipRequestValidator.cs, limited by what's left of the allowance. */
-export function freezeSchema(t: MembershipErrorText, maxDays: number) {
-  const range = t("daysRange", { min: FREEZE_RULES.minDays, max: maxDays });
+/** The longest freeze this membership can get now: one freeze's limit, or what's left of the allowance. */
+export function freezeMaxDays(totalFrozenDays: number, rules: FreezeRules): number {
+  return Math.min(rules.maxFreezeDays, freezeAllowance(totalFrozenDays, rules));
+}
+
+/**
+ * Mirrors FreezeMembershipRequestValidator.cs with the gym's rules, limited by what's left of the
+ * allowance (maxDays, see freezeMaxDays()).
+ */
+export function freezeSchema(t: MembershipErrorText, rules: FreezeRules, maxDays: number) {
+  const minDays = rules.minFreezeDays;
+  const range = t("daysRange", { min: minDays, max: maxDays });
   return z.object({
     days: z
       .string()
       .trim()
       .min(1, t("daysRequired"))
       .refine((v) => /^\d+$/.test(v), t("daysWhole"))
-      .refine((v) => Number(v) >= FREEZE_RULES.minDays && Number(v) <= maxDays, range),
+      .refine((v) => Number(v) >= minDays && Number(v) <= maxDays, range),
     reason: reason(t),
   });
 }

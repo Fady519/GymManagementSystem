@@ -2,16 +2,10 @@ import type { useTranslations } from "next-intl";
 import { z } from "zod";
 import { cairoToUtc } from "@/lib/cairo-time";
 import { validationRules, type ValidationText } from "@/lib/validation";
+import type { BusinessRulesDto } from "@/types";
 
 type ErrorText = ReturnType<typeof useTranslations<"Sessions.errors">>;
 type LengthText = ReturnType<typeof useTranslations<"Sessions.length">>;
-
-/** Same numbers as SessionRulesOptions.cs (appsettings "SessionRules"). The API checks them too. */
-export const SESSION_RULES = {
-  maxCapacity: 25,
-  minMinutes: 30,
-  maxMinutes: 240,
-} as const;
 
 // Same limits as SaveSessionRequestValidator.cs / CancelSessionRequestValidator.cs.
 export const DESCRIPTION_MIN = 2;
@@ -42,12 +36,23 @@ export function formatMinutes(total: number, t: LengthText): string {
 
 /**
  * The class form, with messages in the current language (pass the "Sessions.errors" and
- * "Validation" translators).
+ * "Validation" translators). The limits (capacity, shortest and longest class) are the gym's business
+ * rules from the settings (useGymRules()); `formatLength` writes a length in words, e.g.
+ * (m) => formatMinutes(m, tLength).
  * The admin types Cairo date + times (classes never cross midnight), and we convert to UTC only
  * when sending. Mirrors SaveSessionRequestValidator.cs.
  */
-export function sessionSchema(t: ErrorText, tValidation: ValidationText) {
-  const { maxCapacity, minMinutes, maxMinutes } = SESSION_RULES;
+export function sessionSchema(
+  t: ErrorText,
+  tValidation: ValidationText,
+  limits: Pick<BusinessRulesDto, "maxSessionCapacity" | "minSessionMinutes" | "maxSessionMinutes">,
+  formatLength: (minutes: number) => string,
+) {
+  const {
+    maxSessionCapacity: maxCapacity,
+    minSessionMinutes: minMinutes,
+    maxSessionMinutes: maxMinutes,
+  } = limits;
   const rules = validationRules(tValidation);
   return z
     .object({
@@ -78,7 +83,7 @@ export function sessionSchema(t: ErrorText, tValidation: ValidationText) {
         ctx.addIssue({
           code: "custom",
           path: ["endTime"],
-          message: t("length", { min: minMinutes, max: maxMinutes / 60 }),
+          message: t("length", { min: formatLength(minMinutes), max: formatLength(maxMinutes) }),
         });
       }
     });

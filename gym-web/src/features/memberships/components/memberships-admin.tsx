@@ -43,10 +43,10 @@ function ExpiringSoon({ onRenew }: { onRenew: (m: MembershipResponse) => void })
   if (expiring.isError || (expiring.data && expiring.data.length === 0)) return null;
 
   return (
-    <Card className="border-amber-500/30 bg-amber-500/[0.04]">
+    <Card className="border-warning/30 bg-warning/[0.04]">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <AlarmClock className="size-4 text-amber-600 dark:text-amber-400" /> {t("title")}
+          <AlarmClock className="size-4 text-warning" /> {t("title")}
         </CardTitle>
         <CardDescription>
           {expiring.data ? t("description", { count: expiring.data.length }) : t("checking")}

@@ -20,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { FormError, FormField, fieldProps } from "@/components/shared/form-field";
 import { isolate } from "@/lib/bidi";
+import { useGymRules } from "@/features/gym/gym-context";
 import {
   PaymentMethodPicker,
   PlanPicker,
@@ -31,9 +32,9 @@ import {
   useUnfreezeMembership,
 } from "@/features/memberships/queries";
 import {
-  FREEZE_RULES,
   cancelMembershipSchema,
   freezeAllowance,
+  freezeMaxDays,
   freezeSchema,
   renewSchema,
   type CancelMembershipValues,
@@ -230,8 +231,9 @@ function FreezeForm({
   const f = useFormat();
   const freeze = useFreezeMembership();
   const [openedAt] = useState(() => Date.now());
-  const allowance = freezeAllowance(membership.totalFrozenDays);
-  const maxDays = Math.min(FREEZE_RULES.maxDays, allowance);
+  const rules = useGymRules();
+  const allowance = freezeAllowance(membership.totalFrozenDays, rules);
+  const maxDays = freezeMaxDays(membership.totalFrozenDays, rules);
   const {
     control,
     handleSubmit,
@@ -240,13 +242,16 @@ function FreezeForm({
     setError,
     formState: { errors },
   } = useForm<FreezeValues>({
-    resolver: zodResolver(freezeSchema(tErrors, maxDays)),
-    defaultValues: { days: String(Math.min(7, maxDays)), reason: "" },
+    resolver: zodResolver(freezeSchema(tErrors, rules, maxDays)),
+    defaultValues: {
+      days: String(Math.min(Math.max(7, rules.minFreezeDays), maxDays)),
+      reason: "",
+    },
   });
   const daysText = useWatch({ control, name: "days" });
   const days = Number(daysText);
-  const validDays = Number.isInteger(days) && days >= FREEZE_RULES.minDays && days <= maxDays;
-  const quickPicks = [7, 14, 21, 30].filter((d) => d <= maxDays);
+  const validDays = Number.isInteger(days) && days >= rules.minFreezeDays && days <= maxDays;
+  const quickPicks = [7, 14, 21, 30].filter((d) => d >= rules.minFreezeDays && d <= maxDays);
 
   const onSubmit = async (values: FreezeValues) => {
     try {
@@ -277,10 +282,10 @@ function FreezeForm({
         label={t("days")}
         error={errors.days?.message}
         description={t("daysHint", {
-          min: f.number(FREEZE_RULES.minDays),
-          max: f.number(maxDays),
-          left: f.number(allowance),
-          total: f.number(FREEZE_RULES.maxTotalDays),
+          min: rules.minFreezeDays,
+          max: maxDays,
+          left: allowance,
+          total: rules.maxTotalFreezeDays,
         })}
       >
         <div className="flex flex-wrap items-center gap-2">
@@ -319,7 +324,7 @@ function FreezeForm({
         />
       </FormField>
 
-      <div className="space-y-2 rounded-xl border bg-sky-500/5 p-4">
+      <div className="space-y-2 rounded-xl border bg-info/5 p-4">
         <Change label={t("status")} before={tEnums("Active")} after={tEnums("Frozen")} />
         <Change
           label={t("frozenUntil")}
@@ -350,8 +355,8 @@ function FreezeForm({
 export function FreezeMembershipDialog({ open, onOpenChange, membership }: DialogProps) {
   const t = useTranslations("Memberships.freeze");
   const tCommon = useTranslations("Common");
-  const f = useFormat();
-  const allowance = membership ? freezeAllowance(membership.totalFrozenDays) : 0;
+  const rules = useGymRules();
+  const allowance = membership ? freezeAllowance(membership.totalFrozenDays, rules) : 0;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -361,12 +366,12 @@ export function FreezeMembershipDialog({ open, onOpenChange, membership }: Dialo
               <DialogTitle>{t("title", { name: isolate(membership.memberName) })}</DialogTitle>
               <DialogDescription>{t("description")}</DialogDescription>
             </DialogHeader>
-            {allowance < FREEZE_RULES.minDays ? (
+            {allowance < rules.minFreezeDays ? (
               <>
                 <p className="rounded-lg bg-muted p-3 text-sm">
                   {t("limitReached", {
-                    used: f.number(membership.totalFrozenDays),
-                    total: f.number(FREEZE_RULES.maxTotalDays),
+                    used: membership.totalFrozenDays,
+                    total: rules.maxTotalFreezeDays,
                   })}
                 </p>
                 <DialogFooter>

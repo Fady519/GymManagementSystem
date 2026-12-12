@@ -117,8 +117,8 @@ export function MembershipDetailsSheet({
               </div>
 
               {current.frozenUntil && (
-                <p className="flex items-center gap-2 rounded-lg bg-sky-500/10 p-3 text-sm text-sky-800 dark:text-sky-200">
-                  <Snowflake className="size-4" />{" "}
+                <p className="flex items-center gap-2 rounded-lg border border-info/30 bg-info/10 p-3 text-sm text-foreground">
+                  <Snowflake className="size-4 text-info" />{" "}
                   {t("frozenUntil", { date: f.date(current.frozenUntil) })}
                 </p>
               )}

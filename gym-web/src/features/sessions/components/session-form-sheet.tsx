@@ -18,10 +18,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormError, FormField, fieldProps } from "@/components/shared/form-field";
 import { FormSheet } from "@/components/shared/form-sheet";
 import { useCategories } from "@/features/categories/queries";
+import { useGymRules } from "@/features/gym/gym-context";
 import { useSaveSession } from "@/features/sessions/queries";
 import {
   DESCRIPTION_MAX,
-  SESSION_RULES,
   formatMinutes,
   minutesBetween,
   sessionSchema,
@@ -100,8 +100,13 @@ function SessionForm({ session, preset, save, onSaved }: SessionFormProps) {
   const tValidation = useTranslations("Validation");
   const tLength = useTranslations("Sessions.length");
   const f = useFormat();
-  // The rules with messages in the current language.
-  const schema = useMemo(() => sessionSchema(tErrors, tValidation), [tErrors, tValidation]);
+  // The gym's limits (from the settings) and the rules with messages in the current language.
+  const rules = useGymRules();
+  const schema = useMemo(
+    () =>
+      sessionSchema(tErrors, tValidation, rules, (minutes) => formatMinutes(minutes, tLength)),
+    [tErrors, tValidation, rules, tLength],
+  );
   const categories = useCategories();
   const {
     register,
@@ -140,7 +145,10 @@ function SessionForm({ session, preset, save, onSaved }: SessionFormProps) {
   const durationHint =
     minutes > 0
       ? t("lengthHint", { length: formatMinutes(minutes, tLength) })
-      : t("lengthRange", { min: SESSION_RULES.minMinutes, max: SESSION_RULES.maxMinutes / 60 });
+      : t("lengthRange", {
+          min: formatMinutes(rules.minSessionMinutes, tLength),
+          max: formatMinutes(rules.maxSessionMinutes, tLength),
+        });
 
   const onSubmit = async (values: SessionValues) => {
     try {
@@ -304,7 +312,7 @@ function SessionForm({ session, preset, save, onSaved }: SessionFormProps) {
         description={
           session && session.bookedCount > 0
             ? t("capacityBooked", { count: session.bookedCount })
-            : t("capacityMax", { max: SESSION_RULES.maxCapacity })
+            : t("capacityMax", { max: rules.maxSessionCapacity })
         }
       >
         <Input
