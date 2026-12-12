@@ -46,6 +46,7 @@ import { applyServerErrors } from "@/lib/form-errors";
 import { firstName } from "@/lib/format";
 import { toastError } from "@/lib/notify";
 import { cn } from "@/lib/utils";
+import { useLocalized } from "@/lib/localized";
 import type { MembershipResponse, PaymentMethod, PlanResponse } from "@/types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -75,6 +76,7 @@ function Change({ label, before, after }: { label: string; before: string; after
 // ---------- Renew ----------
 
 function RenewForm({ membership, onDone }: { membership: MembershipResponse; onDone: () => void }) {
+  const l = useLocalized();
   const t = useTranslations("Memberships.renew");
   const tForm = useTranslations("Memberships.form");
   const tErrors = useTranslations("Memberships.errors");
@@ -111,7 +113,7 @@ function RenewForm({ membership, onDone }: { membership: MembershipResponse; onD
       toast.success(t("done"), {
         description: t("doneBody", {
           name: isolate(saved.memberName),
-          plan: isolate(saved.planName),
+          plan: isolate(l(saved.planName, saved.planNameAr)),
           start: f.date(saved.startDate),
           end: f.date(saved.endDate),
         }),
@@ -190,6 +192,7 @@ function RenewForm({ membership, onDone }: { membership: MembershipResponse; onD
 }
 
 export function RenewMembershipDialog({ open, onOpenChange, membership }: DialogProps) {
+  const l = useLocalized();
   const t = useTranslations("Memberships.renew");
   const f = useFormat();
   return (
@@ -201,7 +204,7 @@ export function RenewMembershipDialog({ open, onOpenChange, membership }: Dialog
               <DialogTitle>{t("title", { name: isolate(membership.memberName) })}</DialogTitle>
               <DialogDescription>
                 {t("description", {
-                  plan: isolate(membership.planName),
+                  plan: isolate(l(membership.planName, membership.planNameAr)),
                   end: f.date(membership.endDate),
                 })}
               </DialogDescription>
@@ -587,6 +590,7 @@ function CancelForm({
 }
 
 export function CancelMembershipDialog({ open, onOpenChange, membership }: DialogProps) {
+  const l = useLocalized();
   const t = useTranslations("Memberships.cancel");
   const f = useFormat();
   return (
@@ -598,7 +602,7 @@ export function CancelMembershipDialog({ open, onOpenChange, membership }: Dialo
               <DialogTitle>{t("title", { name: isolate(membership.memberName) })}</DialogTitle>
               <DialogDescription>
                 {t("description", {
-                  plan: isolate(membership.planName),
+                  plan: isolate(l(membership.planName, membership.planNameAr)),
                   start: f.date(membership.startDate),
                   end: f.date(membership.endDate),
                 })}

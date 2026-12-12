@@ -26,6 +26,7 @@ import { useFormat } from "@/hooks/use-format";
 import { pageSizeFrom, useClampPage, useListParams } from "@/hooks/use-list-params";
 import { useNow } from "@/hooks/use-now";
 import { daysUntil } from "@/lib/format";
+import { useLocalized } from "@/lib/localized";
 import type { MembershipResponse, MembershipState } from "@/types";
 import { Link } from "@/i18n/navigation";
 
@@ -35,6 +36,7 @@ const STATES: MembershipState[] = ["Active", "Frozen", "Upcoming", "Expired", "C
 
 /** Running memberships that end soon with no renewal yet: the reception's call list. */
 function ExpiringSoon({ onRenew }: { onRenew: (m: MembershipResponse) => void }) {
+  const l = useLocalized();
   const t = useTranslations("Memberships.expiring");
   const tActions = useTranslations("Memberships.actions");
   const expiring = useExpiringSoon();
@@ -76,7 +78,7 @@ function ExpiringSoon({ onRenew }: { onRenew: (m: MembershipResponse) => void })
                       <bdi>{m.memberName}</bdi>
                     </Link>
                     <p className="text-xs text-muted-foreground">
-                      <bdi>{m.planName}</bdi>
+                      <bdi>{l(m.planName, m.planNameAr)}</bdi>
                       {days !== null && ` · ${t("endsIn", { count: Math.max(days, 1) })}`}
                     </p>
                   </div>
@@ -100,6 +102,7 @@ function ExpiringSoon({ onRenew }: { onRenew: (m: MembershipResponse) => void })
 
 /** /dashboard/memberships: every membership by state, with sell / renew / freeze / cancel. */
 export function MembershipsAdmin() {
+  const l = useLocalized();
   const t = useTranslations("Memberships.list");
   const tCols = useTranslations("Members.columns");
   const tEnums = useTranslations("Enums.MembershipState");
@@ -141,7 +144,7 @@ export function MembershipsAdmin() {
           cell: ({ row }) => (
             <div>
               <p className="font-medium">
-                <bdi>{row.original.planName}</bdi>
+                <bdi>{l(row.original.planName, row.original.planNameAr)}</bdi>
               </p>
               <p className="text-xs text-muted-foreground">
                 {f.duration(row.original.durationDays)}
@@ -198,7 +201,7 @@ export function MembershipsAdmin() {
           ),
         }),
       ]),
-    [rowActions, t, tCols, f, now],
+    [rowActions, t, tCols, f, l, now],
   );
 
   const data = memberships.data;

@@ -20,6 +20,7 @@ import { useCreateMembership } from "@/features/memberships/queries";
 import { sellSchema, type SellValues } from "@/features/memberships/schemas";
 import { useFormat } from "@/hooks/use-format";
 import { applyServerErrors } from "@/lib/form-errors";
+import { useLocalized } from "@/lib/localized";
 import type { PlanResponse } from "@/types";
 
 const FORM_ID = "sell-membership-form";
@@ -40,6 +41,7 @@ type SellFormProps = {
 };
 
 function SellForm({ presetMember, create, onSaved }: SellFormProps) {
+  const l = useLocalized();
   const t = useTranslations("Memberships.sell");
   const tForm = useTranslations("Memberships.form");
   const tErrors = useTranslations("Memberships.errors");
@@ -72,7 +74,7 @@ function SellForm({ presetMember, create, onSaved }: SellFormProps) {
       });
       toast.success(t("done", { name: isolate(saved.memberName) }), {
         description: t("doneBody", {
-          plan: isolate(saved.planName),
+          plan: isolate(l(saved.planName, saved.planNameAr)),
           end: f.date(saved.endDate),
           amount: f.money(saved.pricePaid),
           method: tEnums(values.paymentMethod),

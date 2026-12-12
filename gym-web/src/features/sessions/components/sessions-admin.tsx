@@ -51,6 +51,7 @@ import { addDays, isPlainDate, startOfWeek } from "@/lib/gym-time";
 import { intlLocale } from "@/lib/format";
 import { toastError } from "@/lib/notify";
 import { isolate, isolateLtr } from "@/lib/bidi";
+import { useLocalized } from "@/lib/localized";
 import type { SessionResponse, SessionState } from "@/types";
 import { useRouter } from "@/i18n/navigation";
 
@@ -77,6 +78,7 @@ function useStateCount(state: SessionState, trainerId: number | null, categoryId
 
 /** /dashboard/sessions: the timetable as a list per state, or as a weekly calendar. */
 export function SessionsAdmin() {
+  const l = useLocalized();
   const t = useTranslations("Sessions");
   const tState = useTranslations("Enums.SessionState");
   const f = useFormat();
@@ -147,10 +149,10 @@ export function SessionsAdmin() {
           cell: ({ row }) => (
             <div className="min-w-48 space-y-1">
               <Badge variant="secondary">
-                <bdi>{row.original.categoryName}</bdi>
+                <bdi>{l(row.original.categoryName, row.original.categoryNameAr)}</bdi>
               </Badge>
               <p className="line-clamp-1 text-sm font-medium">
-                <bdi>{row.original.description}</bdi>
+                <bdi>{l(row.original.description, row.original.descriptionAr)}</bdi>
               </p>
             </div>
           ),
@@ -228,7 +230,7 @@ export function SessionsAdmin() {
             return (
               <RowActions
                 label={t("actions.label", {
-                  category: isolate(session.categoryName),
+                  category: isolate(l(session.categoryName, session.categoryNameAr)),
                   day: f.day(session.startDate),
                 })}
                 actions={actions}
@@ -237,7 +239,7 @@ export function SessionsAdmin() {
           },
         }),
       ]),
-    [t, f, openSession, showForm, showCancel, showDelete],
+    [t, f, l, openSession, showForm, showCancel, showDelete],
   );
 
   const filtered = Boolean(trainerId || categoryId);
@@ -327,7 +329,7 @@ export function SessionsAdmin() {
               <SelectItem value="all">{t("filters.allCategories")}</SelectItem>
               {categories.data?.map((category) => (
                 <SelectItem key={category.id} value={String(category.id)}>
-                  <bdi>{category.name}</bdi>
+                  <bdi>{l(category.name, category.nameAr)}</bdi>
                 </SelectItem>
               ))}
             </SelectContent>
@@ -538,7 +540,7 @@ export function SessionsAdmin() {
         description={
           toDelete
             ? t.rich("delete.descriptionFull", {
-                category: toDelete.categoryName,
+                category: l(toDelete.categoryName, toDelete.categoryNameAr),
                 trainer: toDelete.trainerName,
                 day: f.day(toDelete.startDate),
                 time: f.time(toDelete.startDate),

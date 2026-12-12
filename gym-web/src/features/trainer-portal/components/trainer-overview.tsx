@@ -41,6 +41,7 @@ import { Link } from "@/i18n/navigation";
 import { useGymTime } from "@/hooks/use-gym-time";
 import { firstName } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useLocalized } from "@/lib/localized";
 import type { SessionResponse, SessionState } from "@/types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -306,6 +307,7 @@ export function TrainerOverview() {
 
 /** The class that is running right now, with a big button to take attendance. */
 function LiveClassCard({ session }: { session: SessionResponse }) {
+  const l = useLocalized();
   const t = useTranslations("TrainerPortal.overview");
   const f = useFormat();
 
@@ -317,7 +319,9 @@ function LiveClassCard({ session }: { session: SessionResponse }) {
             <span className="text-sm font-semibold text-success">{t("now.title")}</span>
             <ClassStateBadge state="Ongoing" />
           </div>
-          <h2 className="text-xl font-semibold tracking-tight">{session.description}</h2>
+          <h2 className="text-xl font-semibold tracking-tight">
+            {l(session.description, session.descriptionAr)}
+          </h2>
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <Clock className="size-4" aria-hidden />
@@ -325,7 +329,7 @@ function LiveClassCard({ session }: { session: SessionResponse }) {
             </span>
             <span className="flex items-center gap-1.5">
               <Dumbbell className="size-4" aria-hidden />
-              <Badge variant="secondary">{session.categoryName}</Badge>
+              <Badge variant="secondary">{l(session.categoryName, session.categoryNameAr)}</Badge>
             </span>
             <span className="flex items-center gap-1.5">
               <Users className="size-4" aria-hidden />

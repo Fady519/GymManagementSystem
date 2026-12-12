@@ -7,6 +7,7 @@ import { SESSION_STATE_STYLE } from "@/features/sessions/components/session-badg
 import { useFormat } from "@/hooks/use-format";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { useLocalized } from "@/lib/localized";
 import type { BookingStatus, SessionResponse, SessionState } from "@/types";
 
 /**
@@ -132,6 +133,7 @@ export function ClassCard({
   showDay?: boolean;
 }) {
   const t = useTranslations("TrainerPortal");
+  const l = useLocalized();
   const f = useFormat();
   const state = liveState(session, now);
 
@@ -152,9 +154,9 @@ export function ClassCard({
             <TimeRange start={session.startDate} end={session.endDate} />
           </span>
           {state !== "Upcoming" && <ClassStateBadge state={state} />}
-          <Badge variant="secondary">{session.categoryName}</Badge>
+          <Badge variant="secondary">{l(session.categoryName, session.categoryNameAr)}</Badge>
         </div>
-        <p className="truncate font-medium">{session.description}</p>
+        <p className="truncate font-medium">{l(session.description, session.descriptionAr)}</p>
         {state === "Cancelled" ? (
           session.cancelReason && (
             <p className="line-clamp-2 text-sm text-muted-foreground">

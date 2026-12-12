@@ -11,6 +11,7 @@ import { useGymTime } from "@/hooks/use-gym-time";
 import { Link } from "@/i18n/navigation";
 import { intlLocale } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useLocalized } from "@/lib/localized";
 import type { SessionResponse } from "@/types";
 
 const MAX_DAYS = 7;
@@ -21,6 +22,7 @@ const MAX_DAYS = 7;
  * the login page first and come back to it after signing in.
  */
 export function ScheduleTabs({ sessions }: { sessions: SessionResponse[] }) {
+  const l = useLocalized();
   const t = useTranslations("Home.schedule");
   const tCommon = useTranslations("Common");
   const tFormat = useTranslations("Format");
@@ -95,7 +97,9 @@ export function ScheduleTabs({ sessions }: { sessions: SessionResponse[] }) {
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="secondary">{session.categoryName}</Badge>
+                      <Badge variant="secondary">
+                        {l(session.categoryName, session.categoryNameAr)}
+                      </Badge>
                       <span
                         className={cn(
                           "text-xs",
@@ -109,7 +113,9 @@ export function ScheduleTabs({ sessions }: { sessions: SessionResponse[] }) {
                         {full ? t("full") : tCommon("spotsLeft", { count: session.availableSlots })}
                       </span>
                     </div>
-                    <p className="truncate font-semibold">{session.description}</p>
+                    <p className="truncate font-semibold">
+                      {l(session.description, session.descriptionAr)}
+                    </p>
                     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1">
                         <UserRound className="size-3.5" />{" "}

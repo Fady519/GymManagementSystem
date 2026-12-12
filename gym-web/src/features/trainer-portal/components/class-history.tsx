@@ -25,6 +25,7 @@ import { useFormat } from "@/hooks/use-format";
 import { Link } from "@/i18n/navigation";
 import { intlLocale } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useLocalized } from "@/lib/localized";
 import type { SessionResponse } from "@/types";
 
 const PAGE_SIZE = 10;
@@ -149,6 +150,7 @@ export function ClassHistory() {
 
 /** One past class: a date block, the details and (for completed ones) who came. */
 function HistoryRow({ session }: { session: SessionResponse }) {
+  const l = useLocalized();
   const t = useTranslations("TrainerPortal.history");
   const f = useFormat();
   const cancelled = session.state === "Cancelled";
@@ -175,14 +177,14 @@ function HistoryRow({ session }: { session: SessionResponse }) {
         </div>
 
         <div className="min-w-0 flex-1 space-y-1.5">
-          <p className="truncate font-medium">{session.description}</p>
+          <p className="truncate font-medium">{l(session.description, session.descriptionAr)}</p>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
             <span>{part({ weekday: "long" })}</span>
             <span className="flex items-center gap-1">
               <Clock className="size-3.5" aria-hidden />
               <TimeRange start={session.startDate} end={session.endDate} />
             </span>
-            <Badge variant="secondary">{session.categoryName}</Badge>
+            <Badge variant="secondary">{l(session.categoryName, session.categoryNameAr)}</Badge>
           </p>
           {cancelled ? (
             <p className="flex items-start gap-1.5 text-sm text-destructive">

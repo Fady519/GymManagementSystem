@@ -15,6 +15,7 @@ import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { useLocalized } from "@/lib/localized";
 import type { MyBookingItem } from "@/types";
 
 const PAGE_SIZE = 10;
@@ -149,6 +150,7 @@ function BookingList({ upcoming }: { upcoming: boolean }) {
 }
 
 function BookingRow({ booking }: { booking: MyBookingItem }) {
+  const l = useLocalized();
   const t = useTranslations("MemberPortal");
   const f = useFormat();
   const now = useNow();
@@ -169,12 +171,14 @@ function BookingRow({ booking }: { booking: MyBookingItem }) {
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="secondary">{booking.categoryName}</Badge>
+            <Badge variant="secondary">{l(booking.categoryName, booking.categoryNameAr)}</Badge>
             <Badge variant="outline" className={STATUS_STYLE[status]}>
               {t(`states.booking.${status}`)}
             </Badge>
           </div>
-          <p className="truncate font-semibold">{booking.sessionDescription}</p>
+          <p className="truncate font-semibold">
+            {l(booking.sessionDescription, booking.sessionDescriptionAr)}
+          </p>
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
             <UserRound className="size-3.5" /> {booking.trainerName} ·{" "}
             {t("bookings.bookedOn", { date: f.date(booking.createdAt) })}
@@ -190,7 +194,7 @@ function BookingRow({ booking }: { booking: MyBookingItem }) {
         <div className="flex shrink-0 justify-end">
           <CancelBookingButton
             bookingId={booking.id}
-            classTitle={booking.sessionDescription}
+            classTitle={l(booking.sessionDescription, booking.sessionDescriptionAr)}
             startDate={booking.sessionStartDate}
           />
         </div>

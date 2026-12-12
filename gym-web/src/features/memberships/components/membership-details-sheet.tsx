@@ -19,6 +19,7 @@ import { useMembership } from "@/features/memberships/queries";
 import { PAYMENT_TYPE_STYLE } from "@/features/payments/payment-meta";
 import { useFormat } from "@/hooks/use-format";
 import { cn } from "@/lib/utils";
+import { useLocalized } from "@/lib/localized";
 import type { MembershipResponse } from "@/types";
 import { Link } from "@/i18n/navigation";
 
@@ -62,6 +63,7 @@ export function MembershipDetailsSheet({
   membership,
   actions,
 }: MembershipDetailsSheetProps) {
+  const l = useLocalized();
   const t = useTranslations("Memberships.details");
   const tCols = useTranslations("Members.columns");
   const tEnums = useTranslations("Enums");
@@ -87,7 +89,7 @@ export function MembershipDetailsSheet({
             <SheetHeader className="border-b">
               <div className="flex flex-wrap items-center gap-2">
                 <SheetTitle className="text-lg">
-                  <bdi>{current.planName}</bdi>
+                  <bdi>{l(current.planName, current.planNameAr)}</bdi>
                 </SheetTitle>
                 <MembershipStateBadge state={current.state} />
               </div>

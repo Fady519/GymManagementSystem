@@ -48,6 +48,7 @@ import { Link } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api-error";
 import { toastError } from "@/lib/notify";
 import { cn } from "@/lib/utils";
+import { useLocalized } from "@/lib/localized";
 import type { SessionBookingItem, SessionResponse, SessionState } from "@/types";
 
 /** Show the search box only when scrolling the list would be slower than typing. */
@@ -161,6 +162,7 @@ export function ClassRoster() {
 
 /** Title, badges and the key facts of the class. */
 function ClassHeader({ session }: { session: SessionResponse }) {
+  const l = useLocalized();
   const t = useTranslations("TrainerPortal.roster");
   const f = useFormat();
   const state = liveState(session, useNow());
@@ -171,9 +173,11 @@ function ClassHeader({ session }: { session: SessionResponse }) {
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <ClassStateBadge state={state} />
-            <Badge variant="secondary">{session.categoryName}</Badge>
+            <Badge variant="secondary">{l(session.categoryName, session.categoryNameAr)}</Badge>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{session.description}</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            {l(session.description, session.descriptionAr)}
+          </h1>
         </div>
         <dl className="grid gap-4 sm:grid-cols-3">
           <Fact icon={CalendarDays} label={t("date")}>

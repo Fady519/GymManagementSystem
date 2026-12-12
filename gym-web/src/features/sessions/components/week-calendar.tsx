@@ -14,6 +14,7 @@ import { useGymTime } from "@/hooks/use-gym-time";
 import { addDays, type GymTime } from "@/lib/gym-time";
 import { cn } from "@/lib/utils";
 import { isolate } from "@/lib/bidi";
+import { useLocalized } from "@/lib/localized";
 import type { SessionResponse } from "@/types";
 
 /** Height of one hour on the grid, in pixels. */
@@ -97,6 +98,7 @@ export function WeekCalendar({
   onSessionClick,
   onSlotClick,
 }: WeekCalendarProps) {
+  const l = useLocalized();
   const t = useTranslations("Sessions.calendar");
   const f = useFormat();
   const gt = useGymTime();
@@ -252,7 +254,7 @@ export function WeekCalendar({
                         type="button"
                         onClick={() => onSessionClick(session)}
                         title={t("blockTitle", {
-                          category: isolate(session.categoryName),
+                          category: isolate(l(session.categoryName, session.categoryNameAr)),
                           trainer: isolate(session.trainerName),
                           start: f.time(session.startDate),
                           end: f.time(session.endDate),
@@ -275,7 +277,7 @@ export function WeekCalendar({
                             session.state === "Cancelled" && "line-through",
                           )}
                         >
-                          <bdi>{session.categoryName}</bdi>
+                          <bdi>{l(session.categoryName, session.categoryNameAr)}</bdi>
                         </p>
                         {!short && (
                           <>
@@ -345,7 +347,7 @@ export function WeekCalendar({
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold">
-                          <bdi>{session.categoryName}</bdi>
+                          <bdi>{l(session.categoryName, session.categoryNameAr)}</bdi>
                         </p>
                         <p className="truncate text-xs text-muted-foreground">
                           <span dir="ltr" className="tabular-nums">

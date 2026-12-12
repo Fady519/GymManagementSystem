@@ -29,6 +29,7 @@ import { useGymTime } from "@/hooks/use-gym-time";
 import { addDays } from "@/lib/gym-time";
 import { toastError } from "@/lib/notify";
 import { cn } from "@/lib/utils";
+import { useLocalized } from "@/lib/localized";
 import type { MembershipResponse, MyBookingItem, SessionResponse } from "@/types";
 
 const PAGE_SIZE = 30;
@@ -48,6 +49,7 @@ function sessionFromUrl(): number | null {
  */
 export function MemberClasses() {
   const t = useTranslations("MemberPortal.classes");
+  const l = useLocalized();
   const f = useFormat();
   const gt = useGymTime();
   const now = useNow();
@@ -125,7 +127,7 @@ export function MemberClasses() {
             <SelectItem value={ALL}>{t("allPrograms")}</SelectItem>
             {categories.data?.map((c) => (
               <SelectItem key={c.id} value={String(c.id)}>
-                {c.name}
+                {l(c.name, c.nameAr)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -256,6 +258,7 @@ function ClassCard({
   highlighted: boolean;
 }) {
   const t = useTranslations("MemberPortal.classes");
+  const l = useLocalized();
   const tCommon = useTranslations("Common");
   const tFormat = useTranslations("Format");
   const f = useFormat();
@@ -287,7 +290,7 @@ function ClassCard({
       await book.mutateAsync(session.id);
       toast.success(t("bookedToast"), {
         description: t("bookedToastBody", {
-          name: session.description,
+          name: l(session.description, session.descriptionAr),
           date: f.classTime(session.startDate),
         }),
       });
@@ -314,7 +317,7 @@ function ClassCard({
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="secondary">{session.categoryName}</Badge>
+            <Badge variant="secondary">{l(session.categoryName, session.categoryNameAr)}</Badge>
             {highlighted && <Badge variant="outline">{t("fromWebsite")}</Badge>}
             {booking ? (
               <Badge className="bg-success text-white">{t("booked")}</Badge>
@@ -333,7 +336,7 @@ function ClassCard({
               </span>
             )}
           </div>
-          <p className="truncate font-semibold">{session.description}</p>
+          <p className="truncate font-semibold">{l(session.description, session.descriptionAr)}</p>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
               <UserRound className="size-3.5" /> {t("with", { name: session.trainerName })}
@@ -349,7 +352,7 @@ function ClassCard({
         {booking ? (
           <CancelBookingButton
             bookingId={booking.id}
-            classTitle={session.description}
+            classTitle={l(session.description, session.descriptionAr)}
             startDate={session.startDate}
           />
         ) : full ? (

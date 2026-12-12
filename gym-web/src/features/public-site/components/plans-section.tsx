@@ -13,13 +13,13 @@ import {
 import { useFormat } from "@/hooks/use-format";
 import { Link } from "@/i18n/navigation";
 import { monthlyPrice } from "@/lib/format";
+import { localized, localizedText } from "@/lib/localized";
 import { cn } from "@/lib/utils";
 import {
   Section,
   SectionEmpty,
   SectionUnavailable,
 } from "@/features/public-site/components/section";
-import { localized } from "@/features/public-site/localized";
 import type { PlanResponse } from "@/types";
 
 /** The plans on sale (GET /api/plans?isActive=true), compared by their price per month. */
@@ -62,6 +62,7 @@ function PlanCards({ plans }: { plans: PlanResponse[] }) {
         const features = plan.features
           .map((feature) => localized(locale, feature.textEn, feature.textAr))
           .filter((text): text is string => text !== null);
+        const description = localized(locale, plan.description, plan.descriptionAr);
 
         return (
           <Card
@@ -73,7 +74,9 @@ function PlanCards({ plans }: { plans: PlanResponse[] }) {
           >
             <CardHeader>
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-lg">{plan.name}</CardTitle>
+                <CardTitle className="text-lg">
+                  {localizedText(locale, plan.name, plan.nameAr)}
+                </CardTitle>
                 {isBest && <Badge>{t("bestValue")}</Badge>}
               </div>
               <CardDescription>
@@ -94,9 +97,9 @@ function PlanCards({ plans }: { plans: PlanResponse[] }) {
                   </p>
                 )}
               </div>
-              {plan.description && (
+              {description && (
                 <p dir="auto" className="text-sm text-pretty text-muted-foreground">
-                  {plan.description}
+                  {description}
                 </p>
               )}
               {/* The plan's own features (page language first, then the other language). */}

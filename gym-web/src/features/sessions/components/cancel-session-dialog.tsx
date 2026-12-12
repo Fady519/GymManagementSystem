@@ -25,6 +25,7 @@ import {
 } from "@/features/sessions/schemas";
 import { useFormat } from "@/hooks/use-format";
 import { applyServerErrors } from "@/lib/form-errors";
+import { useLocalized } from "@/lib/localized";
 import type { SessionResponse } from "@/types";
 
 /**
@@ -130,6 +131,7 @@ type CancelSessionDialogProps = {
 
 /** Cancelling a class needs a reason: it is saved on the class and emailed to every booked member. */
 export function CancelSessionDialog({ open, onOpenChange, session }: CancelSessionDialogProps) {
+  const l = useLocalized();
   const t = useTranslations("Sessions.cancel");
   const f = useFormat();
   return (
@@ -141,7 +143,7 @@ export function CancelSessionDialog({ open, onOpenChange, session }: CancelSessi
               <DialogTitle>{t("title")}</DialogTitle>
               <DialogDescription>
                 {t.rich("description", {
-                  category: session.categoryName,
+                  category: l(session.categoryName, session.categoryNameAr),
                   trainer: session.trainerName,
                   time: f.classTime(session.startDate),
                   bdi,

@@ -67,6 +67,7 @@ import { ApiError } from "@/lib/api-error";
 import { toastError } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { isolate } from "@/lib/bidi";
+import { useLocalized } from "@/lib/localized";
 import type { SessionBookingItem, SessionResponse } from "@/types";
 import { Link, useRouter } from "@/i18n/navigation";
 
@@ -89,6 +90,7 @@ function DetailsSkeleton() {
 
 /** The search-and-book panel. Booking updates the seat counter at once (optimistic). */
 function BookMemberPanel({ session }: { session: SessionResponse }) {
+  const l = useLocalized();
   const t = useTranslations("Sessions.book");
   const f = useFormat();
   const [search, setSearch] = useState("");
@@ -102,7 +104,7 @@ function BookMemberPanel({ session }: { session: SessionResponse }) {
       onSuccess: () =>
         toast.success(t("done", { name: isolate(member.name) }), {
           description: t("doneDescription", {
-            category: isolate(session.categoryName),
+            category: isolate(l(session.categoryName, session.categoryNameAr)),
             day: f.day(session.startDate),
             time: f.time(session.startDate),
           }),
@@ -373,6 +375,7 @@ function BookingsCard({ session }: { session: SessionResponse }) {
 }
 
 function SessionView({ session }: { session: SessionResponse }) {
+  const l = useLocalized();
   const t = useTranslations("Sessions.details");
   const tSessions = useTranslations("Sessions");
   const tLength = useTranslations("Sessions.length");
@@ -400,12 +403,12 @@ function SessionView({ session }: { session: SessionResponse }) {
           <div className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary">
-                <bdi>{session.categoryName}</bdi>
+                <bdi>{l(session.categoryName, session.categoryNameAr)}</bdi>
               </Badge>
               <SessionStateBadge state={session.state} />
             </div>
             <h1 className="text-2xl font-bold tracking-tight break-words">
-              <bdi>{session.description}</bdi>
+              <bdi>{l(session.description, session.descriptionAr)}</bdi>
             </h1>
             <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
               <span className="flex items-center gap-1.5">

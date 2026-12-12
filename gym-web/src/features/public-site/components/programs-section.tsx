@@ -1,10 +1,11 @@
 import { Activity, Dumbbell, Flame, HeartPulse, Medal, Swords, Users } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import {
   Section,
   SectionEmpty,
   SectionUnavailable,
 } from "@/features/public-site/components/section";
+import { localized, localizedText } from "@/lib/localized";
 import type { CategoryResponse, PublicTrainerResponse } from "@/types";
 
 // Decorative icons, given to the programs in turn (program names come from the database).
@@ -20,6 +21,7 @@ export function ProgramsSection({
 }) {
   const t = useTranslations("Home.programs");
   const format = useFormatter();
+  const locale = useLocale();
 
   return (
     <Section id="programs" title={t("title")} subtitle={t("subtitle")}>
@@ -31,7 +33,10 @@ export function ProgramsSection({
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {programs.map((program, index) => {
             const Icon = ICONS[index % ICONS.length];
+            // Names and descriptions in the page language, falling back to the other language.
+            const description = localized(locale, program.description, program.descriptionAr);
             const coaches = (trainers ?? [])
+              // Coaches carry their program's English name (always set), so match on that.
               .filter((trainer) => trainer.categoryName === program.name)
               .map((trainer) => trainer.name);
 
@@ -44,12 +49,19 @@ export function ProgramsSection({
                   <Icon className="size-6" />
                 </span>
                 <div className="space-y-1">
-                  <h3 className="text-lg font-semibold">{program.name}</h3>
+                  <h3 className="text-lg font-semibold">
+                    {localizedText(locale, program.name, program.nameAr)}
+                  </h3>
                   <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                     <Users className="size-4" />
                     {t("coaches", { count: program.trainersCount })}
                   </p>
                 </div>
+                {description && (
+                  <p dir="auto" className="line-clamp-3 text-sm text-pretty text-muted-foreground">
+                    {description}
+                  </p>
+                )}
                 {coaches.length > 0 && (
                   <p className="mt-auto border-t pt-3 text-sm text-muted-foreground">
                     {/* "Led by Karim Adel and Salma Ibrahim" / "بقيادة كريم عادل وسلمى إبراهيم" */}

@@ -15,6 +15,7 @@ import { usePlans } from "@/features/plans/queries";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useFormat } from "@/hooks/use-format";
 import { monthlyPrice } from "@/lib/format";
+import { useLocalized } from "@/lib/localized";
 import { cn } from "@/lib/utils";
 import type { MemberListItem, PaymentMethod, PlanResponse } from "@/types";
 
@@ -78,6 +79,7 @@ export function PlanPicker({
   currentPlanId?: number;
 }) {
   const t = useTranslations("Memberships.pickers");
+  const l = useLocalized();
   const f = useFormat();
   const plans = usePlans(true);
 
@@ -117,8 +119,8 @@ export function PlanPicker({
           >
             <div className="min-w-0">
               <p className="flex items-center gap-2 text-sm font-semibold">
-                {/* The plan name is shown exactly as the admin typed it. */}
-                <bdi>{plan.name}</bdi>
+                {/* The plan name in the page language (falling back to the other language). */}
+                <bdi>{l(plan.name, plan.nameAr)}</bdi>
                 {plan.id === currentPlanId && (
                   <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                     {t("currentPlan")}

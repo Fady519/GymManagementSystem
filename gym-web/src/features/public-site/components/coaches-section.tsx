@@ -3,7 +3,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { initialsOf } from "@/lib/format";
-import { localized } from "@/features/public-site/localized";
+import { localized, localizedText } from "@/lib/localized";
 import {
   Section,
   SectionEmpty,
@@ -52,7 +52,9 @@ export function CoachesSection({ trainers }: { trainers: PublicTrainerResponse[]
                 <div className="space-y-1.5">
                   <h3 className="font-semibold">{trainer.name}</h3>
                   {/* The coach's program (same name as in the Programs section). */}
-                  <Badge variant="secondary">{trainer.categoryName}</Badge>
+                  <Badge variant="secondary">
+                    {localizedText(locale, trainer.categoryName, trainer.categoryNameAr)}
+                  </Badge>
                 </div>
                 {bio && (
                   <p
