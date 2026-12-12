@@ -1,8 +1,7 @@
 import { SITE_URL } from "@/lib/site";
-import { hoursOn } from "@/features/public-site/hours";
+import { localized } from "@/features/public-site/localized";
+import { groupWeek, toHHmm } from "@/features/public-site/hours";
 import type { GymSettingsResponse, PlanResponse } from "@/types";
-
-const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 /**
  * Structured data (schema.org HealthClub) so Google can show the gym's address, phone and opening
@@ -19,20 +18,31 @@ export function GymJsonLd({
 }) {
   const prices = (plans ?? []).map((p) => p.price);
 
-  const openingHours = [6, 0, 1, 2, 3, 4, 5]
-    .map((day) => ({ day, hours: hoursOn(gym, day) }))
-    .filter((d) => d.hours !== null)
-    .map((d) => ({
+  // One entry per run of days with the same hours (closed days are simply left out).
+  const openingHours = groupWeek(gym)
+    .filter((group) => group.hours !== null)
+    .map((group) => ({
       "@type": "OpeningHoursSpecification",
-      dayOfWeek: `https://schema.org/${DAY_NAMES[d.day]}`,
-      opens: d.hours!.opens,
-      closes: d.hours!.closes,
+      dayOfWeek: group.days.map((day) => `https://schema.org/${day}`),
+      opens: group.hours!.opens,
+      closes: group.hours!.closes,
     }));
+
+  // Holidays and other special periods. Google's convention for "closed": opens = closes = 00:00.
+  const specialHours = gym.specialHours.map((special) => ({
+    "@type": "OpeningHoursSpecification",
+    name: localized(locale, special.labelEn, special.labelAr) ?? undefined,
+    validFrom: special.startDate,
+    validThrough: special.endDate,
+    opens: special.opensAt ? toHHmm(special.opensAt) : "00:00",
+    closes: special.closesAt ? toHHmm(special.closesAt) : "00:00",
+  }));
 
   const data = {
     "@context": "https://schema.org",
     "@type": "HealthClub",
     name: gym.gymName,
+    description: localized(locale, gym.aboutEn, gym.aboutAr) ?? undefined,
     url: locale === "ar" ? `${SITE_URL}/ar` : SITE_URL,
     image: `${SITE_URL}/images/hero-coach.jpg`,
     logo: `${SITE_URL}/images/logo.jpg`,
@@ -41,11 +51,11 @@ export function GymJsonLd({
     address: {
       "@type": "PostalAddress",
       streetAddress: gym.address, // one value, exactly as the admin typed it
-      addressLocality: "Cairo",
       addressCountry: "EG",
     },
     hasMap: gym.mapUrl ?? undefined,
     openingHoursSpecification: openingHours,
+    specialOpeningHoursSpecification: specialHours.length > 0 ? specialHours : undefined,
     priceRange:
       prices.length > 0 ? `EGP ${Math.min(...prices)} - ${Math.max(...prices)}` : undefined,
     sameAs: [gym.facebookUrl, gym.instagramUrl].filter(Boolean),

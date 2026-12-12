@@ -4,21 +4,22 @@ import { useLocale, useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNow } from "@/hooks/use-now";
 import { cn } from "@/lib/utils";
-import { openState, weekdayName } from "@/features/public-site/hours";
-import type { GymSettingsResponse } from "@/types";
-
-type Hours = Pick<
-  GymSettingsResponse,
-  "weekdayOpensAt" | "weekdayClosesAt" | "fridayOpensAt" | "fridayClosesAt"
->;
+import {
+  formatPlainDate,
+  type HoursSource,
+  openState,
+  specialLabel,
+} from "@/features/public-site/hours";
 
 /**
- * "Open now · until 23:00" or "Closed now · opens tomorrow at 06:00", from the hours the admin
- * saved in Gym settings. It depends on the clock, so it only renders in the browser (see useNow)
- * and refreshes itself every minute.
+ * "Open now · until 23:00", "Closed now · opens tomorrow at 06:00" or "Closed now · opens Saturday at
+ * 06:00", from the weekly and special hours the admin saved in Gym settings (in the gym's time zone).
+ * When today follows a special period (a holiday, Ramadan hours...), its label is added.
+ * It depends on the clock, so it only renders in the browser (see useNow) and refreshes every minute.
  */
-export function OpenNowBadge({ hours, className }: { hours: Hours; className?: string }) {
+export function OpenNowBadge({ hours, className }: { hours: HoursSource; className?: string }) {
   const t = useTranslations("Home.openNow");
+  const tDays = useTranslations("Home.days");
   const locale = useLocale();
   const now = useNow();
 
@@ -27,13 +28,19 @@ export function OpenNowBadge({ hours, className }: { hours: Hours; className?: s
   const state = openState(hours, now);
   if (!state) return null;
 
-  const label = state.open
+  const status = state.open
     ? t("open", { time: state.closes })
     : state.when === "today"
       ? t("opensToday", { time: state.opens })
       : state.when === "tomorrow"
         ? t("opensTomorrow", { time: state.opens })
-        : t("opensOn", { day: weekdayName(state.weekday, locale), time: state.opens });
+        : state.when === "later"
+          ? t("opensOn", { day: tDays(state.next.day), time: state.opens })
+          : t("opensOnDate", { date: formatPlainDate(state.next.date, locale), time: state.opens });
+
+  const special = state.today.special
+    ? (specialLabel(state.today.special, locale) ?? t("specialHours"))
+    : null;
 
   return (
     <span
@@ -42,7 +49,7 @@ export function OpenNowBadge({ hours, className }: { hours: Hours; className?: s
         className,
       )}
     >
-      <span className="relative flex size-2.5">
+      <span className="relative flex size-2.5 shrink-0">
         {state.open && (
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60" />
         )}
@@ -53,7 +60,15 @@ export function OpenNowBadge({ hours, className }: { hours: Hours; className?: s
           )}
         />
       </span>
-      {label}
+      <span>
+        {status}
+        {special && (
+          <>
+            {" · "}
+            <bdi className="text-primary">{special}</bdi>
+          </>
+        )}
+      </span>
     </span>
   );
 }
