@@ -43,6 +43,7 @@ import { ageOn } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 import type { MemberResponse, MembershipResponse, PaymentResponse } from "@/types";
 import { Link } from "@/i18n/navigation";
+import { LocalizedText } from "@/components/shared/localized-text";
 
 /** One "label: value" line with an icon, used on the overview cards. */
 function InfoRow({
@@ -153,7 +154,7 @@ export function MembershipsTab({ member }: { member: MemberResponse }) {
           cell: ({ row }) => (
             <div>
               <p className="font-medium">
-                <bdi>{row.original.planName}</bdi>
+                <LocalizedText en={row.original.planName} ar={row.original.planNameAr} />
               </p>
               <p className="text-xs text-muted-foreground">
                 {f.duration(row.original.durationDays)}
@@ -440,7 +441,9 @@ export function PaymentsTab({ member }: { member: MemberResponse }) {
         }),
         paymentCol.accessor("planName", {
           header: tCols("plan"),
-          cell: ({ getValue }) => <bdi>{getValue()}</bdi>,
+          cell: ({ row }) => (
+            <LocalizedText en={row.original.planName} ar={row.original.planNameAr} />
+          ),
         }),
         paymentCol.accessor("type", {
           header: tCols("type"),

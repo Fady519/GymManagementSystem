@@ -43,6 +43,7 @@ import { isolate } from "@/lib/bidi";
 import { cn } from "@/lib/utils";
 import type { PaymentMethod, PaymentResponse, PaymentType } from "@/types";
 import { Link } from "@/i18n/navigation";
+import { LocalizedText } from "@/components/shared/localized-text";
 
 const col = createColumns<PaymentResponse>();
 const DEFAULT_PAGE_SIZE = 20;
@@ -146,7 +147,9 @@ export function PaymentsAdmin() {
         col.accessor("planName", {
           header: tCols("plan"),
           meta: { className: "hidden md:table-cell" },
-          cell: ({ getValue }) => <bdi>{getValue()}</bdi>,
+          cell: ({ row }) => (
+            <LocalizedText en={row.original.planName} ar={row.original.planNameAr} />
+          ),
         }),
         col.accessor("type", {
           header: tCols("type"),

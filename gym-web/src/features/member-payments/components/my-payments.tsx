@@ -31,6 +31,7 @@ import { Link } from "@/i18n/navigation";
 import { isolate } from "@/lib/bidi";
 import { cn } from "@/lib/utils";
 import type { PaymentMethod, PaymentResponse, PaymentType } from "@/types";
+import { LocalizedText } from "@/components/shared/localized-text";
 
 /** /me/payments: what the member has paid, with totals computed from the same list. */
 export function MyPayments() {
@@ -161,7 +162,9 @@ function PaymentsTable({ payments }: { payments: PaymentResponse[] }) {
           <TableRow key={payment.id}>
             <TableCell className="whitespace-nowrap">{f.date(payment.paidAt)}</TableCell>
             <TableCell className="whitespace-normal">
-              <p className="font-medium">{payment.planName}</p>
+              <p className="font-medium">
+                <LocalizedText en={payment.planName} ar={payment.planNameAr} />
+              </p>
               {payment.notes && (
                 <p className="mt-0.5 flex items-start gap-1.5 text-xs text-muted-foreground">
                   <StickyNote className="mt-0.5 size-3 shrink-0" aria-hidden />
@@ -212,7 +215,9 @@ function PaymentItem({ payment }: { payment: PaymentResponse }) {
     <li className="space-y-2 py-4 first:pt-0 last:pb-0">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate font-medium">{payment.planName}</p>
+          <p className="truncate font-medium">
+            <LocalizedText en={payment.planName} ar={payment.planNameAr} />
+          </p>
           <p className="text-sm text-muted-foreground">{f.date(payment.paidAt)}</p>
         </div>
         <Amount payment={payment} className="text-base" />
