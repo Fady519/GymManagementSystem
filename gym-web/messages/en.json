@@ -1,8 +1,7 @@
 {
   "Metadata": {
-    "siteName": "Power Fitness",
-    "title": "Power Fitness | Gym in Nasr City, Cairo",
-    "description": "Flexible memberships, expert coaches and a full weekly class schedule. Book classes online and check in with your QR code."
+    "title": "{gym} | Gym, classes and coaching",
+    "description": "Memberships, group classes and coaching at {gym}. Book classes online and check in with your QR code."
   },
   "LocaleSwitcher": {
     "label": "Language",
@@ -18,8 +17,8 @@
     "save": "Save changes",
     "saving": "Saving…",
     "viewAll": "View all",
-    "logoLabel": "Power Fitness home",
-    "brand": "Power Fitness",
+    "logoLabel": "{gym} home",
+    "brand": "Gym",
     "spotsLeft": "{count, plural, =0 {Full} one {# spot left} other {# spots left}}",
     "notSet": "Not set",
     "optional": "Optional",

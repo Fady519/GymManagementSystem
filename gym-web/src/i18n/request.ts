@@ -21,5 +21,14 @@ export default getRequestConfig(async ({ locale }) => {
     messages: (await import(`../../messages/${locale}.json`)).default,
     // All times on the site are shown in the gym's time zone, whatever the visitor's device says.
     timeZone: "Africa/Cairo",
+    // Arabic pages use Western digits (1, 2, 3) like lib/format.ts ("ar-EG-u-nu-latn"), so numbers in
+    // messages must not fall back to the browser's default for "ar" (Arabic-Indic ١٢٣ in many browsers).
+    // ICU plurals in ar.json write the number as {count, number, latn} instead of "#" for this reason:
+    // "#" can't take options, a named format can.
+    formats: {
+      number: {
+        latn: { numberingSystem: "latn" },
+      },
+    },
   };
 });

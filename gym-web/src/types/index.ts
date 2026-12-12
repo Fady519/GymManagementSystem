@@ -50,7 +50,12 @@ export type CreateMemberRequest = WithNullable<
   "address" | "healthRecord"
 >;
 export type UpdateMemberRequest = WithNullable<Schemas["UpdateMemberRequest"], "address">;
-export type MemberWithAccountResponse = { member: MemberResponse; inviteSent: boolean };
+/** inviteLink: the one-time "set your password" link, only when the invite email could NOT be sent. */
+export type MemberWithAccountResponse = {
+  member: MemberResponse;
+  inviteSent: boolean;
+  inviteLink: string | null;
+};
 
 // Trainers
 export type TrainerResponse = WithNullable<Schemas["TrainerResponse"], "address">;
@@ -58,11 +63,17 @@ export type TrainerResponsePagedResult = Omit<Schemas["TrainerResponsePagedResul
   items: TrainerResponse[];
 };
 export type SaveTrainerRequest = WithNullable<Schemas["SaveTrainerRequest"], "address">;
-export type TrainerWithAccountResponse = { trainer: TrainerResponse; inviteSent: boolean };
+/** inviteLink: the one-time "set your password" link, only when the invite email could NOT be sent. */
+export type TrainerWithAccountResponse = {
+  trainer: TrainerResponse;
+  inviteSent: boolean;
+  inviteLink: string | null;
+};
 
 // Plans and categories
 export type CreatePlanRequest = Schemas["CreatePlanRequest"];
 export type UpdatePlanRequest = Schemas["UpdatePlanRequest"];
+export type PlanFeatureDto = Schemas["PlanFeatureDto"];
 export type SaveCategoryRequest = Schemas["SaveCategoryRequest"];
 
 // Payments
@@ -118,6 +129,11 @@ export type ExportFormat = Schemas["ExportFormat"];
 // Gym settings and the public website (no login needed)
 export type GymSettingsResponse = Schemas["GymSettingsResponse"];
 export type UpdateGymSettingsRequest = Schemas["UpdateGymSettingsRequest"];
+export type BusinessRulesDto = Schemas["BusinessRulesDto"];
+export type OpeningHoursDto = Schemas["OpeningHoursDto"];
+export type SpecialHoursDto = Schemas["SpecialHoursDto"];
+export type UpdateOpeningHoursRequest = Schemas["UpdateOpeningHoursRequest"];
+export type DayOfWeek = Schemas["DayOfWeek"];
 export type PublicStatsResponse = Schemas["PublicStatsResponse"];
 export type PublicTrainerResponse = Schemas["PublicTrainerResponse"];
 
@@ -131,3 +147,8 @@ export type UserResponsePagedResult = Schemas["UserResponsePagedResult"];
 export type CreateAdminRequest = Schemas["CreateAdminRequest"];
 export type CreatedUserResponse = Schemas["CreatedUserResponse"];
 export type InviteResponse = Schemas["InviteResponse"];
+export type TemporaryPasswordRequest = Schemas["TemporaryPasswordRequest"];
+
+// My account (every role)
+export type AccountProfileResponse = Schemas["AccountProfileResponse"];
+export type UpdateAccountProfileRequest = Schemas["UpdateAccountProfileRequest"];

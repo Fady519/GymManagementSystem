@@ -5,6 +5,10 @@ import { preload } from "react-dom";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { Providers } from "@/app/providers";
+import { BrandStyle } from "@/features/gym/brand-style";
+import { GymProvider } from "@/features/gym/gym-context";
+import { getGymSettings } from "@/features/public-site/api";
+import { isHexColor } from "@/lib/brand-color";
 import { pickMessages, ROOT_CLIENT_NAMESPACES } from "@/i18n/client-messages";
 import { directionOf, routing } from "@/i18n/routing";
 import { SITE_URL } from "@/lib/site";
@@ -41,15 +45,19 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   const { locale: requested } = await params;
   const locale = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale;
   const t = await getTranslations({ locale, namespace: "Metadata" });
+  const tCommon = await getTranslations({ locale, namespace: "Common" });
+
+  // The gym's name comes from the settings (cached), so a renamed gym renames every page title.
+  const gym = (await getGymSettings())?.gymName ?? tCommon("brand");
 
   return {
     metadataBase: new URL(SITE_URL),
     title: {
-      default: t("title"),
-      template: `%s | ${t("siteName")}`,
+      default: t("title", { gym }),
+      template: `%s | ${gym}`,
     },
-    description: t("description"),
-    applicationName: t("siteName"),
+    description: t("description", { gym }),
+    applicationName: gym,
   };
 }
 
@@ -65,6 +73,9 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   }
   const messages = await getMessages();
 
+  // The gym's public settings (name, hours, rules, brand colour), cached like the home page data.
+  const gym = await getGymSettings();
+
   return (
     // suppressHydrationWarning: next-themes adds the "dark" class before React loads (avoids a white flash).
     <html
@@ -72,13 +83,17 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
       dir={directionOf(locale)}
       className={`${inter.variable} ${geistMono.variable} h-full scroll-smooth antialiased`}
       data-scroll-behavior="smooth"
+      data-brand={isHexColor(gym?.brandColor) ? "" : undefined}
       suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col">
+        <BrandStyle color={gym?.brandColor} />
         {/* Gives client components the current language and the messages every page needs.
             The logged-in and auth layouts add the rest (see i18n/client-messages.ts). */}
         <NextIntlClientProvider messages={pickMessages(messages, ROOT_CLIENT_NAMESPACES)}>
-          <Providers>{children}</Providers>
+          <GymProvider gym={gym}>
+            <Providers>{children}</Providers>
+          </GymProvider>
         </NextIntlClientProvider>
       </body>
     </html>

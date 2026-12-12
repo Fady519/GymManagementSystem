@@ -4,6 +4,195 @@
  */
 
 export interface paths {
+    "/api/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My profile (name, email, roles, photo, trainer bio). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AccountProfileResponse"];
+                        "application/json": components["schemas"]["AccountProfileResponse"];
+                        "text/json": components["schemas"]["AccountProfileResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        /**
+         * Updates my full name (also on my member / trainer profile) and, for trainers, my short public bio
+         *     in English and Arabic. The email is the login and is changed by the gym.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateAccountProfileRequest"];
+                    "text/json": components["schemas"]["UpdateAccountProfileRequest"];
+                    "application/*+json": components["schemas"]["UpdateAccountProfileRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AccountProfileResponse"];
+                        "application/json": components["schemas"]["AccountProfileResponse"];
+                        "text/json": components["schemas"]["AccountProfileResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Uploads / replaces my profile photo (JPG, PNG or WEBP, max 2 MB).
+         * @description The real type is checked from the file's bytes, not its name.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        photo: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AccountProfileResponse"];
+                        "application/json": components["schemas"]["AccountProfileResponse"];
+                        "text/json": components["schemas"]["AccountProfileResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Removes my profile photo. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/analytics/summary": {
         parameters: {
             query?: never;
@@ -3323,6 +3512,7 @@ export interface paths {
         /**
          * Gives the member an online account: an invite email is sent so they choose their own password.
          *     Call it again to resend the invite while it's still pending (409 once the password is set).
+         *     inviteSent = false means the email couldn't be sent: inviteLink then holds the one-time link to share (copy / WhatsApp).
          */
         post: {
             parameters: {
@@ -3356,6 +3546,100 @@ export interface paths {
                     };
                 };
                 /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/members/{id}/account/temporary-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sets a temporary password for the member's online account (created now if missing), so they can sign in
+         *     without any email. They must choose their own password at the first login. Also works to reset a forgotten password.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["TemporaryPasswordRequest"];
+                    "text/json": components["schemas"]["TemporaryPasswordRequest"];
+                    "application/*+json": components["schemas"]["TemporaryPasswordRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MemberWithAccountResponse"];
+                        "application/json": components["schemas"]["MemberWithAccountResponse"];
+                        "text/json": components["schemas"]["MemberWithAccountResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4525,7 +4809,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The gym's name, contact details, bilingual address, links and opening hours. */
+        /**
+         * The gym's name, contact details, address (one text, as typed by the admin), links, marketing texts
+         *     (English / Arabic), brand colour, opening hours per day, upcoming special hours and the business rules.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -4544,6 +4831,44 @@ export interface paths {
                         "text/plain": components["schemas"]["GymSettingsResponse"];
                         "application/json": components["schemas"]["GymSettingsResponse"];
                         "text/json": components["schemas"]["GymSettingsResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Only the business rules (cancellation deadline, session and freeze limits). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BusinessRulesDto"];
+                        "application/json": components["schemas"]["BusinessRulesDto"];
+                        "text/json": components["schemas"]["BusinessRulesDto"];
                     };
                 };
             };
@@ -4601,7 +4926,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Trainer cards (name, speciality, upcoming classes), busiest trainers first. */
+        /** Trainer cards (name, photo, short bio, speciality, upcoming classes), busiest trainers first. */
         get: {
             parameters: {
                 query?: never;
@@ -5166,7 +5491,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Gets the gym's details for the "Gym settings" page. */
+        /** Gets everything for the "Gym settings" page (including past special hours). */
         get: {
             parameters: {
                 query?: never;
@@ -5208,8 +5533,8 @@ export interface paths {
             };
         };
         /**
-         * Replaces the gym's details. Texts are trimmed and empty optional texts are saved as null.
-         *     Links must be https; closing time must be after opening time; send both Friday times or neither (closed).
+         * Replaces the gym's name, contact details, links, marketing texts (English / Arabic) and brand colour.
+         *     Texts are trimmed and empty optional texts are saved as null. Links must be https; the colour is #RRGGBB.
          */
         put: {
             parameters: {
@@ -5223,6 +5548,154 @@ export interface paths {
                     "application/json": components["schemas"]["UpdateGymSettingsRequest"];
                     "text/json": components["schemas"]["UpdateGymSettingsRequest"];
                     "application/*+json": components["schemas"]["UpdateGymSettingsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GymSettingsResponse"];
+                        "application/json": components["schemas"]["GymSettingsResponse"];
+                        "text/json": components["schemas"]["GymSettingsResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replaces the opening hours: one row per day of the week (both times empty = closed) and the
+         *     special-hours periods (e.g. Ramadan), which win over the regular hours on their dates.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateOpeningHoursRequest"];
+                    "text/json": components["schemas"]["UpdateOpeningHoursRequest"];
+                    "application/*+json": components["schemas"]["UpdateOpeningHoursRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GymSettingsResponse"];
+                        "application/json": components["schemas"]["GymSettingsResponse"];
+                        "text/json": components["schemas"]["GymSettingsResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replaces the business rules: session capacity and length, the booking cancellation deadline and the
+         *     freeze limits. They apply at once to new requests (existing sessions and freezes are not changed).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BusinessRulesDto"];
+                    "text/json": components["schemas"]["BusinessRulesDto"];
+                    "application/*+json": components["schemas"]["BusinessRulesDto"];
                 };
             };
             responses: {
@@ -5595,7 +6068,11 @@ export interface paths {
             };
         };
         put?: never;
-        /** Creates a trainer and their login account, and emails them an invite to choose their password. */
+        /**
+         * Creates a trainer and their login account, and emails them an invite to choose their password.
+         *     inviteSent = false means the email couldn't be sent: inviteLink then holds the one-time link to share.
+         *     With temporaryPassword set, no email is sent: the trainer signs in with it and must change it at once.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -5943,6 +6420,233 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/trainers/{id}/account/temporary-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sets a temporary password for the trainer's account (created now if missing): no email needed.
+         *     The trainer must choose their own password at the next login. Also works to reset a forgotten password.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["TemporaryPasswordRequest"];
+                    "text/json": components["schemas"]["TemporaryPasswordRequest"];
+                    "application/*+json": components["schemas"]["TemporaryPasswordRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TrainerWithAccountResponse"];
+                        "application/json": components["schemas"]["TrainerWithAccountResponse"];
+                        "text/json": components["schemas"]["TrainerWithAccountResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trainers/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Uploads / replaces the trainer's photo (JPG, PNG or WEBP, max 2 MB). It is shown on the website's coach cards.
+         * @description The real type is checked from the file's bytes, not its name.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        photo: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TrainerResponse"];
+                        "application/json": components["schemas"]["TrainerResponse"];
+                        "text/json": components["schemas"]["TrainerResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Removes the trainer's photo (the website shows their initials again). */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users": {
         parameters: {
             query?: never;
@@ -6095,7 +6799,8 @@ export interface paths {
         put?: never;
         /**
          * Creates an Admin account and emails them an invite link to choose their own password.
-         *     Nobody else ever knows the password. inviteSent = false means the email failed: use resend-invite.
+         *     inviteSent = false means the email failed: inviteLink then holds the one-time link to share (copy / WhatsApp).
+         *     With temporaryPassword set, no email is sent: the admin signs in with it and must change it at once.
          */
         post: {
             parameters: {
@@ -6176,7 +6881,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sends the invite email again (e.g. the link expired). Only for accounts that haven't set a password yet. */
+        /**
+         * Sends the invite email again (e.g. the link expired). Only for accounts that haven't set a password yet.
+         *     When the email can't be sent, inviteLink holds the one-time link to share another way.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -6228,6 +6936,92 @@ export interface paths {
                 };
                 /** @description Conflict */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/{id}/temporary-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sets a temporary password (no email needed, e.g. the person can't receive the invite or forgot their password).
+         *     The person must choose their own password at the next login; every session is signed out.
+         *     Not allowed for SuperAdmin accounts.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["TemporaryPasswordRequest"];
+                    "text/json": components["schemas"]["TemporaryPasswordRequest"];
+                    "application/*+json": components["schemas"]["TemporaryPasswordRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["UserResponse"];
+                        "application/json": components["schemas"]["UserResponse"];
+                        "text/json": components["schemas"]["UserResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6325,6 +7119,21 @@ export interface components {
             token: string;
             password: string;
         };
+        AccountProfileResponse: {
+            /** Format: int32 */
+            id: number;
+            email: string;
+            fullName: string;
+            roles: string[];
+            photoUrl: string | null;
+            /** Format: int32 */
+            memberId: number | null;
+            /** Format: int32 */
+            trainerId: number | null;
+            bioEn: string | null;
+            bioAr: string | null;
+            mustChangePassword: boolean;
+        };
         AddressDto: {
             /** Format: int32 */
             buildingNumber: number;
@@ -6406,6 +7215,22 @@ export interface components {
         };
         /** @enum {string} */
         BookingStatus: "Booked" | "Attended" | "Cancelled";
+        BusinessRulesDto: {
+            /** Format: int32 */
+            maxSessionCapacity: number;
+            /** Format: int32 */
+            minSessionMinutes: number;
+            /** Format: int32 */
+            maxSessionMinutes: number;
+            /** Format: int32 */
+            cancellationDeadlineHours: number;
+            /** Format: int32 */
+            minFreezeDays: number;
+            /** Format: int32 */
+            maxFreezeDays: number;
+            /** Format: int32 */
+            maxTotalFreezeDays: number;
+        };
         CancelMembershipRequest: {
             /** Format: double */
             refundAmount: number | null;
@@ -6486,6 +7311,7 @@ export interface components {
         CreateAdminRequest: {
             fullName: string;
             email: string;
+            temporaryPassword: string | null;
         };
         CreateBookingRequest: {
             /** Format: int32 */
@@ -6518,10 +7344,12 @@ export interface components {
             durationDays: number;
             /** Format: double */
             price: number;
+            features: components["schemas"]["PlanFeatureDto"][] | null;
         };
         CreatedUserResponse: {
             user: components["schemas"]["UserResponse"];
             inviteSent: boolean;
+            inviteLink: string | null;
         };
         CurrentUserResponse: {
             /** Format: int32 */
@@ -6534,7 +7362,10 @@ export interface components {
             /** Format: int32 */
             trainerId: number | null;
             mustChangePassword: boolean;
+            photoUrl: string | null;
         };
+        /** @enum {string} */
+        DayOfWeek: "Sunday" | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday";
         /** @enum {string} */
         ExportFormat: "Xlsx" | "Csv";
         ForgotPasswordRequest: {
@@ -6556,14 +7387,19 @@ export interface components {
             mapUrl: string | null;
             facebookUrl: string | null;
             instagramUrl: string | null;
-            /** Format: time */
-            weekdayOpensAt: string;
-            /** Format: time */
-            weekdayClosesAt: string;
-            /** Format: time */
-            fridayOpensAt: string | null;
-            /** Format: time */
-            fridayClosesAt: string | null;
+            taglineEn: string | null;
+            taglineAr: string | null;
+            heroTitleEn: string | null;
+            heroTitleAr: string | null;
+            heroSubtitleEn: string | null;
+            heroSubtitleAr: string | null;
+            aboutEn: string | null;
+            aboutAr: string | null;
+            brandColor: string | null;
+            timeZoneId: string;
+            openingHours: components["schemas"]["OpeningHoursDto"][];
+            specialHours: components["schemas"]["SpecialHoursDto"][];
+            rules: components["schemas"]["BusinessRulesDto"];
             /** Format: date-time */
             updatedAt: string | null;
         };
@@ -6577,6 +7413,7 @@ export interface components {
         };
         InviteResponse: {
             inviteSent: boolean;
+            inviteLink: string | null;
         };
         LoginRequest: {
             email: string;
@@ -6633,6 +7470,7 @@ export interface components {
         MemberWithAccountResponse: {
             member: components["schemas"]["MemberResponse"];
             inviteSent: boolean;
+            inviteLink: string | null;
         };
         MembersGrowthPoint: {
             /** Format: date */
@@ -6737,6 +7575,13 @@ export interface components {
             readonly hasNextPage: boolean;
             readonly hasPreviousPage: boolean;
         };
+        OpeningHoursDto: {
+            day: components["schemas"]["DayOfWeek"];
+            /** Format: time */
+            opensAt: string | null;
+            /** Format: time */
+            closesAt: string | null;
+        };
         /** @enum {string} */
         PaymentMethod: "Cash" | "Card" | "InstaPay" | "Online";
         PaymentResponse: {
@@ -6791,6 +7636,10 @@ export interface components {
             /** Format: double */
             percent: number;
         };
+        PlanFeatureDto: {
+            textEn: string | null;
+            textAr: string | null;
+        };
         PlanResponse: {
             /** Format: int32 */
             id: number;
@@ -6801,6 +7650,7 @@ export interface components {
             /** Format: double */
             price: number;
             isActive: boolean;
+            features: components["schemas"]["PlanFeatureDto"][];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -6833,6 +7683,9 @@ export interface components {
             id: number;
             name: string;
             categoryName: string;
+            photoUrl: string | null;
+            bioEn: string | null;
+            bioAr: string | null;
             /** Format: int32 */
             upcomingClasses: number;
             /** Format: date-time */
@@ -6910,6 +7763,9 @@ export interface components {
             /** Format: int32 */
             categoryId: number;
             address: components["schemas"]["AddressDto"];
+            bioEn: string | null;
+            bioAr: string | null;
+            temporaryPassword: string | null;
         };
         SessionBookingItem: {
             /** Format: int32 */
@@ -6970,6 +7826,21 @@ export interface components {
         SetUserStatusRequest: {
             isActive: boolean;
         };
+        SpecialHoursDto: {
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            labelEn: string | null;
+            labelAr: string | null;
+            /** Format: time */
+            opensAt: string | null;
+            /** Format: time */
+            closesAt: string | null;
+        };
+        TemporaryPasswordRequest: {
+            password: string;
+        };
         TopCategoryItem: {
             /** Format: int32 */
             categoryId: number;
@@ -6992,6 +7863,9 @@ export interface components {
             /** Format: int32 */
             categoryId: number;
             categoryName: string;
+            photoUrl: string | null;
+            bioEn: string | null;
+            bioAr: string | null;
             hasAccount: boolean;
             /** Format: date-time */
             createdAt: string;
@@ -7014,6 +7888,12 @@ export interface components {
         TrainerWithAccountResponse: {
             trainer: components["schemas"]["TrainerResponse"];
             inviteSent: boolean;
+            inviteLink: string | null;
+        };
+        UpdateAccountProfileRequest: {
+            fullName: string;
+            bioEn: string | null;
+            bioAr: string | null;
         };
         UpdateGymSettingsRequest: {
             gymName: string;
@@ -7024,14 +7904,15 @@ export interface components {
             mapUrl: string | null;
             facebookUrl: string | null;
             instagramUrl: string | null;
-            /** Format: time */
-            weekdayOpensAt: string;
-            /** Format: time */
-            weekdayClosesAt: string;
-            /** Format: time */
-            fridayOpensAt: string | null;
-            /** Format: time */
-            fridayClosesAt: string | null;
+            taglineEn: string | null;
+            taglineAr: string | null;
+            heroTitleEn: string | null;
+            heroTitleAr: string | null;
+            heroSubtitleEn: string | null;
+            heroSubtitleAr: string | null;
+            aboutEn: string | null;
+            aboutAr: string | null;
+            brandColor: string | null;
         };
         UpdateMemberRequest: {
             name: string;
@@ -7046,6 +7927,10 @@ export interface components {
             phone: string;
             address: components["schemas"]["AddressDto"];
         };
+        UpdateOpeningHoursRequest: {
+            openingHours: components["schemas"]["OpeningHoursDto"][];
+            specialHours: components["schemas"]["SpecialHoursDto"][];
+        };
         UpdatePlanRequest: {
             name: string;
             description: string;
@@ -7053,6 +7938,7 @@ export interface components {
             durationDays: number;
             /** Format: double */
             price: number;
+            features: components["schemas"]["PlanFeatureDto"][] | null;
         };
         UserResponse: {
             /** Format: int32 */

@@ -23,7 +23,7 @@ export default function GlobalError({
   return (
     <html lang="en">
       <body className="flex min-h-svh flex-col items-center justify-center gap-10 bg-background px-6 py-16 text-center font-sans text-foreground antialiased">
-        <title>Something went wrong | Power Fitness</title>
+        <title>Something went wrong</title>
 
         {/* Each language is its own block with its own lang and dir, so screen readers switch
             voice and the Arabic text flows right-to-left. */}

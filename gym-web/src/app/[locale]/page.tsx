@@ -30,12 +30,20 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
   const { locale: requested } = await params;
   const locale = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale;
   const t = await getTranslations({ locale, namespace: "Metadata" });
+  const tCommon = await getTranslations({ locale, namespace: "Common" });
   const path = locale === "ar" ? "/ar" : "/";
 
+  // Name and tagline come from the gym settings (cached), so the link previews follow the dashboard.
+  const settings = await getGymSettings();
+  const gym = settings?.gymName ?? tCommon("brand");
+  const tagline = (locale === "ar" ? settings?.taglineAr : settings?.taglineEn) ?? null;
+  const title = tagline ? `${gym} | ${tagline}` : t("title", { gym });
+  const description = t("description", { gym });
+
   return {
-    // "absolute" skips the "%s | Power Fitness" template from the layout (the title already has the name).
-    title: { absolute: t("title") },
-    description: t("description"),
+    // "absolute" skips the "%s | <gym>" template from the layout (the title already has the name).
+    title: { absolute: title },
+    description,
     // Tells Google the English and Arabic pages are the same page in two languages.
     alternates: {
       canonical: path,
@@ -44,17 +52,17 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
     openGraph: {
       type: "website",
       url: path,
-      siteName: t("siteName"),
-      title: t("title"),
-      description: t("description"),
+      siteName: gym,
+      title,
+      description,
       locale: locale === "ar" ? "ar_EG" : "en_US",
       alternateLocale: locale === "ar" ? "en_US" : "ar_EG",
-      images: [{ url: "/images/hero-coach.jpg", width: 358, height: 542, alt: t("siteName") }],
+      images: [{ url: "/images/hero-coach.jpg", width: 358, height: 542, alt: gym }],
     },
     twitter: {
       card: "summary_large_image",
-      title: t("title"),
-      description: t("description"),
+      title,
+      description,
       images: ["/images/hero-coach.jpg"],
     },
   };
