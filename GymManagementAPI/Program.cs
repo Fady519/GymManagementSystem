@@ -4,7 +4,11 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.FileProviders;
 using Serilog;
 
-var builder = WebApplication.CreateBuilder(args);
+// The one-off command flags have no value, so they are kept out of the configuration: otherwise
+// "--seed-demo-extras --ConnectionStrings:DefaultConnection=..." would read the next argument as the flag's value
+// and silently use the default database.
+string[] oneOffCommands = ["--seed-demo", "--seed-demo-extras"];
+var builder = WebApplication.CreateBuilder(args.Where(a => !oneOffCommands.Contains(a)).ToArray());
 
 // Don't tell attackers which web server we run ("Server: Kestrel").
 builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
