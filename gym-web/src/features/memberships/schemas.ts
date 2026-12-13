@@ -9,7 +9,10 @@ export type MembershipErrorText = ReturnType<typeof useTranslations<"Memberships
  * minFreezeDays / maxFreezeDays for one freeze, maxTotalFreezeDays for all freezes of one membership.
  * The API checks them too.
  */
-export type FreezeRules = Pick<BusinessRulesDto, "minFreezeDays" | "maxFreezeDays" | "maxTotalFreezeDays">;
+export type FreezeRules = Pick<
+  BusinessRulesDto,
+  "minFreezeDays" | "maxFreezeDays" | "maxTotalFreezeDays"
+>;
 
 const NOTES_MAX = 500;
 const REASON_MAX = 200;

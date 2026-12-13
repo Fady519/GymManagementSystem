@@ -31,13 +31,10 @@ export function PaymentReference({
   const t = useTranslations("Payments");
   return (
     <span
-      className={
-        className ?? "block max-w-44 truncate text-xs text-muted-foreground"
-      }
+      className={className ?? "block max-w-44 truncate text-xs text-muted-foreground"}
       title={reference}
     >
-      {t("referenceShort")}{" "}
-      <bdi className="font-mono">{reference}</bdi>
+      {t("referenceShort")} <bdi className="font-mono">{reference}</bdi>
     </span>
   );
 }

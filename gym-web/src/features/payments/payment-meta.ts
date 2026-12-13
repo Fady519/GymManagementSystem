@@ -1,5 +1,13 @@
 import { useMemo } from "react";
-import { Banknote, CreditCard, Globe, Landmark, Smartphone, Wallet, type LucideIcon } from "lucide-react";
+import {
+  Banknote,
+  CreditCard,
+  Globe,
+  Landmark,
+  Smartphone,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { PaymentMethod, PaymentType } from "@/types";
 
