@@ -244,16 +244,11 @@ namespace GymManagementBLL.BusinessServices.Implementation
             if (member is null)
                 return MemberErrors.NotFound(id);
 
-            // Max 2 MB, so reading it into memory is fine. We need the first bytes to detect the type.
-            using var buffer = new MemoryStream();
-            await content.CopyToAsync(buffer, ct);
-
-            var extension = ImageFile.DetectExtension(buffer.GetBuffer().AsSpan(0, (int)Math.Min(buffer.Length, 16)));
-            if (extension is null)
-                return FileErrors.NotAnImage;
-
-            buffer.Position = 0;
-            var fileName = await _fileStorage.SaveAsync(buffer, PhotoFolder, extension, ct);
+            // Real type checked from the bytes and the structure, metadata (EXIF GPS...) removed.
+            var saved = await PhotoUpload.SaveAsync(_fileStorage, content, length, PhotoFolder, ct);
+            if (saved.IsFailure)
+                return saved.Error;
+            var fileName = saved.Value;
 
             var oldPhoto = member.Photo;
             member.Photo = fileName;

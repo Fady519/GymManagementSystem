@@ -24,8 +24,13 @@ namespace GymManagementAPI.Infrastructure
                 headers.XContentTypeOptions = "nosniff";
                 headers.XFrameOptions = "DENY";
                 headers["Referrer-Policy"] = "no-referrer";
+                headers["Cross-Origin-Opener-Policy"] = "same-origin";
+                headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
 
-                if (!path.StartsWithSegments("/swagger"))
+                // Uploaded files also get "sandbox": even an image opened directly can't run anything.
+                if (path.StartsWithSegments(LocalFileStorage.RequestPath))
+                    headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'; sandbox";
+                else if (!path.StartsWithSegments("/swagger"))
                     headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
 
                 if (path.StartsWithSegments("/api") && !headers.ContainsKey("Cache-Control"))
