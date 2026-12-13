@@ -13,5 +13,8 @@ namespace GymManagementBLL.Common
         public const string TokenId = "jti";
         public const string MemberId = "memberId";
         public const string TrainerId = "trainerId";
+
+        /// <summary>Present (value "true") while the account still has a temporary password set by staff.</summary>
+        public const string MustChangePassword = "pwdChange";
     }
 }

@@ -47,6 +47,11 @@ namespace GymManagementBLL.BusinessServices.Implementation
             if (trainerId is not null)
                 claims.Add(new Claim(AppClaims.TrainerId, trainerId.Value.ToString(), ClaimValueTypes.Integer32));
 
+            // Staff set a temporary password: the API refuses everything except changing it (and reading
+            // who you are / logging out) until the owner chooses their own (PasswordChangeRequiredMiddleware).
+            if (user.MustChangePassword)
+                claims.Add(new Claim(AppClaims.MustChangePassword, "true"));
+
             var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwt.Key));
 
             var descriptor = new SecurityTokenDescriptor

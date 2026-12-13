@@ -44,6 +44,10 @@ namespace GymManagementBLL.Errors
         public static readonly Error InvalidInviteToken =
             Error.Validation("Auth.InvalidInviteToken", "This invite link is invalid, expired or already used. Ask the gym to send a new one.");
 
+        /// <summary>The account has a temporary password: only changing it is allowed until then.</summary>
+        public static readonly Error PasswordChangeRequired =
+            Error.Forbidden("Auth.PasswordChangeRequired", "Please choose your own password before continuing.");
+
         /// <summary>The token has the Member role but isn't linked to a member profile.</summary>
         public static readonly Error NotAMember =
             Error.Forbidden("Auth.NotAMember", "This account is not linked to a member profile.");
