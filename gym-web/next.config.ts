@@ -50,10 +50,11 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // camera=(self): the QR check-in scanner (dashboard/check-in) needs it.
+  // camera=(self): the QR check-in scanner (dashboard/check-in) needs it. (interest-cohort /
+  // browsing-topics are left out: Edge and Firefox don't know them and log a console error.)
   {
     key: "Permissions-Policy",
-    value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
+    value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=()",
   },
   // Browsers ignore HSTS on plain http, so this only takes effect behind HTTPS in production.
   ...(isProd
