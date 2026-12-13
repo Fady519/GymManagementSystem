@@ -50,7 +50,9 @@
     "myPayments": "Payments",
     "profile": "My profile",
     "account": "Account settings",
-    "reports": "Reports"
+    "reports": "Reports",
+    "payForPlan": "Pay for a plan",
+    "paymentRequests": "Payment requests"
   },
   "Areas": {
     "admin": "Gym management",
@@ -2794,6 +2796,265 @@
       "instaPay": "Type the InstaPay address to switch InstaPay on.",
       "wallet": "Type at least one wallet number to switch mobile wallets on.",
       "bank": "Type the bank account details (in English or Arabic) to switch bank transfers on."
+    }
+  },
+  "PayForPlan": {
+    "title": "Pay for a plan",
+    "description": "Choose a plan, transfer the amount, and we'll activate it once the payment is confirmed.",
+    "myRequests": "My requests",
+    "loadError": "Couldn't load the payment options",
+    "queued": {
+      "title": "Your next membership is already paid",
+      "body": "It starts on {date}. You can pay for another one after it starts.",
+      "back": "Back to my membership"
+    },
+    "empty": {
+      "title": "Online payment isn't available yet",
+      "body": "Please pay at the reception desk. Our team will activate your membership right away."
+    },
+    "plans": {
+      "stepTitle": "1. Choose a plan",
+      "stepHint": "Your membership starts as soon as the payment is confirmed.",
+      "queuedHint": "You still have a running membership, so the new one starts on {date}.",
+      "startsOn": "Starts on {date}",
+      "noneTitle": "No plans on sale right now",
+      "noneBody": "Please ask at the reception desk about the available memberships."
+    },
+    "method": {
+      "stepTitle": "2. Choose how to pay",
+      "stepHint": "Pick the way that suits you. The amount is the same for every method.",
+      "pickPlanFirst": "Choose a plan first.",
+      "online": "Pay by card online"
+    },
+    "details": {
+      "instaPay": "InstaPay address",
+      "wallet": "Wallet number",
+      "walletN": "Wallet number {n}",
+      "walletHint": "Send the amount to any of these numbers (Vodafone Cash, Orange Cash, Etisalat Cash, WE Pay…).",
+      "bank": "Bank account details",
+      "amount": "Amount to transfer (EGP)",
+      "notes": "Notes from the gym"
+    },
+    "steps": {
+      "transfer": "Transfer exactly <b>{amount}</b> using the details below.",
+      "reference": "Type the transfer (reference) number from your bank or wallet app.",
+      "proof": "Optionally attach a screenshot of the transfer to speed up the review."
+    },
+    "form": {
+      "reference": "Transfer number",
+      "referenceHint": "The reference or transaction number shown after the transfer.",
+      "referencePlaceholder": "e.g. 123456789012",
+      "note": "Note (optional)",
+      "noteHint": "Anything that helps us find your transfer, e.g. the sender's name or number.",
+      "proof": "Screenshot (optional)",
+      "proofHint": "JPG, PNG or WEBP, up to 5 MB.",
+      "proofPick": "Choose a screenshot",
+      "proofRemove": "Remove the screenshot",
+      "proofPreviewAlt": "Preview of the transfer screenshot",
+      "sizeKb": "{value} KB",
+      "sizeMb": "{value} MB",
+      "referenceRequired": "Please type the transfer number.",
+      "referenceShort": "The transfer number must be at least {min} characters.",
+      "referenceLong": "The transfer number can be at most {max} characters.",
+      "noteLong": "The note can be at most {max} characters.",
+      "proofType": "Only JPG, PNG or WEBP images are allowed.",
+      "proofSize": "The screenshot is larger than 5 MB. Please choose a smaller one.",
+      "submit": "I've transferred {amount}",
+      "sent": "Payment sent for review",
+      "sentBody": "We'll check your transfer and activate your membership. You'll see the result here.",
+      "reviewHint": "Our team checks transfers during opening hours, usually within a few hours."
+    },
+    "online": {
+      "title": "Pay securely by card",
+      "body": "You'll go to the payment page to enter your card details. Your membership is activated automatically after a successful payment.",
+      "button": "Pay {amount} by card",
+      "redirecting": "Opening the payment page…",
+      "error": "Couldn't start the online payment"
+    },
+    "open": {
+      "title": "Your payment is waiting for review",
+      "body": "We received your transfer details and will confirm them soon. You can't send another payment until this one is reviewed.",
+      "awaitingTitle": "Your online payment isn't finished",
+      "awaitingBody": "You started a card payment but it hasn't been completed. Cancel it to choose another plan or method.",
+      "plan": "Plan",
+      "amount": "Amount",
+      "method": "Method",
+      "reference": "Transfer number",
+      "sentOn": "Sent on",
+      "viewAll": "All my requests",
+      "cancel": "Cancel this request",
+      "cancelConfirmTitle": "Cancel this payment request?",
+      "cancelConfirmBody": "Staff won't review it anymore. If you already transferred the money, please keep the transfer number and contact the reception desk.",
+      "cancelConfirm": "Cancel request",
+      "cancelled": "Payment request cancelled",
+      "cancelError": "Couldn't cancel the request"
+    },
+    "errors": {
+      "methodNotAvailable": "This payment method isn't available anymore. Please choose another one.",
+      "alreadyOpen": "You already have a payment waiting for review. Please wait for it or cancel it first.",
+      "renewalQueued": "Your next membership is already paid and waiting to start.",
+      "onlineNotAvailable": "Online card payment isn't available right now. Please choose another method.",
+      "notFound": "This payment request doesn't exist anymore.",
+      "cannotCancel": "This request was already reviewed, so it can't be cancelled.",
+      "gatewayFailed": "The payment provider didn't answer. Please try again in a moment.",
+      "noProof": "There's no screenshot for this request.",
+      "planNotFound": "This plan isn't on sale anymore. Please choose another one.",
+      "proofType": "Only JPG, PNG or WEBP images are allowed.",
+      "proofSize": "The screenshot is larger than 5 MB. Please choose a smaller one."
+    },
+    "copy": {
+      "copy": "Copy",
+      "done": "Copied",
+      "copied": "{what} copied",
+      "copyWhat": "Copy {what}",
+      "failed": "Couldn't copy. Please select the text and copy it manually."
+    },
+    "cta": {
+      "noneTitle": "Start your membership",
+      "expiredTitle": "Your membership has ended",
+      "endingSoonTitle": "Your membership ends soon",
+      "body": "Pay online by InstaPay, wallet, bank transfer or card, no need to visit the desk.",
+      "button": "Pay for a plan"
+    },
+    "requests": {
+      "title": "My payment requests",
+      "description": "Transfers you've sent and online payments, with their review status.",
+      "payForPlan": "Pay for a plan",
+      "returnedHint": "Welcome back! The status below is the latest one from our system. It may take a moment to update.",
+      "loadError": "Couldn't load your payment requests",
+      "emptyTitle": "No payment requests yet",
+      "emptyBody": "When you pay for a plan online, you can follow it here.",
+      "history": "Requests",
+      "historyHint": "{count, plural, one {# request} other {# requests}}, newest first.",
+      "date": "Sent on",
+      "plan": "Plan",
+      "method": "Method",
+      "status": "Status",
+      "amount": "Amount",
+      "actions": "Actions",
+      "cancel": "Cancel",
+      "cancelled": "Payment request cancelled",
+      "cancelError": "Couldn't cancel the request",
+      "cancelTitle": "Cancel this payment request?",
+      "cancelBody": "Your request for {plan} ({amount}) won't be reviewed. If you already transferred the money, please contact the reception desk.",
+      "cancelConfirm": "Cancel request",
+      "viewProof": "Screenshot",
+      "proofTitle": "Transfer screenshot",
+      "proofBody": "{plan}, sent on {date}.",
+      "rejectedReason": "Reason: {reason}"
+    },
+    "sandbox": {
+      "title": "Test payment page",
+      "description": "Simulates the card payment page of the online payment provider.",
+      "bannerTitle": "Test payment page — no real money",
+      "bannerBody": "This page is only used in the demo. No card is charged; choose what should happen.",
+      "summary": "Payment summary",
+      "reference": "Payment reference:",
+      "noPending": "No unfinished online payment was found. You can still simulate the result.",
+      "noReference": "The payment reference is missing from the link.",
+      "pay": "Pay (simulate success)",
+      "fail": "Simulate a failed payment",
+      "successTitle": "Payment successful",
+      "successBody": "{amount} was paid and your membership is ready.",
+      "failedTitle": "Payment failed",
+      "failedBody": "No money was taken. You can try again or choose another payment method.",
+      "toMembership": "Go to my membership",
+      "receipt": "View receipt",
+      "tryAgain": "Try again"
+    },
+    "landing": {
+      "payOnline": "Pay online"
+    }
+  },
+  "PaymentRequests": {
+    "title": "Payment requests",
+    "description": "Transfers members sent from the app. Check each one in your bank or wallet, then approve or reject it.",
+    "navBadge": "{count, plural, one {# request waiting for review} other {# requests waiting for review}}",
+    "status": {
+      "AwaitingPayment": "Awaiting payment",
+      "PendingReview": "Pending review",
+      "Approved": "Approved",
+      "Rejected": "Rejected",
+      "Cancelled": "Cancelled",
+      "Failed": "Failed"
+    },
+    "tabs": {
+      "pending": "Pending review",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "awaiting": "Awaiting online payment",
+      "all": "All"
+    },
+    "columns": {
+      "date": "Sent on",
+      "member": "Member",
+      "plan": "Plan",
+      "amount": "Amount",
+      "method": "Method & reference",
+      "proof": "Screenshot",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "hasProof": "Has a screenshot",
+    "approvedBy": "by {name}",
+    "reviewAction": "Review",
+    "viewAction": "View",
+    "searchPlaceholder": "Search by member name, phone or reference…",
+    "loadError": "Couldn't load the payment requests",
+    "noMatchTitle": "No matching requests",
+    "noMatchBody": "Try another name, phone number or reference.",
+    "clearSearch": "Clear search",
+    "emptyPendingTitle": "All caught up",
+    "emptyPendingBody": "There are no transfers waiting for review.",
+    "emptyTitle": "No requests here",
+    "emptyBody": "Requests with this status will show up here.",
+    "itemLabel": "requests",
+    "proof": {
+      "loadError": "Couldn't load the screenshot.",
+      "retry": "Try again",
+      "openFull": "Open full size"
+    },
+    "review": {
+      "title": "Payment request",
+      "subtitle": "Sent by {name}",
+      "member": "Member",
+      "phone": "Phone",
+      "method": "Method",
+      "reference": "Reference",
+      "gateway": "Payment provider",
+      "memberNote": "Member's note",
+      "proof": "Screenshot",
+      "proofAlt": "Transfer screenshot from {name} for {plan}",
+      "noProof": "The member didn't attach a screenshot.",
+      "reviewedBy": "Reviewed by {name} on {date}",
+      "system": "the payment provider",
+      "rejectionReason": "Rejection reason",
+      "reviewNote": "Note",
+      "openMembership": "Open membership",
+      "openReceipt": "Receipt",
+      "decision": "Decision",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approveHint": "Approve only after you've found this exact amount and reference in your account. The membership and the payment are created right away.",
+      "noteLabel": "Note (optional)",
+      "approveConfirm": "Approve and activate ({amount})",
+      "reasonLabel": "Reason (the member will see it)",
+      "reasonPlaceholder": "e.g. We couldn't find a transfer with this number.",
+      "reasonHint": "Be clear and polite so the member knows what to do next.",
+      "reasonRequired": "Please write the reason for rejecting.",
+      "rejectConfirm": "Reject request",
+      "approved": "Payment approved",
+      "approvedBody": "{name}'s {plan} membership is active ({amount}).",
+      "approveError": "Couldn't approve the request",
+      "rejected": "Payment rejected",
+      "rejectedBody": "{name} can see the reason in the app.",
+      "rejectError": "Couldn't reject the request",
+      "errors": {
+        "alreadyReviewed": "Someone already reviewed this request. The list was refreshed.",
+        "notPendingReview": "This request isn't waiting for review anymore (the member may have cancelled it). The list was refreshed.",
+        "renewalQueued": "This member already has a paid membership waiting to start, so this one can't be approved now.",
+        "notFound": "This request doesn't exist anymore. The list was refreshed."
+      }
     }
   }
 }
