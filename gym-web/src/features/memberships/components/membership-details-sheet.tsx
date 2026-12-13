@@ -17,6 +17,7 @@ import { MembershipStateBadge } from "@/components/shared/membership-state-badge
 import { isolate } from "@/lib/bidi";
 import { useMembership } from "@/features/memberships/queries";
 import { PAYMENT_TYPE_STYLE } from "@/features/payments/payment-meta";
+import { PaymentReference } from "@/features/payments/components/payment-method-cell";
 import { useFormat } from "@/hooks/use-format";
 import { cn } from "@/lib/utils";
 import { useLocalized } from "@/lib/localized";
@@ -164,6 +165,9 @@ export function MembershipDetailsSheet({
                               {payment.receivedBy &&
                                 ` · ${t("receivedBy", { name: isolate(payment.receivedBy) })}`}
                             </p>
+                            {payment.reference && (
+                              <PaymentReference reference={payment.reference} />
+                            )}
                           </div>
                           <span
                             className={cn(

@@ -36,6 +36,7 @@ import {
   freezeAllowance,
   freezeMaxDays,
   freezeSchema,
+  REFERENCE_MAX,
   renewSchema,
   type CancelMembershipValues,
   type FreezeValues,
@@ -95,6 +96,7 @@ function RenewForm({ membership, onDone }: { membership: MembershipResponse; onD
     resolver: zodResolver(renewSchema(tErrors)),
     defaultValues: { planId: "", reference: "", notes: "" },
   });
+  const paymentMethod = useWatch({ control, name: "paymentMethod" });
 
   // A running membership: the renewal starts the moment it ends. An ended one: it starts now.
   const queued = new Date(membership.endDate).getTime() > openedAt;
@@ -107,7 +109,7 @@ function RenewForm({ membership, onDone }: { membership: MembershipResponse; onD
         body: {
           planId: Number(values.planId),
           paymentMethod: values.paymentMethod,
-          reference: values.reference || null,
+          reference: values.paymentMethod !== "Cash" ? values.reference || null : null,
           notes: values.notes || null,
         },
       });
@@ -121,7 +123,7 @@ function RenewForm({ membership, onDone }: { membership: MembershipResponse; onD
       });
       onDone();
     } catch (error) {
-      applyServerErrors(error, setError, ["planId", "paymentMethod", "notes"], {
+      applyServerErrors(error, setError, ["planId", "paymentMethod", "reference", "notes"], {
         codes: { "Membership.PlanInactive": "planId", "Membership.PlanNotFound": "planId" },
       });
     }
@@ -162,6 +164,23 @@ function RenewForm({ membership, onDone }: { membership: MembershipResponse; onD
           )}
         />
       </FormField>
+      {paymentMethod && paymentMethod !== "Cash" && (
+        <FormField
+          id="renew-reference"
+          label={tForm("reference")}
+          error={errors.reference?.message}
+          description={tForm("referenceHint")}
+        >
+          <Input
+            {...fieldProps("renew-reference", errors.reference?.message, true)}
+            maxLength={REFERENCE_MAX}
+            dir="auto"
+            autoComplete="off"
+            placeholder={tForm("referencePlaceholder")}
+            {...register("reference")}
+          />
+        </FormField>
+      )}
       <FormField id="renew-notes" label={tForm("notes")} error={errors.notes?.message}>
         <Input
           {...fieldProps("renew-notes", errors.notes?.message)}
@@ -485,6 +504,7 @@ function CancelForm({
   });
   const refundText = useWatch({ control, name: "refundAmount" });
   const refund = Number(refundText) || 0;
+  const refundMethod = useWatch({ control, name: "refundMethod" });
 
   const onSubmit = async (values: CancelMembershipValues) => {
     const amount = Number(values.refundAmount) || 0;
@@ -494,7 +514,8 @@ function CancelForm({
         body: {
           refundAmount: amount > 0 ? amount : null,
           refundMethod: amount > 0 ? (values.refundMethod as PaymentMethod) : null,
-          refundReference: amount > 0 ? values.refundReference || null : null,
+          refundReference:
+            amount > 0 && values.refundMethod !== "Cash" ? values.refundReference || null : null,
           reason: values.reason || null,
         },
       });
@@ -509,9 +530,12 @@ function CancelForm({
       });
       onDone();
     } catch (error) {
-      applyServerErrors(error, setError, ["refundAmount", "refundMethod", "reason"], {
-        codes: { "Membership.RefundTooHigh": "refundAmount" },
-      });
+      applyServerErrors(
+        error,
+        setError,
+        ["refundAmount", "refundMethod", "refundReference", "reason"],
+        { codes: { "Membership.RefundTooHigh": "refundAmount" } },
+      );
     }
   };
 
@@ -558,6 +582,22 @@ function CancelForm({
                 invalid={Boolean(errors.refundMethod)}
               />
             )}
+          />
+        </FormField>
+      )}
+      {refund > 0 && refundMethod && refundMethod !== "Cash" && (
+        <FormField
+          id="cancel-reference"
+          label={t("refundReference")}
+          error={errors.refundReference?.message}
+        >
+          <Input
+            {...fieldProps("cancel-reference", errors.refundReference?.message)}
+            maxLength={REFERENCE_MAX}
+            dir="auto"
+            autoComplete="off"
+            placeholder={tForm("referencePlaceholder")}
+            {...register("refundReference")}
           />
         </FormField>
       )}

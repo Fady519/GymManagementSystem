@@ -2571,7 +2571,8 @@
     "noMatchBody": "Nothing was recorded {period} with these filters. Try a longer period.",
     "emptyTitle": "No payments this month yet",
     "emptyBody": "Payments appear here as soon as a membership is sold, renewed or refunded.",
-    "emptyAction": "Go to memberships"
+    "emptyAction": "Go to memberships",
+    "referenceShort": "Ref."
   },
   "NotFound": {
     "metaTitle": "Page not found",
@@ -2637,7 +2638,8 @@
       "print": "Print receipt",
       "loadError": "We couldn't load the receipt.",
       "notFoundTitle": "Receipt not found",
-      "notFoundBody": "This payment doesn't exist or isn't yours."
+      "notFoundBody": "This payment doesn't exist or isn't yours.",
+      "reference": "Reference"
     }
   },
   "Visits": {

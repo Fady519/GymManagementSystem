@@ -26,6 +26,7 @@ import {
   summarizePayments,
 } from "@/features/member-payments/summary";
 import { PAYMENT_METHODS, PAYMENT_TYPE_STYLE } from "@/features/payments/payment-meta";
+import { PaymentReference } from "@/features/payments/components/payment-method-cell";
 import { useFormat } from "@/hooks/use-format";
 import { Link } from "@/i18n/navigation";
 import { isolate } from "@/lib/bidi";
@@ -180,6 +181,7 @@ function PaymentsTable({ payments }: { payments: PaymentResponse[] }) {
             </TableCell>
             <TableCell>
               <MethodLabel method={payment.method} />
+              {payment.reference && <PaymentReference reference={payment.reference} />}
             </TableCell>
             <TableCell className="text-end">
               <Amount payment={payment} />
@@ -225,6 +227,12 @@ function PaymentItem({ payment }: { payment: PaymentResponse }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <TypeBadge type={payment.type} />
         <MethodLabel method={payment.method} />
+        {payment.reference && (
+          <PaymentReference
+            reference={payment.reference}
+            className="max-w-full truncate text-xs text-muted-foreground"
+          />
+        )}
         <Button variant="link" size="sm" className="ms-auto h-auto p-0" asChild>
           <Link
             href={`/me/payments/${payment.id}/receipt`}

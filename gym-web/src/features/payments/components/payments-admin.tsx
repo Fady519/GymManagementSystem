@@ -42,6 +42,7 @@ import { addDays, isPlainDate, startOfMonth, startOfWeek } from "@/lib/gym-time"
 import { isolate } from "@/lib/bidi";
 import { cn } from "@/lib/utils";
 import type { PaymentMethod, PaymentResponse, PaymentType } from "@/types";
+import { PaymentMethodCell } from "@/features/payments/components/payment-method-cell";
 import { Link } from "@/i18n/navigation";
 import { LocalizedText } from "@/components/shared/localized-text";
 
@@ -163,7 +164,9 @@ export function PaymentsAdmin() {
         col.accessor("method", {
           header: tCols("method"),
           meta: { className: "hidden sm:table-cell" },
-          cell: ({ getValue }) => tEnums(`PaymentMethod.${getValue()}`),
+          cell: ({ row }) => (
+            <PaymentMethodCell method={row.original.method} reference={row.original.reference} />
+          ),
         }),
         col.accessor("amount", {
           header: tCols("amount"),

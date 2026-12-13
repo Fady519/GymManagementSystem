@@ -35,6 +35,7 @@ import { bmiOf } from "@/features/member-profile/bmi";
 import { useMembershipActions } from "@/features/memberships/components/membership-actions";
 import { SellMembershipSheet } from "@/features/memberships/components/sell-membership-sheet";
 import { PAYMENT_TYPE_STYLE } from "@/features/payments/payment-meta";
+import { PaymentMethodCell } from "@/features/payments/components/payment-method-cell";
 import { BookingStatusBadge } from "@/features/sessions/components/session-badges";
 import { useDialogState } from "@/hooks/use-dialog-state";
 import { useFormat } from "@/hooks/use-format";
@@ -456,7 +457,9 @@ export function PaymentsTab({ member }: { member: MemberResponse }) {
         paymentCol.accessor("method", {
           header: tCols("method"),
           meta: { className: "hidden sm:table-cell" },
-          cell: ({ getValue }) => tEnums(`PaymentMethod.${getValue()}`),
+          cell: ({ row }) => (
+            <PaymentMethodCell method={row.original.method} reference={row.original.reference} />
+          ),
         }),
         paymentCol.accessor("amount", {
           header: tCols("amount"),

@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CalendarCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FormError, FormField, fieldProps } from "@/components/shared/form-field";
 import { FormSheet } from "@/components/shared/form-sheet";
@@ -17,14 +18,14 @@ import {
   type PickedMember,
 } from "@/features/memberships/components/membership-pickers";
 import { useCreateMembership } from "@/features/memberships/queries";
-import { sellSchema, type SellValues } from "@/features/memberships/schemas";
+import { sellSchema, REFERENCE_MAX, type SellValues } from "@/features/memberships/schemas";
 import { useFormat } from "@/hooks/use-format";
 import { applyServerErrors } from "@/lib/form-errors";
 import { useLocalized } from "@/lib/localized";
 import type { PlanResponse } from "@/types";
 
 const FORM_ID = "sell-membership-form";
-const FIELDS = ["memberId", "planId", "paymentMethod", "notes"] as const;
+const FIELDS = ["memberId", "planId", "paymentMethod", "reference", "notes"] as const;
 const CODE_TO_FIELD = {
   "Membership.AlreadyHasMembership": "memberId",
   "Membership.MemberNotFound": "memberId",
@@ -70,7 +71,7 @@ function SellForm({ presetMember, create, onSaved }: SellFormProps) {
         memberId: values.memberId,
         planId: Number(values.planId),
         paymentMethod: values.paymentMethod,
-        reference: values.reference || null,
+        reference: values.paymentMethod !== "Cash" ? values.reference || null : null,
         notes: values.notes || null,
       });
       toast.success(t("done", { name: isolate(saved.memberName) }), {
@@ -137,6 +138,24 @@ function SellForm({ presetMember, create, onSaved }: SellFormProps) {
           )}
         />
       </FormField>
+
+      {paymentMethod && paymentMethod !== "Cash" && (
+        <FormField
+          id="sell-reference"
+          label={tForm("reference")}
+          error={errors.reference?.message}
+          description={tForm("referenceHint")}
+        >
+          <Input
+            {...fieldProps("sell-reference", errors.reference?.message, true)}
+            maxLength={REFERENCE_MAX}
+            dir="auto"
+            autoComplete="off"
+            placeholder={tForm("referencePlaceholder")}
+            {...register("reference")}
+          />
+        </FormField>
+      )}
 
       <FormField id="sell-notes" label={tForm("notes")} error={errors.notes?.message}>
         <Textarea

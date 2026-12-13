@@ -121,6 +121,13 @@ export function Receipt({ receipt }: { receipt: ReceiptResponse }) {
         </Line>
         <Line label={t("type")}>{tEnums(`PaymentType.${receipt.type}`)}</Line>
         <Line label={t("method")}>{tEnums(`PaymentMethod.${receipt.method}`)}</Line>
+        {receipt.reference && (
+          <Line label={t("reference")}>
+            <span dir="ltr" className="font-mono break-all">
+              {receipt.reference}
+            </span>
+          </Line>
+        )}
       </dl>
 
       <Divider />
