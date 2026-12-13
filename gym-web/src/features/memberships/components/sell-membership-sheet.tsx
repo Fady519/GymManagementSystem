@@ -60,7 +60,7 @@ function SellForm({ presetMember, create, onSaved }: SellFormProps) {
     formState: { errors },
   } = useForm<SellValues>({
     resolver: zodResolver(sellSchema(tErrors)),
-    defaultValues: { memberId: presetMember?.id ?? 0, planId: "", notes: "" },
+    defaultValues: { memberId: presetMember?.id ?? 0, planId: "", reference: "", notes: "" },
   });
   const paymentMethod = useWatch({ control, name: "paymentMethod" });
 
@@ -70,6 +70,7 @@ function SellForm({ presetMember, create, onSaved }: SellFormProps) {
         memberId: values.memberId,
         planId: Number(values.planId),
         paymentMethod: values.paymentMethod,
+        reference: values.reference || null,
         notes: values.notes || null,
       });
       toast.success(t("done", { name: isolate(saved.memberName) }), {

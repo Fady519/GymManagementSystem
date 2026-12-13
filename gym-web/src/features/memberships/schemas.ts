@@ -13,12 +13,28 @@ export type FreezeRules = Pick<BusinessRulesDto, "minFreezeDays" | "maxFreezeDay
 
 const NOTES_MAX = 500;
 const REASON_MAX = 200;
-const PAYMENT_METHODS = ["Cash", "Card", "InstaPay", "Online"] as const;
+export const REFERENCE_MAX = 100;
+const PAYMENT_METHODS = [
+  "Cash",
+  "Card",
+  "InstaPay",
+  "MobileWallet",
+  "BankTransfer",
+  "Online",
+] as const;
 
-/** How they paid + an optional note: the same in the sell and renew forms. */
+/** Optional transfer / transaction number of a payment (or refund). */
+const reference = (t: MembershipErrorText) =>
+  z
+    .string()
+    .trim()
+    .max(REFERENCE_MAX, t("referenceMax", { max: REFERENCE_MAX }));
+
+/** How they paid + an optional reference and note: the same in the sell and renew forms. */
 function paymentFields(t: MembershipErrorText) {
   return {
     paymentMethod: z.enum(PAYMENT_METHODS, t("paymentMethod")),
+    reference: reference(t),
     notes: z
       .string()
       .trim()
@@ -106,6 +122,7 @@ export function cancelMembershipSchema(
           t("refundTooHigh", { amount: paidText }),
         ),
       refundMethod: z.string(),
+      refundReference: reference(t),
       reason: reason(t),
     })
     .superRefine((values, ctx) => {

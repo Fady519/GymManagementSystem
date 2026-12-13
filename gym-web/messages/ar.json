@@ -593,7 +593,9 @@
       "Cash": "نقدًا",
       "Card": "بطاقة",
       "InstaPay": "إنستاباي",
-      "Online": "دفع إلكتروني"
+      "Online": "دفع إلكتروني",
+      "MobileWallet": "محفظة إلكترونية",
+      "BankTransfer": "تحويل بنكي"
     },
     "note": "ملاحظة",
     "emptyTitle": "لا توجد مدفوعات بعد",
@@ -836,7 +838,9 @@
       "Cash": "نقدًا",
       "Card": "بطاقة",
       "InstaPay": "إنستاباي",
-      "Online": "دفع إلكتروني"
+      "Online": "دفع إلكتروني",
+      "MobileWallet": "محفظة إلكترونية",
+      "BankTransfer": "تحويل بنكي"
     },
     "PaymentType": {
       "Purchase": "اشتراك جديد",
@@ -2421,7 +2425,10 @@
       "plan": "الباقة",
       "paidBy": "طريقة الدفع",
       "notes": "ملاحظات (اختياري)",
-      "reason": "السبب (اختياري)"
+      "reason": "السبب (اختياري)",
+      "reference": "رقم المرجع / العملية (اختياري)",
+      "referencePlaceholder": "مثلًا رقم عملية إنستاباي أو التحويل",
+      "referenceHint": "يُطبع على الإيصال ويمكن الرجوع إليه لاحقًا."
     },
     "pickers": {
       "plansError": "تعذّر تحميل الباقات. أغلق النافذة وحاول مرة أخرى.",
@@ -2495,7 +2502,8 @@
       "confirmRefund": "الإلغاء واسترداد {amount}",
       "done": "أُلغي اشتراك {name}",
       "doneRefund": "استُرد مبلغ {amount} بطريقة: {method}.",
-      "doneNoRefund": "لم يُسترد أي مبلغ."
+      "doneNoRefund": "لم يُسترد أي مبلغ.",
+      "refundReference": "رقم مرجع الاسترداد / العملية (اختياري)"
     },
     "errors": {
       "member": "اختر العضو.",
@@ -2508,7 +2516,8 @@
       "daysRange": "يجب أن يكون عدد الأيام من {min, number, latn} إلى {max, number, latn}.",
       "refundFormat": "أدخل المبلغ المسترد رقمًا، مثل 500.",
       "refundTooHigh": "لا يمكن أن يتجاوز المبلغ المسترد المبلغ المدفوع ({amount}).",
-      "refundMethod": "اختر طريقة رد المبلغ."
+      "refundMethod": "اختر طريقة رد المبلغ.",
+      "referenceMax": "رقم المرجع لا يزيد عن {max, number, latn} حرفًا."
     }
   },
   "Payments": {

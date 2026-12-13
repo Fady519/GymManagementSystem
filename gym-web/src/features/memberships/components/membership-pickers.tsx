@@ -19,7 +19,7 @@ import { useLocalized } from "@/lib/localized";
 import { cn } from "@/lib/utils";
 import type { MemberListItem, PaymentMethod, PlanResponse } from "@/types";
 
-/** Four big buttons instead of a dropdown: one tap at the reception desk. */
+/** Big buttons (one per method) instead of a dropdown: one tap at the reception desk. */
 export function PaymentMethodPicker({
   id,
   value,
@@ -37,7 +37,7 @@ export function PaymentMethodPicker({
       id={id}
       role="radiogroup"
       aria-invalid={invalid || undefined}
-      className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+      className="grid grid-cols-2 gap-2 sm:grid-cols-3"
     >
       {PAYMENT_METHODS.map((method) => {
         const selected = value === method.value;

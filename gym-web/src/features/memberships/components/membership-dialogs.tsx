@@ -93,7 +93,7 @@ function RenewForm({ membership, onDone }: { membership: MembershipResponse; onD
     formState: { errors },
   } = useForm<RenewValues>({
     resolver: zodResolver(renewSchema(tErrors)),
-    defaultValues: { planId: "", notes: "" },
+    defaultValues: { planId: "", reference: "", notes: "" },
   });
 
   // A running membership: the renewal starts the moment it ends. An ended one: it starts now.
@@ -107,6 +107,7 @@ function RenewForm({ membership, onDone }: { membership: MembershipResponse; onD
         body: {
           planId: Number(values.planId),
           paymentMethod: values.paymentMethod,
+          reference: values.reference || null,
           notes: values.notes || null,
         },
       });
@@ -480,7 +481,7 @@ function CancelForm({
     resolver: zodResolver(
       cancelMembershipSchema(tErrors, membership.pricePaid, f.money(membership.pricePaid)),
     ),
-    defaultValues: { refundAmount: "", refundMethod: "", reason: "" },
+    defaultValues: { refundAmount: "", refundMethod: "", refundReference: "", reason: "" },
   });
   const refundText = useWatch({ control, name: "refundAmount" });
   const refund = Number(refundText) || 0;
@@ -493,6 +494,7 @@ function CancelForm({
         body: {
           refundAmount: amount > 0 ? amount : null,
           refundMethod: amount > 0 ? (values.refundMethod as PaymentMethod) : null,
+          refundReference: amount > 0 ? values.refundReference || null : null,
           reason: values.reason || null,
         },
       });

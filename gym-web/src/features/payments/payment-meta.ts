@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Banknote, CreditCard, Globe, Smartphone, type LucideIcon } from "lucide-react";
+import { Banknote, CreditCard, Globe, Landmark, Smartphone, Wallet, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { PaymentMethod, PaymentType } from "@/types";
 
@@ -14,6 +14,8 @@ export const PAYMENT_METHOD_ICON: Record<PaymentMethod, LucideIcon> = {
   Cash: Banknote,
   Card: CreditCard,
   InstaPay: Smartphone,
+  MobileWallet: Wallet,
+  BankTransfer: Landmark,
   Online: Globe,
 };
 
@@ -25,6 +27,8 @@ export const PAYMENT_METHODS: { value: PaymentMethod; icon: LucideIcon }[] = [
   { value: "Cash", icon: Banknote },
   { value: "Card", icon: CreditCard },
   { value: "InstaPay", icon: Smartphone },
+  { value: "MobileWallet", icon: Wallet },
+  { value: "BankTransfer", icon: Landmark },
   { value: "Online", icon: Globe },
 ];
 

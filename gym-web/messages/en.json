@@ -593,7 +593,9 @@
       "Cash": "Cash",
       "Card": "Card",
       "InstaPay": "InstaPay",
-      "Online": "Online"
+      "Online": "Online",
+      "MobileWallet": "Mobile wallet",
+      "BankTransfer": "Bank transfer"
     },
     "note": "Note",
     "emptyTitle": "No payments yet",
@@ -836,7 +838,9 @@
       "Cash": "Cash",
       "Card": "Card",
       "InstaPay": "InstaPay",
-      "Online": "Online"
+      "Online": "Online",
+      "MobileWallet": "Mobile wallet",
+      "BankTransfer": "Bank transfer"
     },
     "PaymentType": {
       "Purchase": "New membership",
@@ -2421,7 +2425,10 @@
       "plan": "Plan",
       "paidBy": "Paid by",
       "notes": "Notes (optional)",
-      "reason": "Reason (optional)"
+      "reason": "Reason (optional)",
+      "reference": "Reference / transaction no. (optional)",
+      "referencePlaceholder": "e.g. the InstaPay or transfer number",
+      "referenceHint": "Printed on the receipt and searchable later."
     },
     "pickers": {
       "plansError": "We couldn't load the plans. Close and try again.",
@@ -2495,7 +2502,8 @@
       "confirmRefund": "Cancel and refund {amount}",
       "done": "{name}'s membership was cancelled",
       "doneRefund": "{amount} refunded by {method}.",
-      "doneNoRefund": "No refund was given."
+      "doneNoRefund": "No refund was given.",
+      "refundReference": "Refund reference / transaction no. (optional)"
     },
     "errors": {
       "member": "Choose the member.",
@@ -2508,7 +2516,8 @@
       "daysRange": "The number of days must be {min}–{max}.",
       "refundFormat": "Enter the refund as a number, e.g. 500.",
       "refundTooHigh": "The refund can't be more than the {amount} paid.",
-      "refundMethod": "Choose how the refund is paid back."
+      "refundMethod": "Choose how the refund is paid back.",
+      "referenceMax": "The reference can be at most {max} characters."
     }
   },
   "Payments": {
