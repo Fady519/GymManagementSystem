@@ -105,6 +105,28 @@ namespace GymManagementBLL.BusinessServices.Implementation
             return await _sender.SendAsync(new EmailMessage(recipient.Email, recipient.Name, subject, html), ct);
         }
 
+        public async Task<bool> SendPaymentApprovedAsync(EmailRecipient recipient, string plan, string? planAr, decimal amount,
+            DateTime startUtc, DateTime endUtc, CancellationToken ct = default)
+        {
+            var language = EmailTemplates.NormalizeLanguage(recipient.Language);
+            var (subject, html) = EmailTemplates.PaymentApproved(await BrandAsync(ct), language, recipient.Name,
+                Pick(language, plan, planAr), EmailTemplates.FormatMoney(amount, language),
+                EmailTemplates.FormatDate(_gymTime.ToLocal(startUtc), language),
+                EmailTemplates.FormatDate(_gymTime.ToLocal(endUtc), language), PageLink(language, "/me"));
+            return await _sender.SendAsync(new EmailMessage(recipient.Email, recipient.Name, subject, html), ct);
+        }
+
+        public async Task<bool> SendPaymentRejectedAsync(EmailRecipient recipient, string plan, string? planAr, decimal amount,
+            string reason, CancellationToken ct = default)
+        {
+            var language = EmailTemplates.NormalizeLanguage(recipient.Language);
+            var gym = await SnapshotAsync(ct);
+            var (subject, html) = EmailTemplates.PaymentRejected(Brand(gym), language, recipient.Name,
+                Pick(language, plan, planAr), EmailTemplates.FormatMoney(amount, language), reason, gym?.Phone ?? "",
+                PageLink(language, "/me/pay"));
+            return await _sender.SendAsync(new EmailMessage(recipient.Email, recipient.Name, subject, html), ct);
+        }
+
         #region Helper Methods
 
         private static string Pick(string language, string english, string? arabic)

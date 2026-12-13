@@ -14,7 +14,8 @@ namespace GymManagementBLL.DTOs.Payments
         PaymentType Type,
         DateTime PaidAt,
         string? ReceivedBy,
-        string? Notes);
+        string? Notes,
+        string? Reference);
 
     /// <summary>
     /// Totals of every payment that matches the filters (not just the current page).

@@ -98,6 +98,7 @@ namespace GymManagementAPI.Infrastructure.Exports
                 new("Plan (Arabic)", p => p.PlanNameAr),
                 new("Type", p => p.Type.ToString()),
                 new("Method", p => p.Method.ToString()),
+                new("Reference", p => p.Reference),
                 // Refunds are negative here, so a SUM in Excel gives the net revenue directly.
                 new("Amount", p => p.Type == PaymentType.Refund ? -p.Amount : p.Amount),
                 new("Received By", p => p.ReceivedBy),

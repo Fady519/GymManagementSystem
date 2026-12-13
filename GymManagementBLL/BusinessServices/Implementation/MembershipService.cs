@@ -151,7 +151,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 return MembershipErrors.AlreadyHasMembership;
 
             var membership = NewMembership(request.MemberId, plan, start: now);
-            membership.Payments.Add(NewPayment(plan.Price, request.PaymentMethod, PaymentType.Purchase, staffUserId, request.Notes, now));
+            membership.Payments.Add(NewPayment(plan.Price, request.PaymentMethod, PaymentType.Purchase, staffUserId, request.Notes, now, request.Reference));
 
             // C1 fix: the membership and its payment are saved by ONE SaveChanges call.
             // EF wraps one SaveChanges in a database transaction: both rows are saved, or neither.
@@ -203,7 +203,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             }
 
             var renewal = NewMembership(current.MemberId, plan, start);
-            renewal.Payments.Add(NewPayment(plan.Price, request.PaymentMethod, PaymentType.Renewal, staffUserId, request.Notes, now));
+            renewal.Payments.Add(NewPayment(plan.Price, request.PaymentMethod, PaymentType.Renewal, staffUserId, request.Notes, now, request.Reference));
 
             _unitOfWork.GetRepository<Membership>().Add(renewal);
             await _unitOfWork.SaveChangesAsync(ct);
@@ -249,7 +249,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 freeze.EndedEarlyAt = now;
 
             if (refund > 0)
-                membership.Payments.Add(NewPayment(refund, request.RefundMethod!.Value, PaymentType.Refund, staffUserId, request.Reason, now));
+                membership.Payments.Add(NewPayment(refund, request.RefundMethod!.Value, PaymentType.Refund, staffUserId, request.Reason, now, request.RefundReference));
 
             await CancelUncoveredBookingsAsync(membership, now, ct);
 
@@ -450,14 +450,15 @@ namespace GymManagementBLL.BusinessServices.Implementation
         };
 
         private static Payment NewPayment(decimal amount, PaymentMethod method, PaymentType type,
-            int staffUserId, string? notes, DateTime now) => new()
+            int staffUserId, string? notes, DateTime now, string? reference) => new()
         {
             Amount = amount,
             Method = method,
             Type = type,
             PaidAt = now,
             ReceivedByUserId = staffUserId,
-            Notes = notes,
+            Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(),
+            Reference = string.IsNullOrWhiteSpace(reference) ? null : reference.Trim(),
         };
 
         #endregion

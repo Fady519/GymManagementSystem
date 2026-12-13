@@ -38,6 +38,7 @@ namespace GymManagementBLL.DTOs.Documents
         decimal Amount,
         decimal RefundedAmount,
         string? Notes,
+        string? Reference,
         string? ReceivedBy,
         int MemberId,
         string MemberNumber,

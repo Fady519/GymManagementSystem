@@ -154,6 +154,34 @@ namespace GymManagementBLL.BusinessServices.Implementation
         public Task<Result<GymSettingsResponse>> DeleteHeroImageAsync(CancellationToken ct = default)
             => DeleteImageAsync(s => s.HeroImageFile, (s, f) => s.HeroImageFile = f, ct);
 
+        public async Task<PaymentSettingsDto> GetPaymentSettingsAsync(CancellationToken ct = default)
+            => ToPaymentDto(await LoadForUpdateAsync(ct));
+
+        public async Task<Result<PaymentSettingsDto>> UpdatePaymentSettingsAsync(PaymentSettingsDto request, CancellationToken ct = default)
+        {
+            var settings = await LoadForUpdateAsync(ct);
+
+            static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+            settings.InstaPayEnabled = request.InstaPayEnabled;
+            settings.InstaPayAddress = Clean(request.InstaPayAddress);
+            settings.WalletEnabled = request.WalletEnabled;
+            settings.WalletNumbers = Clean(request.WalletNumbers);
+            settings.BankTransferEnabled = request.BankTransferEnabled;
+            settings.BankDetailsEn = Clean(request.BankDetailsEn);
+            settings.BankDetailsAr = Clean(request.BankDetailsAr);
+            settings.PaymentNotesEn = Clean(request.PaymentNotesEn);
+            settings.PaymentNotesAr = Clean(request.PaymentNotesAr);
+
+            await _unitOfWork.SaveChangesAsync(ct);
+            _cache.Invalidate();
+            return ToPaymentDto(settings);
+        }
+
+        private static PaymentSettingsDto ToPaymentDto(GymSettings s) => new(
+            s.InstaPayEnabled, s.InstaPayAddress, s.WalletEnabled, s.WalletNumbers, s.BankTransferEnabled,
+            s.BankDetailsEn, s.BankDetailsAr, s.PaymentNotesEn, s.PaymentNotesAr);
+
         #region Helper Methods
 
         /// <summary>Same checks as profile photos (JPG / PNG / WEBP from the real bytes, max 2 MB); the old file is deleted after the save.</summary>

@@ -1,6 +1,8 @@
 using FluentValidation;
 using GymManagementAPI.Infrastructure;
 using GymManagementAPI.Infrastructure.Exports;
+using GymManagementAPI.Infrastructure.Payments;
+using Microsoft.Extensions.Options;
 using GymManagementBLL.Abstractions;
 using GymManagementBLL.BusinessServices.Implementation;
 using GymManagementBLL.BusinessServices.Interfaces;
@@ -68,6 +70,19 @@ namespace GymManagementAPI.Extensions
             services.AddScoped<IVisitService, VisitService>();
             services.AddScoped<IReportService, ReportService>();
             services.AddScoped<IMembershipReminderService, MembershipReminderService>();
+            services.AddScoped<IPaymentRequestService, PaymentRequestService>();
+
+            // Online payments ("Payments:Gateway:Provider"): None (default, off), Fake (demo) or Paymob.
+            services.AddOptions<PaymentGatewayOptions>().BindConfiguration(PaymentGatewayOptions.SectionName);
+            services.AddOptions<PaymobOptions>().BindConfiguration(PaymobOptions.SectionName);
+            services.AddHttpClient<PaymobPaymentGateway>(client => client.Timeout = TimeSpan.FromSeconds(20));
+            services.AddScoped<IPaymentGateway>(sp =>
+                sp.GetRequiredService<IOptions<PaymentGatewayOptions>>().Value.Provider.ToLowerInvariant() switch
+                {
+                    "fake" => ActivatorUtilities.CreateInstance<FakePaymentGateway>(sp),
+                    "paymob" => sp.GetRequiredService<PaymobPaymentGateway>(),
+                    _ => new DisabledPaymentGateway(),
+                });
 
             // Daily membership expiry reminders ("Reminders" section).
             services.AddOptions<ReminderOptions>()

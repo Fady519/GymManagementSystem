@@ -508,3 +508,7 @@ logs/
 
 # Deployment secrets (publish profiles, connection strings, passwords): this machine only.
 /_deploy/
+
+# Private uploads (payment screenshots) and Data Protection keys
+GymManagementAPI/private-uploads/
+

@@ -44,13 +44,16 @@ namespace GymManagementBLL.DTOs.Memberships
         IReadOnlyList<MembershipFreezeResponse> Freezes);
 
     /// <summary>A new membership starting now, paid at the reception.</summary>
-    public sealed record CreateMembershipRequest(int MemberId, int PlanId, PaymentMethod PaymentMethod, string? Notes);
+    /// <param name="Reference">Optional transfer / transaction / POS receipt number (InstaPay, wallet, bank, card).</param>
+    public sealed record CreateMembershipRequest(int MemberId, int PlanId, PaymentMethod PaymentMethod, string? Notes,
+        string? Reference = null);
 
     /// <summary>PlanId is optional: empty = the same plan again, or another plan (upgrade).</summary>
-    public sealed record RenewMembershipRequest(int? PlanId, PaymentMethod PaymentMethod, string? Notes);
+    public sealed record RenewMembershipRequest(int? PlanId, PaymentMethod PaymentMethod, string? Notes, string? Reference = null);
 
     /// <summary>RefundAmount is optional (0 or empty = no refund). RefundMethod is required when there is a refund.</summary>
-    public sealed record CancelMembershipRequest(decimal? RefundAmount, PaymentMethod? RefundMethod, string? Reason);
+    public sealed record CancelMembershipRequest(decimal? RefundAmount, PaymentMethod? RefundMethod, string? Reason,
+        string? RefundReference = null);
 
     /// <summary>The freeze starts now and lasts this many days.</summary>
     public sealed record FreezeMembershipRequest(int Days, string? Reason);

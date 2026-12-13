@@ -34,6 +34,25 @@ namespace GymManagementAPI.Controllers
             return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
         }
 
+        /// <summary>The self-service payment details (InstaPay, mobile wallets, bank transfer) and which methods are on.</summary>
+        [HttpGet("payments")]
+        [ProducesResponseType<PaymentSettingsDto>(StatusCodes.Status200OK)]
+        public async Task<ActionResult<PaymentSettingsDto>> GetPayments(CancellationToken ct)
+            => Ok(await gymSettingsService.GetPaymentSettingsAsync(ct));
+
+        /// <summary>
+        /// Replaces the self-service payment details members see: InstaPay address, mobile wallet numbers, bank details
+        /// and notes (English / Arabic), each method with an on/off switch. A method needs its details to be switched on.
+        /// </summary>
+        [HttpPut("payments")]
+        [ProducesResponseType<PaymentSettingsDto>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+        public async Task<ActionResult<PaymentSettingsDto>> UpdatePayments(PaymentSettingsDto request, CancellationToken ct)
+        {
+            var result = await gymSettingsService.UpdatePaymentSettingsAsync(request, ct);
+            return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
+        }
+
         /// <summary>
         /// Replaces the opening hours: one row per day of the week (both times empty = closed) and the
         /// special-hours periods (e.g. Ramadan), which win over the regular hours on their dates.

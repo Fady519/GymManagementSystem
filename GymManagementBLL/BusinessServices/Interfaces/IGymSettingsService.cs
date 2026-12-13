@@ -24,5 +24,10 @@ namespace GymManagementBLL.BusinessServices.Interfaces
         /// <summary>Uploads / replaces the landing page hero image (JPG, PNG or WEBP, max 2 MB).</summary>
         Task<Result<GymSettingsResponse>> SetHeroImageAsync(Stream content, long length, CancellationToken ct = default);
         Task<Result<GymSettingsResponse>> DeleteHeroImageAsync(CancellationToken ct = default);
+
+        /// <summary>The self-service payment instructions (InstaPay, wallets, bank) and which methods are on.</summary>
+        Task<PaymentSettingsDto> GetPaymentSettingsAsync(CancellationToken ct = default);
+
+        Task<Result<PaymentSettingsDto>> UpdatePaymentSettingsAsync(PaymentSettingsDto request, CancellationToken ct = default);
     }
 }

@@ -36,6 +36,13 @@ namespace GymManagementBLL.Emails
                 ? local.ToString("dddd d MMMM yyyy", ArabicCulture)
                 : local.ToString("dddd d MMM yyyy", CultureInfo.InvariantCulture);
 
+        /// <summary>"EGP 1,200" / "1,200 ج.م" (Western digits, no decimals when the amount is whole).</summary>
+        public static string FormatMoney(decimal amount, string language)
+        {
+            var number = amount.ToString(amount == decimal.Truncate(amount) ? "#,0" : "#,0.00", CultureInfo.InvariantCulture);
+            return IsArabic(language) ? number + " ج.م" : "EGP " + number;
+        }
+
         public static (string Subject, string Html) Invite(EmailBrand brand, string language, string name, string role, string link, int days)
         {
             if (IsArabic(language))
@@ -180,6 +187,56 @@ namespace GymManagementBLL.Emails
                 Muted("Questions? Call us on " + E(phone) + ".");
 
             return ("Your " + brand.GymName + " membership ends soon", Layout(brand, body, English));
+        }
+
+        public static (string Subject, string Html) PaymentApproved(EmailBrand brand, string language, string name, string plan,
+            string amount, string localStart, string localEnd, string accountLink)
+        {
+            if (IsArabic(language))
+            {
+                var bodyAr =
+                    P("مرحبًا " + E(name) + "،") +
+                    P("استلمنا دفعتك وتم تفعيل اشتراكك. شكرًا لك!") +
+                    Details(brand, Arabic, ("الباقة", plan), ("المبلغ", amount), ("يبدأ في", localStart), ("ينتهي في", localEnd)) +
+                    Button(brand, "حسابي", accountLink, "أو افتح هذا الرابط:");
+
+                return ("تم تأكيد الدفع: " + plan, Layout(brand, bodyAr, Arabic));
+            }
+
+            var body =
+                P("Hi " + E(name) + ",") +
+                P("We received your payment and your membership is confirmed. Thank you!") +
+                Details(brand, English, ("Plan", plan), ("Amount", amount), ("Starts", localStart), ("Ends", localEnd)) +
+                Button(brand, "Open my account", accountLink, "Or open this link:");
+
+            return ("Payment confirmed: " + plan, Layout(brand, body, English));
+        }
+
+        public static (string Subject, string Html) PaymentRejected(EmailBrand brand, string language, string name, string plan,
+            string amount, string reason, string phone, string payLink)
+        {
+            if (IsArabic(language))
+            {
+                var bodyAr =
+                    P("مرحبًا " + E(name) + "،") +
+                    P("لم نتمكن من تأكيد طلب الدفع الخاص بك:") +
+                    Details(brand, Arabic, ("الباقة", plan), ("المبلغ", amount), ("السبب", reason)) +
+                    P("يمكنك إرسال طلب جديد بعد التأكد من بيانات التحويل، أو التواصل معنا.") +
+                    Button(brand, "إرسال طلب جديد", payLink, "أو افتح هذا الرابط:") +
+                    Muted("للاستفسار: " + E(phone));
+
+                return ("لم يتم تأكيد طلب الدفع", Layout(brand, bodyAr, Arabic));
+            }
+
+            var body =
+                P("Hi " + E(name) + ",") +
+                P("We couldn't confirm your payment request:") +
+                Details(brand, English, ("Plan", plan), ("Amount", amount), ("Reason", reason)) +
+                P("You can send a new request after checking the transfer details, or contact us.") +
+                Button(brand, "Send a new request", payLink, "Or open this link:") +
+                Muted("Questions? Call us on " + E(phone) + ".");
+
+            return ("Your payment request was not confirmed", Layout(brand, body, English));
         }
 
         #region Helpers

@@ -235,4 +235,25 @@ namespace GymManagementBLL.Validators.Settings
                 .WithMessage("The total freeze limit can't be smaller than one freeze.");
         }
     }
+
+    public sealed class PaymentSettingsDtoValidator : AbstractValidator<PaymentSettingsDto>
+    {
+        public PaymentSettingsDtoValidator()
+        {
+            RuleFor(x => x.InstaPayAddress).MaximumLength(100);
+            RuleFor(x => x.WalletNumbers).MaximumLength(300);
+            RuleFor(x => x.BankDetailsEn).MaximumLength(500);
+            RuleFor(x => x.BankDetailsAr).MaximumLength(500);
+            RuleFor(x => x.PaymentNotesEn).MaximumLength(500);
+            RuleFor(x => x.PaymentNotesAr).MaximumLength(500);
+
+            // A method can only be switched on with the details members need to pay.
+            RuleFor(x => x.InstaPayAddress).NotEmpty().When(x => x.InstaPayEnabled)
+                .WithMessage("Type the InstaPay address (or phone number) to switch InstaPay on.");
+            RuleFor(x => x.WalletNumbers).NotEmpty().When(x => x.WalletEnabled)
+                .WithMessage("Type at least one wallet number to switch mobile wallets on.");
+            RuleFor(x => x.BankDetailsEn).NotEmpty().When(x => x.BankTransferEnabled && string.IsNullOrWhiteSpace(x.BankDetailsAr))
+                .WithMessage("Type the bank account details to switch bank transfers on.");
+        }
+    }
 }

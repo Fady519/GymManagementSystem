@@ -61,6 +61,25 @@ namespace GymManagementBLL.DTOs.Settings
         string? BrandColor = null,
         string? MapEmbedUrl = null);
 
+    /// <summary>
+    /// Where members send money for the self-service "pay for a plan" page. A method is offered only when it is
+    /// switched on AND its details are filled in. Texts are trimmed; empty = null.
+    /// </summary>
+    /// <param name="InstaPayAddress">The InstaPay address (IPA, e.g. gym@instapay) or the linked phone number.</param>
+    /// <param name="WalletNumbers">Mobile wallet number(s), one per line (e.g. "Vodafone Cash: 010 1234 5678").</param>
+    /// <param name="BankDetailsEn">Bank, account name, account number / IBAN (English).</param>
+    /// <param name="PaymentNotesEn">Extra instructions shown with every method (English).</param>
+    public sealed record PaymentSettingsDto(
+        bool InstaPayEnabled,
+        string? InstaPayAddress,
+        bool WalletEnabled,
+        string? WalletNumbers,
+        bool BankTransferEnabled,
+        string? BankDetailsEn,
+        string? BankDetailsAr,
+        string? PaymentNotesEn,
+        string? PaymentNotesAr);
+
     /// <summary>The regular hours of one day. Both times null = closed that day.</summary>
     public sealed record OpeningHoursDto(DayOfWeek Day, TimeOnly? OpensAt, TimeOnly? ClosesAt);
 

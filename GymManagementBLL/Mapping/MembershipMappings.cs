@@ -52,7 +52,8 @@ namespace GymManagementBLL.Mapping
                 p.Type,
                 p.PaidAt,
                 p.ReceivedByUser != null ? p.ReceivedByUser.FullName : null,
-                p.Notes);
+                p.Notes,
+                p.Reference);
 
         public static readonly Expression<Func<MembershipFreeze, MembershipFreezeResponse>> FreezeToResponse = f =>
             new MembershipFreezeResponse(f.Id, f.StartDate, f.EndDate, f.Days, f.Reason, f.EndedEarlyAt);

@@ -37,5 +37,13 @@ namespace GymManagementBLL.BusinessServices.Interfaces
         /// <summary>"Your membership ends in N days".</summary>
         Task<bool> SendExpiryReminderAsync(EmailRecipient recipient, string plan, string? planAr, DateTime endUtc, int daysLeft,
             CancellationToken ct = default);
+
+        /// <summary>"We received your payment": a self-service payment request was approved (or paid online).</summary>
+        Task<bool> SendPaymentApprovedAsync(EmailRecipient recipient, string plan, string? planAr, decimal amount,
+            DateTime startUtc, DateTime endUtc, CancellationToken ct = default);
+
+        /// <summary>"We couldn't confirm your payment", with the reason staff typed.</summary>
+        Task<bool> SendPaymentRejectedAsync(EmailRecipient recipient, string plan, string? planAr, decimal amount,
+            string reason, CancellationToken ct = default);
     }
 }

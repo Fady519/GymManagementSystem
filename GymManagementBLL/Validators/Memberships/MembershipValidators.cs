@@ -13,6 +13,7 @@ namespace GymManagementBLL.Validators.Memberships
             RuleFor(x => x.PlanId).GreaterThan(0);
             RuleFor(x => x.PaymentMethod).IsInEnum();
             RuleFor(x => x.Notes).MaximumLength(500);
+            RuleFor(x => x.Reference).MaximumLength(100);
         }
     }
 
@@ -23,6 +24,7 @@ namespace GymManagementBLL.Validators.Memberships
             RuleFor(x => x.PlanId).GreaterThan(0).When(x => x.PlanId is not null);
             RuleFor(x => x.PaymentMethod).IsInEnum();
             RuleFor(x => x.Notes).MaximumLength(500);
+            RuleFor(x => x.Reference).MaximumLength(100);
         }
     }
 
@@ -39,6 +41,7 @@ namespace GymManagementBLL.Validators.Memberships
             RuleFor(x => x.RefundMethod).IsInEnum().When(x => x.RefundMethod is not null);
 
             RuleFor(x => x.Reason).MaximumLength(200);
+            RuleFor(x => x.RefundReference).MaximumLength(100);
         }
     }
 
