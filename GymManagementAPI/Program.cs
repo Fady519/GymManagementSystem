@@ -37,6 +37,14 @@ if (args.Contains("--seed-demo"))
     return;
 }
 
+// One-off command: tops up an existing demo database so every list has ~5+ rows (additive, safe to re-run).
+// dotnet run --project GymManagementAPI -- --seed-demo-extras [--ConnectionStrings:DefaultConnection="..."]
+if (args.Contains("--seed-demo-extras"))
+{
+    await app.SeedDemoDataExtrasAsync();
+    return;
+}
+
 // ---- HTTP pipeline (order matters) ----
 
 // In production the browser talks to the Next.js server (Vercel), and Next.js forwards /api to us.

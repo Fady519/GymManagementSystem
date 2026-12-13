@@ -255,5 +255,33 @@ namespace GymManagementAPI.Extensions
 
             app.Logger.LogInformation("Demo data: {Result}", message);
         }
+
+        /// <summary>
+        /// One-off command: dotnet run --project GymManagementAPI -- --seed-demo-extras
+        /// (another database: add --ConnectionStrings:DefaultConnection="..." or set ConnectionStrings__DefaultConnection).
+        /// Brings the database up to date, then tops up the demo data so every list has ~5+ rows (see DemoDataExtrasSeeding).
+        /// Additive and idempotent: a second run adds nothing.
+        /// </summary>
+        public static async Task SeedDemoDataExtrasAsync(this WebApplication app)
+        {
+            // Say which database is about to be changed (server + name only, never the full connection string).
+            await using (var probe = app.Services.CreateAsyncScope())
+            {
+                var connection = probe.ServiceProvider.GetRequiredService<GymDbContext>().Database.GetDbConnection();
+                app.Logger.LogInformation("Demo data extras: target database {Database} on {Server}", connection.Database, connection.DataSource);
+            }
+
+            await app.MigrateAndSeedAsync();
+
+            await using var scope = app.Services.CreateAsyncScope();
+            var services = scope.ServiceProvider;
+
+            var message = await DemoDataExtrasSeeding.SeedAsync(
+                services.GetRequiredService<GymDbContext>(),
+                services.GetRequiredService<GymTimeZone>().Zone,
+                services.GetRequiredService<IClock>().UtcNow);
+
+            app.Logger.LogInformation("Demo data extras: {Result}", message);
+        }
     }
 }
