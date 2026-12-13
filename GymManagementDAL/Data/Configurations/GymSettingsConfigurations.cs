@@ -53,6 +53,17 @@ namespace GymManagementDAL.Data.Configurations
             builder.Property(x => x.MapEmbedUrl).HasMaxLength(1000).IsUnicode(false);
             builder.Property(x => x.ExpiryReminderDays).HasDefaultValue(3);
 
+            // Self-service payment instructions (all methods off until the admin fills them in).
+            builder.Property(x => x.InstaPayEnabled).HasDefaultValue(false);
+            builder.Property(x => x.InstaPayAddress).HasMaxLength(100).IsUnicode();
+            builder.Property(x => x.WalletEnabled).HasDefaultValue(false);
+            builder.Property(x => x.WalletNumbers).HasMaxLength(300).IsUnicode();
+            builder.Property(x => x.BankTransferEnabled).HasDefaultValue(false);
+            builder.Property(x => x.BankDetailsEn).HasMaxLength(500).IsUnicode();
+            builder.Property(x => x.BankDetailsAr).HasMaxLength(500).IsUnicode();
+            builder.Property(x => x.PaymentNotesEn).HasMaxLength(500).IsUnicode();
+            builder.Property(x => x.PaymentNotesAr).HasMaxLength(500).IsUnicode();
+
             // Defaults = the old appsettings values (SessionRules / MembershipRules), so an existing
             // database gets exactly the rules it had before.
             builder.Property(x => x.MaxSessionCapacity).HasDefaultValue(25);

@@ -32,6 +32,7 @@ namespace GymManagementDAL.Data.Contexts
         public DbSet<Membership> Memberships => Set<Membership>();
         public DbSet<Booking> Bookings => Set<Booking>();
         public DbSet<Payment> Payments => Set<Payment>();
+        public DbSet<PaymentRequest> PaymentRequests => Set<PaymentRequest>();
         public DbSet<MembershipFreeze> MembershipFreezes => Set<MembershipFreeze>();
         public DbSet<CheckIn> CheckIns => Set<CheckIn>();
         public DbSet<GymSettings> GymSettings => Set<GymSettings>();

@@ -52,6 +52,28 @@ namespace GymManagementDAL.Entities
         /// <summary>Members get an expiry reminder email this many days before their membership ends.</summary>
         public int ExpiryReminderDays { get; set; } = 3;
 
+        // ---- Self-service payments: where members send money (each method can be switched off) ----
+
+        public bool InstaPayEnabled { get; set; }
+
+        /// <summary>The InstaPay address (IPA, e.g. powerfitness@instapay) or the phone number linked to it.</summary>
+        public string? InstaPayAddress { get; set; }
+
+        public bool WalletEnabled { get; set; }
+
+        /// <summary>Mobile wallet number(s), e.g. "Vodafone Cash 010 1234 5678". Free text, one per line.</summary>
+        public string? WalletNumbers { get; set; }
+
+        public bool BankTransferEnabled { get; set; }
+
+        /// <summary>Bank name, account name, account number / IBAN, in each language.</summary>
+        public string? BankDetailsEn { get; set; }
+        public string? BankDetailsAr { get; set; }
+
+        /// <summary>Extra instructions shown with every method (e.g. "write your phone number in the transfer note").</summary>
+        public string? PaymentNotesEn { get; set; }
+        public string? PaymentNotesAr { get; set; }
+
         // ---- Business rules (were the SessionRules / MembershipRules appsettings sections) ----
 
         /// <summary>Max people in one session. The Sessions table also allows at most 25.</summary>

@@ -26,5 +26,8 @@ namespace GymManagementDAL.Entities
         public ApplicationUser? ReceivedByUser { get; set; }
 
         public string? Notes { get; set; }
+
+        /// <summary>Transfer / transaction / POS receipt number (InstaPay, wallet, bank, card or the gateway's id).</summary>
+        public string? Reference { get; set; }
     }
 }

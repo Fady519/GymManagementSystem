@@ -12,6 +12,7 @@ namespace GymManagementDAL.Data.Configurations
             builder.Property(x => x.Method).HasConversion<string>().HasMaxLength(20);
             builder.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
             builder.Property(x => x.Notes).HasMaxLength(500).IsUnicode();
+            builder.Property(x => x.Reference).HasMaxLength(100).IsUnicode();
 
             builder.ToTable(t => t.HasCheckConstraint("CK_Payments_Amount", "Amount > 0"));
 
