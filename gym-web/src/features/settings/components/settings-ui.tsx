@@ -9,7 +9,7 @@ import { FormField, fieldProps } from "@/components/shared/form-field";
 import { cn } from "@/lib/utils";
 
 /** The parts of the settings page; each one is its own form with its own Save button. */
-export const SETTINGS_SECTIONS = ["identity", "texts", "hours", "rules"] as const;
+export const SETTINGS_SECTIONS = ["identity", "texts", "hours", "rules", "payments"] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 /** What every section form gets from the page. */

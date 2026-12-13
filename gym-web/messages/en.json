@@ -297,7 +297,8 @@
       "texts": "Website texts",
       "hours": "Opening hours",
       "rules": "Business rules",
-      "unsaved": "(unsaved changes)"
+      "unsaved": "(unsaved changes)",
+      "payments": "Payments"
     },
     "brand": {
       "title": "Brand colour",
@@ -2748,6 +2749,51 @@
       "attended": "Attended",
       "noShows": "No-shows",
       "rate": "Attendance"
+    }
+  },
+  "PaymentSettings": {
+    "intro": "Members see these details on the “Pay for a plan” page when they pay for a plan themselves. Turn on only the methods you accept; a method that is off isn't offered to members.",
+    "on": "On",
+    "off": "Off",
+    "count": "{count} / {max}",
+    "instaPay": {
+      "title": "InstaPay",
+      "hint": "Members send the plan price to this InstaPay address, then type the transaction number so you can check it.",
+      "enabled": "Accept InstaPay",
+      "address": "InstaPay address",
+      "addressHint": "The InstaPay address (IPA) or the phone number linked to it.",
+      "addressPlaceholder": "e.g. yourgym@instapay"
+    },
+    "wallet": {
+      "title": "Mobile wallet",
+      "hint": "Vodafone Cash, Orange Cash, Etisalat Cash, WE Pay… Members transfer to one of these numbers.",
+      "enabled": "Accept mobile wallets",
+      "numbers": "Wallet numbers",
+      "numbersHint": "One number per line; you can add the wallet name.",
+      "numbersPlaceholder": "01012345678 (Vodafone Cash)"
+    },
+    "bank": {
+      "title": "Bank transfer",
+      "hint": "Members transfer to this bank account. Write the details in English, Arabic or both; members see the ones in their language.",
+      "enabled": "Accept bank transfers",
+      "detailsEn": "Bank details (English)",
+      "detailsAr": "Bank details (Arabic)",
+      "detailsPlaceholder": "Bank name, account name, account number / IBAN"
+    },
+    "notes": {
+      "title": "Notes for members",
+      "hint": "Optional. Shown under the payment details, e.g. when the membership starts after you check the transfer.",
+      "en": "English",
+      "ar": "Arabic"
+    },
+    "saved": "Payment settings saved",
+    "savedBody": "Members see the new details on the “Pay for a plan” page right away.",
+    "loadError": "We couldn't load the payment settings.",
+    "errors": {
+      "max": "At most {max} characters.",
+      "instaPay": "Type the InstaPay address to switch InstaPay on.",
+      "wallet": "Type at least one wallet number to switch mobile wallets on.",
+      "bank": "Type the bank account details (in English or Arabic) to switch bank transfers on."
     }
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Clock, ExternalLink, Megaphone, Scale, Store } from "lucide-react";
+import { Clock, ExternalLink, Megaphone, Scale, Store, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,6 +11,7 @@ import { QueryError } from "@/components/shared/query-error";
 import { BrandingImages } from "@/features/settings/components/branding-images";
 import { HoursForm } from "@/features/settings/components/hours-form";
 import { IdentityForm } from "@/features/settings/components/identity-form";
+import { PaymentsSettingsSection } from "@/features/settings/components/payments-form";
 import { RulesForm } from "@/features/settings/components/rules-form";
 import {
   SETTINGS_SECTIONS,
@@ -27,11 +28,13 @@ const ICONS: Record<SettingsSection, React.ReactNode> = {
   texts: <Megaphone />,
   hours: <Clock />,
   rules: <Scale />,
+  payments: <Wallet />,
 };
 
 /**
- * Admin page: everything the public website shows and the gym's business rules, in four sections
- * (GET /api/settings/gym). Each section is its own form with its own Save button, so saving one never
+ * Admin page: everything the public website shows, the gym's business rules and the self-service
+ * payment details, in five sections (GET /api/settings/gym; the payments section loads
+ * GET /api/settings/payments itself). Each section is its own form with its own Save button, so saving one never
  * touches unsaved changes in another. The open section is kept in the URL (?section=hours).
  */
 export function GymSettingsAdmin() {
@@ -49,6 +52,7 @@ export function GymSettingsAdmin() {
     texts: false,
     hours: false,
     rules: false,
+    payments: false,
   });
   // One stable callback per section, so the forms' effects don't run on every render.
   const [onDirty] = useState(() => {
@@ -59,6 +63,7 @@ export function GymSettingsAdmin() {
       texts: make("texts"),
       hours: make("hours"),
       rules: make("rules"),
+      payments: make("payments"),
     };
   });
 
@@ -143,6 +148,9 @@ export function GymSettingsAdmin() {
           </TabsContent>
           <TabsContent value="rules" forceMount className="data-[state=inactive]:hidden">
             <RulesForm settings={settings.data} onDirtyChange={onDirty.rules} />
+          </TabsContent>
+          <TabsContent value="payments" forceMount className="data-[state=inactive]:hidden">
+            <PaymentsSettingsSection onDirtyChange={onDirty.payments} />
           </TabsContent>
         </Tabs>
       )}
