@@ -30,6 +30,7 @@ namespace GymManagement.Tests.Infrastructure
         public const string DefaultPassword = "Test@12345";
 
         public static readonly string UploadsPath = Path.Combine(Path.GetTempPath(), "gym-tests-uploads");
+        public static readonly string PrivateUploadsPath = Path.Combine(Path.GetTempPath(), "gym-tests-private-uploads");
 
         private readonly ConcurrentDictionary<string, string> _tokensByRole = new();
 
@@ -56,6 +57,7 @@ namespace GymManagement.Tests.Infrastructure
 
                     // Uploaded test photos go to a temp folder, not the project's uploads folder.
                     ["FileStorage:RootPath"] = UploadsPath,
+                    ["FileStorage:PrivateRootPath"] = PrivateUploadsPath,
 
                     // The daily reminder job stays off; tests call IMembershipReminderService themselves.
                     ["Reminders:Enabled"] = "false",

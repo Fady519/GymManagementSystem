@@ -1,4 +1,4 @@
-using GymManagement.Tests.Infrastructure;
+﻿using GymManagement.Tests.Infrastructure;
 using GymManagementBLL.DTOs.Account;
 using GymManagementBLL.DTOs.Auth;
 using GymManagementBLL.DTOs.Plans;
@@ -20,7 +20,6 @@ namespace GymManagement.Tests.Users
     [Collection(ApiCollection.Name)]
     public sealed class AccountProfileTests(ApiFactory factory) : IAsyncLifetime
     {
-        private static readonly byte[] JpegHeader = [0xFF, 0xD8, 0xFF, 0xE0];
 
         private HttpClient _admin = null!;
 
@@ -30,9 +29,7 @@ namespace GymManagement.Tests.Users
 
         private static MultipartFormDataContent Photo(byte[]? content = null)
         {
-            var bytes = content ?? new byte[512];
-            if (content is null)
-                JpegHeader.CopyTo(bytes, 0);
+            var bytes = content ?? TestImages.Jpeg(512);
 
             var file = new ByteArrayContent(bytes);
             file.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");

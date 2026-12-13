@@ -1,5 +1,6 @@
 using GymManagement.Tests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using System.Net;
 
 namespace GymManagement.Tests.Security
@@ -8,6 +9,13 @@ namespace GymManagement.Tests.Security
     [Collection(ApiCollection.Name)]
     public sealed class SwaggerToggleTests(ApiFactory factory)
     {
+        /// <summary>Production refuses to start with the test JWT key (ProductionSafetyChecks), so these runs get a random one.</summary>
+        private static void UseProductionSafeSecrets(IWebHostBuilder builder)
+            => builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Jwt:Key"] = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48)),
+            }));
+
         [Fact]
         public async Task Swagger_IsOn_ByDefaultOutsideProduction()
         {
@@ -24,6 +32,7 @@ namespace GymManagement.Tests.Security
             await using var app = factory.WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment(environment);
+                UseProductionSafeSecrets(builder);
                 if (enabled is not null)
                     builder.UseSetting("Swagger:Enabled", enabled);
             });
@@ -41,6 +50,7 @@ namespace GymManagement.Tests.Security
             await using var app = factory.WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Production");
+                UseProductionSafeSecrets(builder);
                 builder.UseSetting("Swagger:Enabled", "true");
             });
 

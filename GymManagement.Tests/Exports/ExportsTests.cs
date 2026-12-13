@@ -55,6 +55,7 @@ namespace GymManagement.Tests.Exports
             var cell = workbook.Worksheet("Members").Cell(2, 2);
             Assert.False(cell.HasFormula);
             Assert.Equal(name, cell.GetString());
+            Assert.True(cell.Style.IncludeQuotePrefix); // stays text even after editing the cell in Excel
         }
 
         #endregion
@@ -105,6 +106,8 @@ namespace GymManagement.Tests.Exports
         [InlineData("=1+1", "'=1+1")]                 // CSV injection: shown as text, not run as a formula
         [InlineData("+201001234567", "'+201001234567")]
         [InlineData("@SUM(A1)", "'@SUM(A1)")]
+        [InlineData("  =1+1", "'  =1+1")]              // spreadsheets skip leading spaces before a formula
+        [InlineData("-cmd", "'-cmd")]
         [InlineData("Cairo, Egypt", "\"Cairo, Egypt\"")]
         [InlineData("He said \"hi\"", "\"He said \"\"hi\"\"\"")]
         [InlineData("line1\nline2", "\"line1\nline2\"")]

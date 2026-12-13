@@ -1,4 +1,4 @@
-using GymManagement.Tests.Infrastructure;
+﻿using GymManagement.Tests.Infrastructure;
 using GymManagementBLL.Common;
 using GymManagementBLL.DTOs.Common;
 using GymManagementBLL.DTOs.Members;
@@ -16,7 +16,6 @@ namespace GymManagement.Tests.Members
     public sealed class MembersEndpointsTests(ApiFactory factory) : IAsyncLifetime
     {
         // The first bytes of real files ("magic bytes"): the API checks these, not the file name.
-        private static readonly byte[] JpegHeader = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46];
         private static readonly byte[] ExeHeader = [0x4D, 0x5A, 0x90, 0x00]; // "MZ"
 
         private HttpClient _admin = null!;
@@ -60,12 +59,7 @@ namespace GymManagement.Tests.Members
             return _admin.PutAsync($"/api/members/{memberId}/photo", form);
         }
 
-        private static byte[] FakeJpeg(int size)
-        {
-            var bytes = new byte[size];
-            JpegHeader.CopyTo(bytes, 0);
-            return bytes;
-        }
+        private static byte[] FakeJpeg(int size) => TestImages.Jpeg(size);
 
         private async Task<int> FirstPlanIdAsync()
         {
