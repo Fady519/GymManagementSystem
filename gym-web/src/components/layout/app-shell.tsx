@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Menu } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -31,12 +32,15 @@ import { AREA_HOME, areaOfPath } from "@/lib/roles";
 function useRedirectTarget(): string | null {
   const { status, user, area, endReason } = useAuth();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   if (status === "unknown") return null;
 
   if (status === "anonymous" || !user || !area) {
     if (endReason === "logout") return "/login";
-    const next = encodeURIComponent(pathname);
+    // Keep the query too (e.g. /me/pay?plan=3), so login brings them back to the same choice.
+    const query = searchParams.toString();
+    const next = encodeURIComponent(query ? `${pathname}?${query}` : pathname);
     return endReason === "expired" ? `/login?next=${next}&expired=1` : `/login?next=${next}`;
   }
 

@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { ACCOUNT_NAV, AREA_NAV, isNavActive, type NavItem } from "@/components/layout/nav-config";
 import { useAuth } from "@/features/auth/hooks";
+import { PaymentRequestsNavBadge } from "@/features/payment-requests/components/payment-requests-nav-badge";
 import { Link, usePathname } from "@/i18n/navigation";
 import { AREA_HOME, roleKey, type Area } from "@/lib/roles";
 import { cn } from "@/lib/utils";
@@ -41,6 +42,7 @@ export function SidebarNav({ area, onNavigate }: { area: Area; onNavigate?: () =
         >
           <Icon className="size-4" />
           {t(item.label)}
+          {item.badge === "paymentRequests" && <PaymentRequestsNavBadge active={active} />}
         </Link>
       </li>
     );

@@ -9,6 +9,7 @@ import {
   History,
   Home,
   IdCard,
+  Inbox,
   LayoutDashboard,
   QrCode,
   Receipt,
@@ -19,6 +20,7 @@ import {
   UserCog,
   UserRound,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import type { Messages } from "next-intl";
@@ -37,6 +39,8 @@ export type NavItem = {
   icon: LucideIcon;
   activeUnder?: string[];
   superAdminOnly?: boolean;
+  /** A live count shown next to the label (e.g. transfers waiting for review). */
+  badge?: "paymentRequests";
 };
 
 /**
@@ -51,6 +55,12 @@ export const AREA_NAV: Record<Area, NavItem[]> = {
     { href: "/dashboard/sessions", label: "classes", icon: CalendarDays },
     { href: "/dashboard/memberships", label: "memberships", icon: IdCard },
     { href: "/dashboard/payments", label: "payments", icon: Receipt },
+    {
+      href: "/dashboard/payment-requests",
+      label: "paymentRequests",
+      icon: Inbox,
+      badge: "paymentRequests",
+    },
     { href: "/dashboard/check-ins", label: "attendanceLog", icon: ClipboardList },
     { href: "/dashboard/reports", label: "reports", icon: ChartNoAxesCombined },
     { href: "/dashboard/trainers", label: "trainers", icon: Dumbbell },
@@ -75,6 +85,12 @@ export const AREA_NAV: Record<Area, NavItem[]> = {
     { href: "/me/classes", label: "bookClass", icon: CalendarPlus },
     { href: "/me/bookings", label: "myBookings", icon: CalendarCheck2 },
     { href: "/me/payments", label: "myPayments", icon: Receipt },
+    {
+      href: "/me/pay",
+      label: "payForPlan",
+      icon: Wallet,
+      activeUnder: ["/me/payment-requests"],
+    },
     { href: "/me/profile", label: "profile", icon: UserRound },
   ],
 };

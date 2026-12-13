@@ -23,6 +23,7 @@ import { QueryError } from "@/components/shared/query-error";
 import { useAuth } from "@/features/auth/hooks";
 import { MembershipStateBadge } from "@/components/shared/membership-state-badge";
 import { useMyBookings, useMyMemberships } from "@/features/member-portal/queries";
+import { PayForPlanCta } from "@/features/payment-requests/components/pay-for-plan-cta";
 import { MyVisits } from "@/features/visits/components/member-visits";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
@@ -332,6 +333,8 @@ export function MemberOverview() {
       ) : (
         <MembershipCard {...pickCurrent(memberships.data)} />
       )}
+
+      {memberships.data && <PayForPlanCta memberships={memberships.data} />}
 
       <QuickActions />
 

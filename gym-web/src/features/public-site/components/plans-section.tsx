@@ -1,4 +1,4 @@
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,7 @@ export function PlansSection({ plans }: { plans: PlanResponse[] | null }) {
 
 function PlanCards({ plans }: { plans: PlanResponse[] }) {
   const t = useTranslations("Home.plans");
+  const tPay = useTranslations("PayForPlan.landing");
   const locale = useLocale();
   const f = useFormat();
 
@@ -114,10 +115,16 @@ function PlanCards({ plans }: { plans: PlanResponse[] }) {
                 </ul>
               )}
             </CardContent>
-            <CardFooter>
+            <CardFooter className="flex-col gap-2">
               <Button className="w-full" variant={isBest ? "default" : "outline"} asChild>
                 <Link href="/register">
                   {t("cta")} <ArrowRight className="rtl:rotate-180" />
+                </Link>
+              </Button>
+              {/* Members pay from their account; visitors are sent to log in first and come back here. */}
+              <Button className="w-full" variant="ghost" size="sm" asChild>
+                <Link href={{ pathname: "/me/pay", query: { plan: plan.id } }}>
+                  <Wallet /> {tPay("payOnline")}
                 </Link>
               </Button>
             </CardFooter>
