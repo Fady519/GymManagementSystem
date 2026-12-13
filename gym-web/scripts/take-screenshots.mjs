@@ -117,7 +117,15 @@ async function logIn(page, email) {
   await shot(page, "admin-settings-branding");
   await page.goto(`${BASE_URL}/en/dashboard/settings?section=hours`);
   await shot(page, "admin-settings-hours");
+  await page.goto(`${BASE_URL}/en/dashboard/settings?section=payments`);
+  await shot(page, "admin-settings-payments");
   await page.setViewportSize(DESKTOP);
+
+  // Self-service payment requests waiting for review.
+  await page.goto(`${BASE_URL}/en/dashboard/payment-requests`);
+  await shot(page, "admin-payment-requests");
+  await page.goto(`${BASE_URL}/ar/dashboard/payment-requests`);
+  await shot(page, "admin-payment-requests-arabic");
 
   // Printable membership card and payment receipt.
   await page.goto(`${BASE_URL}/en/dashboard/members/1/card`);
@@ -150,6 +158,13 @@ async function logIn(page, email) {
   await shot(page, "member-portal-arabic");
   await page.goto(`${BASE_URL}/en/me/classes`);
   await shot(page, "member-classes");
+  // Pick the first plan so the payment methods and the gym's transfer details show.
+  for (const [locale, suffix] of [["en", ""], ["ar", "-arabic"]]) {
+    await page.goto(`${BASE_URL}/${locale}/me/pay`);
+    await settle(page);
+    await page.locator('[role="radio"]').first().click().catch(() => {});
+    await shot(page, `member-pay${suffix}`, { fullPage: true });
+  }
   await page.context().close();
 
   const mobile = await newPage({ viewport: MOBILE, mobile: true });

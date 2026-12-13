@@ -13,7 +13,7 @@
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-481%20passing-16A34A?style=flat-square&logo=xunit&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-524%20passing-16A34A?style=flat-square&logo=xunit&logoColor=white)
 
 **A real gym, end to end:** a public website, an admin dashboard for the front desk,<br/>
 a portal for trainers and a portal for members — in English and Arabic (RTL), light and dark.
@@ -74,6 +74,10 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
     <td><img src=".github/screenshots/admin-settings-hours.png" alt="Opening hours settings"/><p align="center"><b>Opening hours</b> — per day, plus dated special hours (e.g. Ramadan)</p></td>
     <td><img src=".github/screenshots/admin-reports-arabic.png" alt="Reports in Arabic"/><p align="center"><b>Reports in Arabic</b> — every page is bilingual and right-to-left</p></td>
   </tr>
+  <tr>
+    <td><img src=".github/screenshots/member-pay.png" alt="Member pays for a plan"/><p align="center"><b>Pay for a plan</b> — InstaPay, mobile wallet or bank transfer with the gym's details, or card online</p></td>
+    <td><img src=".github/screenshots/admin-payment-requests.png" alt="Payment requests inbox"/><p align="center"><b>Payment requests</b> — check the reference and screenshot, then approve or reject</p></td>
+  </tr>
 </table>
 
 <p align="center">
@@ -98,6 +102,7 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
 - Plans, programs and classes have English and Arabic names/descriptions; each page shows the visitor's language (falling back to the other one).
 - Optional Google Maps embed in the contact section, loaded only when the visitor clicks it (no Google request before that).
 - Self sign-up for new members; SEO metadata, sitemap and Open Graph previews.
+- Each plan card has a "Pay online" button that takes the member to the self-service payment page.
 </details>
 
 <details>
@@ -106,7 +111,8 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
 - **Dashboard:** KPIs and charts (revenue vs refunds, member growth, plan mix, check-ins), with period comparison.
 - **Members:** multi-step create wizard (online account + invite in the same step), profile photo upload, health record. Works without a mail server: when the invite email can't be sent the admin gets the one-time link (copy / WhatsApp), or sets a temporary password that must be changed at first login.
 - **Memberships:** sell, renew (queued after the current one), freeze / unfreeze (limits per membership), cancel with partial refund.
-- **Payments:** every purchase, renewal and refund with method and the staff member who received it; a printable receipt for each one (save it as PDF from the print dialog).
+- **Payments:** every purchase, renewal and refund with method (cash, card POS, InstaPay, mobile wallet, bank transfer, online), an optional transfer / transaction number and the staff member who received it; a printable receipt for each one (save it as PDF from the print dialog).
+- **Payment requests inbox:** members' self-service transfers with the reference and screenshot; approve (membership + payment created in one step, member emailed) or reject with a reason. The InstaPay address, wallet numbers and bank details members see are edited in the settings. Online card payments go through a gateway abstraction (Paymob-ready, off by default; a Fake sandbox for demos).
 - **Membership cards:** printable bank-card-size card with photo, member number, plan, end date and the check-in QR code.
 - **Reports:** pick a period and see revenue (income − refunds) by day, plan and method, new members, memberships sold / renewed / frozen / cancelled, check-ins, class attendance rate and a per-trainer table; print it or export it to Excel. Everything is computed by the API.
 - **Visits:** each member's check-in history with "visits this month" and a weekly streak.
@@ -130,6 +136,7 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
 - Membership card with days left; personal QR check-in code and a printable membership card.
 - Book / cancel classes (capacity, overlapping bookings and the cancellation deadline from the gym settings are enforced by the API).
 - Visit history with visits this month and the current weekly streak.
+- **Pay for a plan** without coming to the gym: transfer by InstaPay, mobile wallet (Vodafone Cash, Etisalat Cash...) or bank transfer using the gym's details, then send the transfer number and a screenshot; or pay by card online when a gateway is configured. Track each request (pending, approved, rejected).
 - Bookings, payment history with printable receipts, and profile.
 </details>
 
@@ -160,7 +167,7 @@ flowchart LR
 | `GymManagementAPI` | Controllers, JWT auth & policies, rate limiting, ProblemDetails, security headers, Swagger, Serilog, health checks |
 | `GymManagementBLL` | Services and business rules, DTOs, FluentValidation validators, `Result<T>` error model |
 | `GymManagementDAL` | EF Core 10 entities & migrations, ASP.NET Core Identity, generic repository + Unit of Work |
-| `GymManagement.Tests` | 481 xUnit integration tests against a real SQL Server (`WebApplicationFactory`) |
+| `GymManagement.Tests` | 524 xUnit integration tests against a real SQL Server (`WebApplicationFactory`) |
 | `gym-web` | Next.js 16 App Router frontend (TypeScript, Tailwind CSS 4, shadcn/ui) |
 
 ---
@@ -171,7 +178,9 @@ flowchart LR
 - Short-lived JWT access token (15 min) kept **in memory**; **rotating refresh token** in an `HttpOnly; Secure; SameSite=Lax` cookie, stored **hashed** in the database, with **reuse detection** (a replayed token signs out every session).
 - Role-based policies (SuperAdmin / Admin / Trainer / Member) on every non-public endpoint, guarded by an automated endpoint-security test.
 - Login rate limiting per client IP (proxy-aware), account lockout after 5 failures, security headers, no server banner.
-- Invite and reset links are single-use. Without email, staff can share the invite link or set a temporary password, which the user must replace at the first login.
+- Invite and reset links are single-use. Without email, staff can share the invite link or set a temporary password, which the user must replace at the first login (enforced by the API, not only the web app).
+- Uploads are checked by their real structure, stripped of EXIF/GPS metadata and served only as images; payment screenshots are private files.
+- Content-Security-Policy, HSTS and Permissions-Policy on the website; origin check on the cookie endpoints; formula-injection-safe exports; Production refuses weak secrets. See [SECURITY.md](SECURITY.md).
 - Swagger is off in Production unless `Swagger__Enabled=true`.
 
 **Data integrity**
@@ -188,7 +197,7 @@ flowchart LR
 - Lighthouse (desktop, live site): **100 Accessibility · 100 Best Practices · 100 SEO**.
 
 **Quality**
-- 481 backend integration tests (auth flows, every business rule, permissions, contract snapshots) + Playwright end-to-end tests.
+- 524 backend integration tests (auth flows, every business rule, permissions, contract snapshots) + Playwright end-to-end tests.
 - 0 build warnings, Conventional Commits, one branch per phase.
 
 ---
