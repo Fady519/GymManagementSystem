@@ -45,6 +45,18 @@ test.describe("admin", () => {
     await expect(page).toHaveURL(/\/dashboard\/payments\/\d+\/receipt$/);
     await expect(page.getByRole("button", { name: "Print receipt" })).toBeVisible();
   });
+
+  test("payment requests inbox lists the requests waiting for review", async () => {
+    await page.goto("/en/dashboard/payment-requests");
+    await expect(page.getByRole("heading", { name: "Payment requests", level: 1 })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Pending review/ })).toBeVisible();
+    await expect(page.locator("tbody tr").first()).toBeVisible();
+  });
+
+  test("payment settings section loads", async () => {
+    await page.goto("/en/dashboard/settings?section=payments");
+    await expect(page.getByRole("tab", { name: /Payments/ })).toHaveAttribute("aria-selected", "true");
+  });
 });
 
 test.describe("member", () => {
@@ -56,5 +68,11 @@ test.describe("member", () => {
 
     await page.goto("/en/me/qr/card");
     await expect(page.getByRole("button", { name: "Print card" })).toBeVisible();
+
+    // Self-service payment: the plans and the gym's payment details come from the API.
+    await page.goto("/en/me/pay");
+    await expect(page.getByRole("heading", { name: "Pay for a plan", level: 1 })).toBeVisible();
+    await page.goto("/en/me/payment-requests");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 });
