@@ -1,4 +1,5 @@
 import { SITE_URL } from "@/lib/site";
+import { safeHttpUrl } from "@/lib/safe-url";
 import { absoluteImageUrl, heroImageSrc, logoSrc } from "@/lib/branding";
 import { localized } from "@/features/public-site/localized";
 import { groupWeek, toHHmm } from "@/features/public-site/hours";
@@ -54,19 +55,34 @@ export function GymJsonLd({
       streetAddress: gym.address, // one value, exactly as the admin typed it
       addressCountry: "EG",
     },
-    hasMap: gym.mapUrl ?? undefined,
+    hasMap: safeHttpUrl(gym.mapUrl) ?? undefined,
     openingHoursSpecification: openingHours,
     specialOpeningHoursSpecification: specialHours.length > 0 ? specialHours : undefined,
     priceRange:
       prices.length > 0 ? `EGP ${Math.min(...prices)} - ${Math.max(...prices)}` : undefined,
-    sameAs: [gym.facebookUrl, gym.instagramUrl].filter(Boolean),
+    sameAs: [safeHttpUrl(gym.facebookUrl), safeHttpUrl(gym.instagramUrl)].filter(Boolean),
   };
 
   return (
     <script
       type="application/ld+json"
-      // JSON.stringify output is safe here once "<" is escaped (stops a "</script>" in the data).
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
+      // Safe: the JSON is escaped so no admin-typed text can close the <script> tag (see below).
+      dangerouslySetInnerHTML={{ __html: jsonForScript(data) }}
     />
   );
+}
+
+/**
+ * JSON.stringify for inside a <script> tag. The data contains text typed by an admin (about text,
+ * address, special-hours labels), so "<", ">" and "&" become \u003c / \u003e / \u0026 (a
+ * "</script>" or "<!--" can never appear) and U+2028/U+2029 are escaped too (line breaks in old JS
+ * parsers). The result is still the same JSON for any JSON parser.
+ */
+export function jsonForScript(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
 }

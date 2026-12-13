@@ -85,7 +85,7 @@ export function GymSettingsAdmin() {
         }
         actions={
           <Button variant="outline" asChild>
-            <Link href="/" target="_blank">
+            <Link href="/" target="_blank" rel="noopener noreferrer">
               {t("viewWebsite")} <ExternalLink />
             </Link>
           </Button>

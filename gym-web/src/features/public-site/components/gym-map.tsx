@@ -24,8 +24,11 @@ export function GymMap({ embedUrl, gymName }: { embedUrl: string; gymName: strin
           src={embedUrl.trim()}
           title={t("title", { gym: gymName })}
           loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-          sandbox="allow-scripts allow-same-origin allow-popups"
+          // Locked down: no referrer sent to Google, and the frame only gets what the map needs (its
+          // scripts, its own cookies, "Open in Google Maps" pop-ups) plus fullscreen.
+          referrerPolicy="no-referrer"
+          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+          allow="fullscreen"
           allowFullScreen
           className="absolute inset-0 size-full border-0"
         />

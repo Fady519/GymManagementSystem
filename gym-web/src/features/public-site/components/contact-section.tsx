@@ -3,6 +3,7 @@ import { Clock, ExternalLink, Mail, MapPin, MessageCircle, Phone } from "lucide-
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { safeHttpUrl } from "@/lib/safe-url";
 import { telLink, whatsAppLink } from "@/features/public-site/contact-links";
 import { isGoogleMapsEmbed } from "@/features/public-site/map-embed";
 import { GymMap } from "@/features/public-site/components/gym-map";
@@ -14,6 +15,10 @@ import type { GymSettingsResponse } from "@/types";
 /** Address, phone, WhatsApp, email, opening hours, social links and the optional map, all from Gym settings. */
 export function ContactSection({ gym }: { gym: GymSettingsResponse | null }) {
   const t = useTranslations("Home.contact");
+  // Admin-typed links: only absolute http(s) links are rendered (never javascript:, data:...).
+  const mapUrl = safeHttpUrl(gym?.mapUrl);
+  const facebookUrl = safeHttpUrl(gym?.facebookUrl);
+  const instagramUrl = safeHttpUrl(gym?.instagramUrl);
 
   return (
     <Section id="contact" title={t("title")} subtitle={t("subtitle")} muted>
@@ -29,9 +34,9 @@ export function ContactSection({ gym }: { gym: GymSettingsResponse | null }) {
                 <p dir="auto" className="text-base font-medium">
                   {gym.address}
                 </p>
-                {gym.mapUrl && (
+                {mapUrl && (
                   <Button variant="link" className="h-auto p-0" asChild>
-                    <a href={gym.mapUrl} target="_blank" rel="noopener noreferrer">
+                    <a href={mapUrl} target="_blank" rel="noopener noreferrer">
                       {t("openMap")} <ExternalLink />
                     </a>
                   </Button>
@@ -82,14 +87,14 @@ export function ContactSection({ gym }: { gym: GymSettingsResponse | null }) {
               </h3>
               <OpeningHours hours={gym} />
 
-              {(gym.facebookUrl || gym.instagramUrl) && (
+              {(facebookUrl || instagramUrl) && (
                 <div className="mt-auto space-y-3 border-t pt-4">
                   <p className="text-sm font-medium">{t("follow")}</p>
                   <div className="flex gap-2">
-                    {gym.facebookUrl && (
+                    {facebookUrl && (
                       <Button variant="outline" size="icon" asChild>
                         <a
-                          href={gym.facebookUrl}
+                          href={facebookUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label="Facebook"
@@ -98,10 +103,10 @@ export function ContactSection({ gym }: { gym: GymSettingsResponse | null }) {
                         </a>
                       </Button>
                     )}
-                    {gym.instagramUrl && (
+                    {instagramUrl && (
                       <Button variant="outline" size="icon" asChild>
                         <a
-                          href={gym.instagramUrl}
+                          href={instagramUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label="Instagram"
