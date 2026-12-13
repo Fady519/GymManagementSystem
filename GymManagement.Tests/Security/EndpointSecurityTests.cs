@@ -46,6 +46,7 @@ namespace GymManagement.Tests.Security
             "POST /api/auth/refresh",
             "POST /api/auth/register",
             "POST /api/auth/reset-password",
+            "POST /api/payments/gateway/webhook",   // called by the payment gateway; HMAC-signed instead of a login
 
             // Hosting/monitoring probe; returns only "Healthy"/"Unhealthy".
             "ANY /health",

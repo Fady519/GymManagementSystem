@@ -3,7 +3,7 @@
 Generated from the running API by `EndpointSecurityTests`. Do not edit by hand.
 The tests fail if an endpoint is anonymous or open to every role by mistake.
 
-Total: 121 endpoints.
+Total: 138 endpoints.
 
 | Method | Route | Access | Roles | Rate limit |
 |---|---|---|---|---|
@@ -49,6 +49,13 @@ Total: 121 endpoints.
 | GET | `/api/me/card` | MemberAccess | Member |  |
 | PUT | `/api/me/health-record` | MemberAccess | Member |  |
 | GET | `/api/me/memberships` | MemberAccess | Member |  |
+| GET | `/api/me/payment-options` | MemberAccess | Member |  |
+| GET | `/api/me/payment-requests` | MemberAccess | Member |  |
+| POST | `/api/me/payment-requests` | MemberAccess | Member |  |
+| POST | `/api/me/payment-requests/online` | MemberAccess | Member |  |
+| GET | `/api/me/payment-requests/{id:int}` | MemberAccess | Member |  |
+| POST | `/api/me/payment-requests/{id:int}/cancel` | MemberAccess | Member |  |
+| GET | `/api/me/payment-requests/{id:int}/proof` | MemberAccess | Member |  |
 | GET | `/api/me/payments` | MemberAccess | Member |  |
 | GET | `/api/me/payments/{id:int}/receipt` | MemberAccess | Member |  |
 | DELETE | `/api/me/photo` | MemberAccess | Member |  |
@@ -78,7 +85,15 @@ Total: 121 endpoints.
 | POST | `/api/memberships/{id:int}/freeze` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/memberships/{id:int}/renew` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/memberships/{id:int}/unfreeze` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/payment-requests` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/payment-requests/counts` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/payment-requests/{id:int}` | AdminAccess | SuperAdmin, Admin |  |
+| POST | `/api/payment-requests/{id:int}/approve` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/payment-requests/{id:int}/proof` | AdminAccess | SuperAdmin, Admin |  |
+| POST | `/api/payment-requests/{id:int}/reject` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/payments` | AdminAccess | SuperAdmin, Admin |  |
+| POST | `/api/payments/gateway/fake/complete` | MemberAccess | Member |  |
+| POST | `/api/payments/gateway/webhook` | Anonymous |  | refresh |
 | GET | `/api/payments/summary` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/payments/{id:int}/receipt` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/plans` | Anonymous |  |  |
@@ -107,6 +122,8 @@ Total: 121 endpoints.
 | PUT | `/api/settings/hours` | AdminAccess | SuperAdmin, Admin |  |
 | DELETE | `/api/settings/logo` | AdminAccess | SuperAdmin, Admin |  |
 | PUT | `/api/settings/logo` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/settings/payments` | AdminAccess | SuperAdmin, Admin |  |
+| PUT | `/api/settings/payments` | AdminAccess | SuperAdmin, Admin |  |
 | PUT | `/api/settings/rules` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/trainer/bookings/{id:int}/attend` | TrainerOnly | Trainer |  |
 | GET | `/api/trainer/me` | TrainerOnly | Trainer |  |
