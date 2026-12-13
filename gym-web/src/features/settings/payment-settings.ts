@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { useTranslations } from "next-intl";
 import { z } from "zod";
+import { myPaymentRequestKeys } from "@/features/payment-requests/queries";
 import { apiClient } from "@/lib/api-client";
 import type { components } from "@/types/api";
 
@@ -41,7 +42,11 @@ export function useUpdatePaymentSettings() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: updatePaymentSettings,
-    onSuccess: (saved) => queryClient.setQueryData(paymentSettingsKey, saved),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(paymentSettingsKey, saved);
+      // The member "Pay for a plan" page reads these details too.
+      void queryClient.invalidateQueries({ queryKey: myPaymentRequestKeys.options() });
+    },
   });
 }
 
