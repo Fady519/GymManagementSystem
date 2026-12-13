@@ -16,6 +16,13 @@ namespace GymManagementBLL.BusinessServices.Implementation
 {
     public class AuthService : IAuthService
     {
+        /// <summary>A throw-away hash, checked when the email is unknown so both cases take the same time.</summary>
+        private static class TimingDummy
+        {
+            public static readonly ApplicationUser User = new();
+            public static readonly string Hash = new PasswordHasher<ApplicationUser>().HashPassword(User, Guid.NewGuid().ToString());
+        }
+
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IUnitOfWork _unitOfWork;
         private readonly ITokenService _tokenService;
@@ -102,7 +109,12 @@ namespace GymManagementBLL.BusinessServices.Implementation
         {
             var user = await _userManager.FindByEmailAsync(NormalizeEmail(request.Email));
             if (user is null)
+            {
+                // Hash the password anyway, so "no such email" takes as long as "wrong password"
+                // (otherwise the response time tells an attacker which emails have accounts).
+                _userManager.PasswordHasher.VerifyHashedPassword(TimingDummy.User, TimingDummy.Hash, request.Password);
                 return AuthErrors.InvalidCredentials;
+            }
 
             if (await _userManager.IsLockedOutAsync(user))
                 return AuthErrors.LockedOut;

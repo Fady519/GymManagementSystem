@@ -23,6 +23,9 @@ builder.Services
 
 var app = builder.Build();
 
+// Production refuses to start with a sample JWT key or a fake payment gateway (listed in one error).
+ProductionSafetyChecks.Validate(app.Configuration, app.Environment);
+
 // One-off command (doesn't start the web server): dotnet run --project GymManagementAPI -- --seed-demo
 if (args.Contains("--seed-demo"))
 {
@@ -75,16 +78,28 @@ if (app.Configuration.GetValue<bool?>("Swagger:Enabled") ?? !app.Environment.IsP
 }
 
 // Uploaded photos: /uploads/members/{guid}.jpg is read straight from the uploads folder.
-// (SecurityHeadersMiddleware already adds "nosniff", so the browser trusts our image Content-Type.)
+// Only the image types the API itself writes are served (anything else in the folder is a 404), never as a
+// page: SecurityHeadersMiddleware adds "nosniff" + a CSP without scripts, and the sandbox below makes even an
+// opened image a dead end. Payment proofs are NOT here: they live in a private folder served by an endpoint.
 var uploadsPath = LocalFileStorage.ResolveRootPath(app.Configuration, app.Environment);
 Directory.CreateDirectory(uploadsPath);
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(uploadsPath),
     RequestPath = LocalFileStorage.RequestPath,
+    ContentTypeProvider = LocalFileStorage.ImageContentTypes(),
+    ServeUnknownFileTypes = false,
+    OnPrepareResponse = context =>
+    {
+        var headers = context.Context.Response.Headers;
+        headers.XContentTypeOptions = "nosniff";
+        // File names are random and never reused, so a day of caching is safe.
+        headers.CacheControl = "public, max-age=86400";
+    },
 });
 
 app.UseAuthentication();   // who are you? (reads the JWT)
+app.UseMiddleware<PasswordChangeRequiredMiddleware>();   // temporary password => only "change it" is allowed
 app.UseAuthorization();    // are you allowed? (roles / policies)
 app.UseRateLimiter();
 

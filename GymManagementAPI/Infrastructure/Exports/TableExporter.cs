@@ -54,7 +54,7 @@ namespace GymManagementAPI.Infrastructure.Exports
             var text = value switch
             {
                 null => "",
-                string s => s.Length > 0 && "=+-@\t\r".Contains(s[0]) ? "'" + s : s,
+                string s => IsFormulaLike(s) ? "'" + s : s,
                 DateTime d => d.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
                 DateOnly d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 decimal m => m.ToString("0.00", CultureInfo.InvariantCulture),
@@ -69,6 +69,16 @@ namespace GymManagementAPI.Infrastructure.Exports
         }
 
         #endregion
+
+        /// <summary>
+        /// Text that a spreadsheet would run as a formula: it starts with = + - @ (or a tab / carriage return),
+        /// also after leading spaces, which Excel and LibreOffice skip.
+        /// </summary>
+        internal static bool IsFormulaLike(string text)
+        {
+            var trimmed = text.TrimStart(' ');
+            return trimmed.Length > 0 && "=+-@\t\r".Contains(trimmed[0]);
+        }
 
         #region Excel
 
@@ -117,8 +127,9 @@ namespace GymManagementAPI.Infrastructure.Exports
         }
 
         /// <summary>
-        /// Text is always stored as text (ClosedXML never turns "=..." into a formula when we set
-        /// a string value), so Excel files are safe from formula injection without any escaping.
+        /// Text is always stored as text (ClosedXML never turns "=..." into a formula when we set a string value).
+        /// Formula-like text also gets Excel's "quote prefix" style, so it stays text even if someone edits the
+        /// cell and presses Enter, or saves the sheet as CSV and opens it again.
         /// </summary>
         private static void SetCell(IXLCell cell, object? value)
         {
@@ -129,6 +140,8 @@ namespace GymManagementAPI.Infrastructure.Exports
                     break;
                 case string s:
                     cell.Value = s;
+                    if (IsFormulaLike(s))
+                        cell.Style.IncludeQuotePrefix = true;
                     break;
                 case int i:
                     cell.Value = i;

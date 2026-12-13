@@ -30,6 +30,10 @@ namespace GymManagementBLL.Validators.Settings
             if (!Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
                 return false;
 
+            // No "user:password@" part and no custom port: only the real Google address.
+            if (uri.UserInfo.Length > 0 || !uri.IsDefaultPort)
+                return false;
+
             var host = uri.Host.ToLowerInvariant();
             if (host is not ("www.google.com" or "google.com" or "maps.google.com"))
                 return false;

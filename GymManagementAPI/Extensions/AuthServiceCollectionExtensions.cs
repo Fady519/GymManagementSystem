@@ -5,7 +5,11 @@ using GymManagementDAL.Data.Contexts;
 using GymManagementDAL.Entities.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
@@ -43,8 +47,19 @@ namespace GymManagementAPI.Extensions
                 // Our own provider for invite links ("set your first password").
                 .AddTokenProvider<InviteTokenProvider>(AccountTokens.InviteProvider);
 
-            // Tokens are encrypted with ASP.NET Core Data Protection keys.
-            services.AddDataProtection();
+            // Tokens are encrypted with ASP.NET Core Data Protection keys. On a host without a user profile
+            // (IIS / shared hosting) the keys may live only in memory, so every restart would break the pending
+            // invite and reset links: "DataProtection:KeysPath" keeps them in a folder (outside wwwroot!).
+            services.AddDataProtection().SetApplicationName("GymManagementAPI");
+            services.AddOptions<KeyManagementOptions>()
+                .Configure<IConfiguration, IWebHostEnvironment>((options, config, env) =>
+                {
+                    var keysPath = config["DataProtection:KeysPath"];
+                    if (!string.IsNullOrWhiteSpace(keysPath))
+                        options.XmlRepository = new FileSystemXmlRepository(
+                            new DirectoryInfo(Path.GetFullPath(Path.Combine(env.ContentRootPath, keysPath))),
+                            NullLoggerFactory.Instance);
+                });
 
             // Link lifetimes come from the "Email" settings (reset: minutes, invite: days).
             services.AddOptions<DataProtectionTokenProviderOptions>()

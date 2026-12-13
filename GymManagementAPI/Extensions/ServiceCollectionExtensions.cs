@@ -118,6 +118,8 @@ namespace GymManagementAPI.Extensions
             // Uploaded files go to a local folder; the path is read lazily so tests can change it.
             services.AddSingleton<IFileStorage>(sp => new LocalFileStorage(LocalFileStorage.ResolveRootPath(
                 sp.GetRequiredService<IConfiguration>(), sp.GetRequiredService<IWebHostEnvironment>())));
+            services.AddSingleton<IPrivateFileStorage>(sp => new LocalPrivateFileStorage(LocalFileStorage.ResolvePrivateRootPath(
+                sp.GetRequiredService<IConfiguration>(), sp.GetRequiredService<IWebHostEnvironment>())));
 
             services.AddValidatorsFromAssemblyContaining<CreatePlanRequestValidator>();
 

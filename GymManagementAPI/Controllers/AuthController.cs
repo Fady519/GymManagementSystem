@@ -12,6 +12,7 @@ namespace GymManagementAPI.Controllers
     /// the refresh token (7 days) is stored in an httpOnly cookie that JavaScript can't read.
     /// </summary>
     [Route("api/auth")]
+    [RequireTrustedOrigin] // the refresh cookie must not be usable from another website (CSRF)
     public sealed class AuthController(IAuthService authService) : ApiControllerBase
     {
         private const string RefreshCookieName = "gym_refresh";
