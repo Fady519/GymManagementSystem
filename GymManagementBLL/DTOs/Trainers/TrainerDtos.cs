@@ -3,6 +3,7 @@ using GymManagementDAL.Entities.Enums;
 
 namespace GymManagementBLL.DTOs.Trainers
 {
+    /// <param name="CategoryNameAr">The program's Arabic name, or null.</param>
     /// <param name="PhotoUrl">Public URL of the photo (also shown on the website's coach cards), or null.</param>
     /// <param name="BioEn">Short public bio in English (optional).</param>
     /// <param name="BioAr">Short public bio in Arabic (optional).</param>
@@ -16,6 +17,7 @@ namespace GymManagementBLL.DTOs.Trainers
         AddressDto? Address,
         int CategoryId,
         string CategoryName,
+        string? CategoryNameAr,
         string? PhotoUrl,
         string? BioEn,
         string? BioAr,

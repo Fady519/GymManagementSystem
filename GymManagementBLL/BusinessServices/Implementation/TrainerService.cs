@@ -49,7 +49,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 .Select(t => new TrainerResponse(
                     t.Id, t.Name, t.Email, t.Phone, t.DateOfBirth, t.Gender,
                     t.Address == null ? null : new DTOs.Common.AddressDto(t.Address.BuildingNumber, t.Address.Street, t.Address.City),
-                    t.CategoryId, t.Category.Name,
+                    t.CategoryId, t.Category.Name, t.Category.NameAr,
                     t.Photo, // file name; turned into a URL below
                     t.BioEn, t.BioAr,
                     t.UserId != null, t.CreatedAt, t.UpdatedAt))

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { SESSION_STATE_STYLE } from "@/features/sessions/components/session-badges";
 import { useFormat } from "@/hooks/use-format";
 import { Link } from "@/i18n/navigation";
+import { isolate } from "@/lib/bidi";
 import { cn } from "@/lib/utils";
 import { useLocalized } from "@/lib/localized";
 import type { BookingStatus, SessionResponse, SessionState } from "@/types";
@@ -160,7 +161,7 @@ export function ClassCard({
         {state === "Cancelled" ? (
           session.cancelReason && (
             <p className="line-clamp-2 text-sm text-muted-foreground">
-              {t("cancelReason", { reason: session.cancelReason })}
+              {t("cancelReason", { reason: isolate(session.cancelReason) })}
             </p>
           )
         ) : (

@@ -45,6 +45,7 @@ import { cn } from "@/lib/utils";
 import type { MemberResponse, MembershipResponse, PaymentResponse } from "@/types";
 import { Link } from "@/i18n/navigation";
 import { LocalizedText } from "@/components/shared/localized-text";
+import { useLocalized } from "@/lib/localized";
 
 /** One "label: value" line with an icon, used on the overview cards. */
 function InfoRow({
@@ -274,6 +275,7 @@ const BOOKINGS_PAGE_SIZE = 10;
 export function BookingsTab({ member }: { member: MemberResponse }) {
   const t = useTranslations("Members.bookingsTab");
   const f = useFormat();
+  const l = useLocalized();
   const [upcoming, setUpcoming] = useState(true);
   const [page, setPage] = useState(1);
   const bookings = useMemberBookings(member.id, { upcoming, page, pageSize: BOOKINGS_PAGE_SIZE });
@@ -357,10 +359,10 @@ export function BookingsTab({ member }: { member: MemberResponse }) {
                         className="flex items-center gap-2 text-sm font-medium hover:underline"
                       >
                         <Badge variant="secondary">
-                          <bdi>{booking.categoryName}</bdi>
+                          <bdi>{l(booking.categoryName, booking.categoryNameAr)}</bdi>
                         </Badge>
                         <span dir="auto" className="truncate">
-                          {booking.sessionDescription}
+                          {l(booking.sessionDescription, booking.sessionDescriptionAr)}
                         </span>
                       </Link>
                       <p className="mt-1 text-xs text-muted-foreground">

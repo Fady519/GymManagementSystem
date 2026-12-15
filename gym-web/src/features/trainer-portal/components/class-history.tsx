@@ -24,6 +24,7 @@ import { attendanceOf, useMyHistory, useMyRoster } from "@/features/trainer-port
 import { useFormat } from "@/hooks/use-format";
 import { Link } from "@/i18n/navigation";
 import { intlLocale } from "@/lib/format";
+import { isolate } from "@/lib/bidi";
 import { cn } from "@/lib/utils";
 import { useLocalized } from "@/lib/localized";
 import type { SessionResponse } from "@/types";
@@ -191,7 +192,7 @@ function HistoryRow({ session }: { session: SessionResponse }) {
               <MessageSquareWarning className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               <span className="line-clamp-2">
                 {session.cancelReason
-                  ? t("cancelReason", { reason: session.cancelReason })
+                  ? t("cancelReason", { reason: isolate(session.cancelReason) })
                   : t("noReason")}
               </span>
             </p>

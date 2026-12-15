@@ -37,6 +37,7 @@ import { useFormat } from "@/hooks/use-format";
 import { pageSizeFrom, useClampPage, useListParams } from "@/hooks/use-list-params";
 import { isAlreadyActivated, toastError } from "@/lib/notify";
 import { isolate } from "@/lib/bidi";
+import { useLocalized } from "@/lib/localized";
 import type { TrainerResponse, TrainerWithAccountResponse } from "@/types";
 
 const col = createColumns<TrainerResponse>();
@@ -50,6 +51,7 @@ export function TrainersAdmin() {
   const t = useTranslations("Trainers");
   const tInvite = useTranslations("Trainers.invite");
   const f = useFormat();
+  const l = useLocalized();
   const params = useListParams();
   const search = params.string("search");
   const categoryId = params.number("categoryId", 0) || null;
@@ -132,9 +134,9 @@ export function TrainersAdmin() {
         }),
         col.accessor("categoryName", {
           header: t("columns.program"),
-          cell: ({ getValue }) => (
+          cell: ({ row }) => (
             <Badge variant="secondary">
-              <bdi>{getValue()}</bdi>
+              <bdi>{l(row.original.categoryName, row.original.categoryNameAr)}</bdi>
             </Badge>
           ),
         }),
@@ -189,12 +191,13 @@ export function TrainersAdmin() {
           ),
         }),
       ]),
-    [t, f, showForm, showDelete, showTemporaryPassword, onInvite],
+    [t, f, l, showForm, showDelete, showTemporaryPassword, onInvite],
   );
 
   const data = trainers.data;
   const filtered = Boolean(search || categoryId);
-  const categoryName = categories.data?.find((c) => c.id === categoryId)?.name;
+  const category = categories.data?.find((c) => c.id === categoryId);
+  const categoryName = category ? l(category.name, category.nameAr) : undefined;
   const toDelete = confirmDelete.item;
 
   return (

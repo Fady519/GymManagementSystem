@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUpcomingSessions } from "@/features/sessions/queries";
 import { useFormat } from "@/hooks/use-format";
+import { useLocalized } from "@/lib/localized";
 
 /**
  * Live "next class" card for the brand panel on the login/register pages.
@@ -14,6 +15,7 @@ import { useFormat } from "@/hooks/use-format";
 export function NextClassCard() {
   const t = useTranslations("Auth.nextClass");
   const f = useFormat();
+  const l = useLocalized();
   const { data, isPending } = useUpcomingSessions(1);
 
   if (isPending) return <Skeleton className="h-28 rounded-xl bg-white/10" />;
@@ -29,7 +31,7 @@ export function NextClassCard() {
       <p className="mt-2 text-lg font-bold">
         {/* Category and trainer names are admin-entered data: shown as stored, isolated by <bdi>. */}
         {t.rich("title", {
-          category: next.categoryName,
+          category: l(next.categoryName, next.categoryNameAr),
           trainer: next.trainerName,
           bdi: (chunks) => <bdi>{chunks}</bdi>,
         })}

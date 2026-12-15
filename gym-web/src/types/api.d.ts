@@ -10114,6 +10114,7 @@ export interface components {
             /** Format: int32 */
             categoryId: number;
             categoryName: string;
+            categoryNameAr: string | null;
             photoUrl: string | null;
             bioEn: string | null;
             bioAr: string | null;

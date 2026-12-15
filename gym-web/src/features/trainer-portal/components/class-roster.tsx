@@ -47,6 +47,7 @@ import { useNow } from "@/hooks/use-now";
 import { Link } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api-error";
 import { toastError } from "@/lib/notify";
+import { isolate } from "@/lib/bidi";
 import { cn } from "@/lib/utils";
 import { useLocalized } from "@/lib/localized";
 import type { SessionBookingItem, SessionResponse, SessionState } from "@/types";
@@ -205,7 +206,7 @@ function ClassHeader({ session }: { session: SessionResponse }) {
               {t("hint.cancelled")}
               {session.cancelReason && (
                 <span className="block font-medium">
-                  {t("cancelReason", { reason: session.cancelReason })}
+                  {t("cancelReason", { reason: isolate(session.cancelReason) })}
                 </span>
               )}
             </AlertDescription>

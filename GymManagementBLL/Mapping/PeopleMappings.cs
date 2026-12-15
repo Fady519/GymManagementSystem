@@ -37,6 +37,7 @@ namespace GymManagementBLL.Mapping
             trainer.Address.ToDto(),
             trainer.CategoryId,
             trainer.Category.Name,
+            trainer.Category.NameAr,
             photoUrl,
             trainer.BioEn,
             trainer.BioAr,

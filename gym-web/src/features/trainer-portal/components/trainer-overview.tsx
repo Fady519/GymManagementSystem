@@ -57,6 +57,7 @@ const DOT_COLOR: Record<SessionState, string> = {
 export function TrainerOverview() {
   const t = useTranslations("TrainerPortal.overview");
   const f = useFormat();
+  const l = useLocalized();
   const gt = useGymTime();
   const now = useNow();
   const { user } = useAuth();
@@ -125,7 +126,7 @@ export function TrainerOverview() {
               <p>
                 {profile.data
                   ? t.rich("coaching", {
-                      category: profile.data.categoryName,
+                      category: l(profile.data.categoryName, profile.data.categoryNameAr),
                       b: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
                     })
                   : t("intro")}
