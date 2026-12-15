@@ -194,12 +194,13 @@ namespace GymManagementBLL.BusinessServices.Implementation
             // IgnoreQueryFilters: a deleted plan can still have running memberships.
             var names = await _unitOfWork.GetRepository<Plan>().Query().IgnoreQueryFilters()
                 .Where(p => planIds.Contains(p.Id))
-                .ToDictionaryAsync(p => p.Id, p => p.Name, ct);
+                .ToDictionaryAsync(p => p.Id, p => new { p.Name, p.NameAr }, ct);
 
             var total = counts.Sum(c => c.Count);
 
             return counts
-                .Select(c => new PlanDistributionItem(c.PlanId, names.GetValueOrDefault(c.PlanId, "Plan " + c.PlanId), c.Count,
+                .Select(c => new PlanDistributionItem(c.PlanId, names.GetValueOrDefault(c.PlanId)?.Name ?? "Plan " + c.PlanId,
+                    names.GetValueOrDefault(c.PlanId)?.NameAr, c.Count,
                     Math.Round(c.Count * 100m / total, 1)))
                 .OrderByDescending(p => p.ActiveMemberships).ThenBy(p => p.PlanName)
                 .ToList();
@@ -230,10 +231,11 @@ namespace GymManagementBLL.BusinessServices.Implementation
             var ids = top.Select(t => t.CategoryId).ToList();
             var names = await _unitOfWork.GetRepository<Category>().Query().IgnoreQueryFilters()
                 .Where(c => ids.Contains(c.Id))
-                .ToDictionaryAsync(c => c.Id, c => c.Name, ct);
+                .ToDictionaryAsync(c => c.Id, c => new { c.Name, c.NameAr }, ct);
 
             return top
-                .Select(t => new TopCategoryItem(t.CategoryId, names.GetValueOrDefault(t.CategoryId, "Category " + t.CategoryId), t.Bookings, t.Attended))
+                .Select(t => new TopCategoryItem(t.CategoryId, names.GetValueOrDefault(t.CategoryId)?.Name ?? "Category " + t.CategoryId,
+                    names.GetValueOrDefault(t.CategoryId)?.NameAr, t.Bookings, t.Attended))
                 .ToList();
         }
 

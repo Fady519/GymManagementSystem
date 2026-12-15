@@ -74,7 +74,7 @@ namespace GymManagementBLL.DTOs.Analytics
         decimal RatePercent);
 
     /// <summary>How many members are subscribed to each plan right now.</summary>
-    public sealed record PlanDistributionItem(int PlanId, string PlanName, int ActiveMemberships, decimal Percent);
+    public sealed record PlanDistributionItem(int PlanId, string PlanName, string? PlanNameAr, int ActiveMemberships, decimal Percent);
 
     /// <summary>From/To like DateRangeQuery; Take = how many categories (default 5).</summary>
     public sealed class TopCategoriesQuery
@@ -85,5 +85,5 @@ namespace GymManagementBLL.DTOs.Analytics
     }
 
     /// <summary>Bookings = not cancelled bookings of sessions that start in the range.</summary>
-    public sealed record TopCategoryItem(int CategoryId, string CategoryName, int Bookings, int Attended);
+    public sealed record TopCategoryItem(int CategoryId, string CategoryName, string? CategoryNameAr, int Bookings, int Attended);
 }

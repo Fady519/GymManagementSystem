@@ -53,7 +53,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             var memberships = await _unitOfWork.GetRepository<Membership>().Query()
                 .Where(m => m.MemberId == member.Id && m.Status != MembershipStatus.Cancelled)
-                .Select(m => new MembershipInfo(m.Id, m.PlanName, m.StartDate, m.EndDate, m.Status, m.FrozenUntil))
+                .Select(m => new MembershipInfo(m.Id, m.PlanName, m.PlanNameAr, m.StartDate, m.EndDate, m.Status, m.FrozenUntil))
                 .ToListAsync(ct);
 
             var decision = Decide(memberships, now);
@@ -96,6 +96,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 member.Name,
                 member.Photo is null ? null : _fileStorage.GetPublicUrl(MemberService.PhotoFolder, member.Photo),
                 decision.Membership?.PlanName,
+                decision.Membership?.PlanNameAr,
                 decision.CoveredUntil,
                 daysLeft,
                 now);
@@ -142,7 +143,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
         #region Helper Methods
 
         /// <summary>The few membership columns the decision needs.</summary>
-        private sealed record MembershipInfo(int Id, string PlanName, DateTime StartDate, DateTime EndDate,
+        private sealed record MembershipInfo(int Id, string PlanName, string? PlanNameAr, DateTime StartDate, DateTime EndDate,
             MembershipStatus Status, DateTime? FrozenUntil);
 
         private sealed record Decision(CheckInResult Result, CheckInDenyReason? Reason, string Message,

@@ -11646,6 +11646,10 @@
             "type": "string",
             "nullable": true
           },
+          "planNameAr": {
+            "type": "string",
+            "nullable": true
+          },
           "coveredUntil": {
             "type": "string",
             "format": "date-time",
@@ -13033,6 +13037,10 @@
           "planName": {
             "type": "string"
           },
+          "planNameAr": {
+            "type": "string",
+            "nullable": true
+          },
           "activeMemberships": {
             "type": "integer",
             "format": "int32"
@@ -13887,6 +13895,10 @@
           },
           "categoryName": {
             "type": "string"
+          },
+          "categoryNameAr": {
+            "type": "string",
+            "nullable": true
           },
           "bookings": {
             "type": "integer",

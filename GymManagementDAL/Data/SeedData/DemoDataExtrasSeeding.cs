@@ -95,12 +95,13 @@ namespace GymManagementDAL.Data.SeedData
                 ["Group Training"] = "تدريب جماعي",
             };
 
-            private static readonly Dictionary<string, (string NameAr, string DescriptionAr)> CategoriesAr = new(StringComparer.OrdinalIgnoreCase)
+            // categories.json only has the names, so the demo fills both descriptions (English pages showed the Arabic one).
+            private static readonly Dictionary<string, (string NameAr, string DescriptionAr, string Description)> CategoriesAr = new(StringComparer.OrdinalIgnoreCase)
             {
-                ["General Fitness"] = ("لياقة عامة", "تمارين القوة والكارديو لتحسين اللياقة العامة."),
-                ["Yoga"] = ("يوجا", "حصص يوجا للمرونة والتوازن والاسترخاء."),
-                ["Boxing"] = ("ملاكمة", "أساسيات الملاكمة والتمارين على الوسائد واللياقة."),
-                ["CrossFit"] = ("كروس فت", "تمارين وظيفية عالية الشدة لبناء القوة والتحمل."),
+                ["General Fitness"] = ("لياقة عامة", "تمارين القوة والكارديو لتحسين اللياقة العامة.", "Strength and cardio training for overall fitness."),
+                ["Yoga"] = ("يوجا", "حصص يوجا للمرونة والتوازن والاسترخاء.", "Yoga classes for flexibility, balance and relaxation."),
+                ["Boxing"] = ("ملاكمة", "أساسيات الملاكمة والتمارين على الوسائد واللياقة.", "Boxing basics, pad work and conditioning."),
+                ["CrossFit"] = ("كروس فت", "تمارين وظيفية عالية الشدة لبناء القوة والتحمل.", "High-intensity functional training for strength and endurance."),
             };
 
             private static readonly Dictionary<string, (string NameAr, string DescriptionAr)> PlansAr = new(StringComparer.OrdinalIgnoreCase)
@@ -312,10 +313,15 @@ namespace GymManagementDAL.Data.SeedData
                         category.DescriptionAr = known.DescriptionAr;
                         filled++;
                     }
+                    if (string.IsNullOrWhiteSpace(category.Description))
+                    {
+                        category.Description = known.Description;
+                        filled++;
+                    }
                 }
 
                 if (filled > 0)
-                    Log.Add($"{filled} missing Arabic plan/category names and descriptions filled");
+                    Log.Add($"{filled} missing plan/category names and descriptions filled");
             }
 
             private async Task FillSessionArabicAsync(CancellationToken ct)

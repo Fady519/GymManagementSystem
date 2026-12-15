@@ -18,6 +18,7 @@ namespace GymManagementBLL.DTOs.CheckIns
         string MemberName,
         string? PhotoUrl,
         string? PlanName,
+        string? PlanNameAr,
         // UTC. The end of the covered time, including renewals that start right after the current membership.
         DateTime? CoveredUntil,
         int? DaysLeft,
