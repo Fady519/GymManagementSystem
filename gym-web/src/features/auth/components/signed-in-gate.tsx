@@ -11,6 +11,7 @@ import { AuthHeading } from "@/features/auth/components/auth-heading";
 import { FormSkeleton } from "@/features/auth/components/form-skeleton";
 import { useAuth } from "@/features/auth/hooks";
 import { homeAfterSignIn, signOut } from "@/features/auth/session";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { Link } from "@/i18n/navigation";
 import { isolate, isolateLtr } from "@/lib/bidi";
 import { initialsOf } from "@/lib/format";
@@ -43,6 +44,9 @@ export function SignedInGate({
 }) {
   const t = useTranslations("Auth");
   const { status, user } = useAuth();
+  // The server renders the skeleton; the session check can finish before this piece hydrates, so
+  // the decision waits for hydration (otherwise React reports a hydration mismatch, error #418).
+  const hydrated = useHydrated();
   const [phase, setPhase] = useState<Phase>("checking");
   // The user who was signed in when the page opened (for the messages).
   const [previous, setPrevious] = useState<CurrentUserResponse | null>(null);
@@ -51,7 +55,7 @@ export function SignedInGate({
   const started = useRef(false);
 
   // Decide once, during render (React's "adjust state when props change" pattern, no extra effect).
-  if (phase === "checking" && status !== "unknown") {
+  if (phase === "checking" && hydrated && status !== "unknown") {
     if (status === "authenticated" && user) {
       setPrevious(user);
       setPhase(mode === "confirm" ? "signedIn" : "signingOut");
