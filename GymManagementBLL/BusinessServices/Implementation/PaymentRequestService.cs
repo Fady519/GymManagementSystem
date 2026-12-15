@@ -397,7 +397,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             // Paid. Even if the member cancelled the request meanwhile, the money was taken: create the membership.
             entity.GatewayTransactionId = paymentEvent.TransactionId;
             var approved = await ApproveCoreAsync(entity, staffUserId: null, PaymentMethod.Online, paymentEvent.TransactionId,
-                $"Paid online ({entity.GatewayProvider ?? gateway.Name}).", ct);
+                note: null, ct); // the method (Online) and the gateway's transaction id say it all; no English text on receipts
 
             // A concurrent delivery already approved it: that's fine.
             return approved.IsFailure && approved.Error == PaymentRequestErrors.AlreadyReviewed ? Result.Success() : approved;
@@ -431,7 +431,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             }
 
             var membership = MembershipPurchase.Add(unitOfWork, entity.MemberId, entity.Plan, timing, entity.Amount, method,
-                reference, note ?? $"Self-service request #{entity.Id}", staffUserId, now);
+                reference, note, staffUserId, now); // only the staff's own note goes on the receipt
 
             entity.Status = PaymentRequestStatus.Approved;
             entity.ReviewedByUserId = staffUserId;
