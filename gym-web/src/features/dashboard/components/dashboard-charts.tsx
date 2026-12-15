@@ -37,6 +37,7 @@ import { useExpiringSoon } from "@/features/memberships/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { daysUntil } from "@/lib/format";
+import { useLocalized } from "@/lib/localized";
 import { cn } from "@/lib/utils";
 import { Link } from "@/i18n/navigation";
 
@@ -498,6 +499,7 @@ export function RenewalsDueCard({ className }: { className?: string }) {
   const now = useNow();
   const expiring = useExpiringSoon();
   const actions = useMembershipActions();
+  const l = useLocalized();
   const list = expiring.data ?? [];
 
   return (
@@ -557,7 +559,7 @@ export function RenewalsDueCard({ className }: { className?: string }) {
                       <bdi>{m.memberName}</bdi>
                     </Link>
                     <p className="truncate text-xs text-muted-foreground">
-                      <bdi>{m.planName}</bdi>
+                      <bdi>{l(m.planName, m.planNameAr)}</bdi>
                     </p>
                   </div>
                   {days !== null && (

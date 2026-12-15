@@ -9285,6 +9285,7 @@ export interface components {
             memberName: string;
             photoUrl: string | null;
             planName: string | null;
+            planNameAr: string | null;
             /** Format: date-time */
             coveredUntil: string | null;
             /** Format: int32 */
@@ -9761,6 +9762,7 @@ export interface components {
             /** Format: int32 */
             planId: number;
             planName: string;
+            planNameAr: string | null;
             /** Format: int32 */
             activeMemberships: number;
             /** Format: double */
@@ -10081,6 +10083,7 @@ export interface components {
             /** Format: int32 */
             categoryId: number;
             categoryName: string;
+            categoryNameAr: string | null;
             /** Format: int32 */
             bookings: number;
             /** Format: int32 */

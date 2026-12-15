@@ -33,6 +33,7 @@ import {
 } from "recharts";
 import { useFormat } from "@/hooks/use-format";
 import { intlLocale } from "@/lib/format";
+import { useLocalized } from "@/lib/localized";
 import type {
   AttendanceRateResponse,
   MembersGrowthPoint,
@@ -330,9 +331,15 @@ export function MembersGrowthChart({ data }: { data: MembersGrowthPoint[] }) {
 // ------------------------------------------------------------------------------------------
 
 /** Running memberships per plan, as a donut with the total in the middle and a legend. */
-export function PlansDistributionChart({ data }: { data: PlanDistributionItem[] }) {
+export function PlansDistributionChart({ data: items }: { data: PlanDistributionItem[] }) {
   const t = useTranslations("Dashboard.charts");
   const f = useChartFormat();
+  const l = useLocalized();
+  // Plan names are shown as the admin saved them, in the page language when both are filled.
+  const data = useMemo(
+    () => items.map((item) => ({ ...item, label: l(item.planName, item.planNameAr) })),
+    [items, l],
+  );
   const total = data.reduce((sum, item) => sum + item.activeMemberships, 0);
 
   return (
@@ -342,7 +349,7 @@ export function PlansDistributionChart({ data }: { data: PlanDistributionItem[] 
           <PieChart>
             <Tooltip
               content={(props) => {
-                const item = hovered<PlanDistributionItem>(props);
+                const item = hovered<(typeof data)[number]>(props);
                 if (!item) return null;
                 const index = data.findIndex((d) => d.planId === item.planId);
                 return (
@@ -350,8 +357,7 @@ export function PlansDistributionChart({ data }: { data: PlanDistributionItem[] 
                     rtl={f.rtl}
                     rows={[
                       {
-                        // Plan names are shown exactly as saved (never translated).
-                        label: item.planName,
+                        label: item.label,
                         value: `${f.number(item.activeMemberships)} (${f.percent(item.percent)})`,
                         color: CHART_COLORS[index % CHART_COLORS.length],
                       },
@@ -363,7 +369,7 @@ export function PlansDistributionChart({ data }: { data: PlanDistributionItem[] 
             <Pie
               data={data}
               dataKey="activeMemberships"
-              nameKey="planName"
+              nameKey="label"
               innerRadius="68%"
               outerRadius="100%"
               paddingAngle={data.length > 1 ? 3 : 0}
@@ -388,7 +394,7 @@ export function PlansDistributionChart({ data }: { data: PlanDistributionItem[] 
               className="size-3 shrink-0 rounded-[4px]"
               style={{ background: CHART_COLORS[index % CHART_COLORS.length] }}
             />
-            <bdi className="min-w-0 flex-1 truncate">{item.planName}</bdi>
+            <bdi className="min-w-0 flex-1 truncate">{item.label}</bdi>
             <span className="text-muted-foreground tabular-nums">
               {f.number(item.activeMemberships)}
             </span>
@@ -450,9 +456,14 @@ export function AttendanceGauge({ data }: { data: AttendanceRateResponse }) {
 // ------------------------------------------------------------------------------------------
 
 /** The most booked class categories: bookings vs. members who actually came. */
-export function TopCategoriesChart({ data }: { data: TopCategoryItem[] }) {
+export function TopCategoriesChart({ data: items }: { data: TopCategoryItem[] }) {
   const t = useTranslations("Dashboard.charts");
   const f = useChartFormat();
+  const l = useLocalized();
+  const data = useMemo(
+    () => items.map((item) => ({ ...item, label: l(item.categoryName, item.categoryNameAr) })),
+    [items, l],
+  );
   // Rounded corners on the end of each bar: the right in LTR, the left in RTL.
   const barRadius: [number, number, number, number] = f.rtl ? [6, 0, 0, 6] : [0, 6, 6, 0];
 
@@ -466,10 +477,10 @@ export function TopCategoriesChart({ data }: { data: TopCategoryItem[] }) {
         >
           <CartesianGrid horizontal={false} stroke={GRID_STROKE} strokeDasharray="3 3" />
           <XAxis type="number" hide allowDecimals={false} reversed={f.rtl} />
-          {/* Category names are shown exactly as saved (never translated). */}
+          {/* Category names as the admin saved them, in the page language when both are filled. */}
           <YAxis
             type="category"
-            dataKey="categoryName"
+            dataKey="label"
             orientation={f.rtl ? "right" : "left"}
             tick={AXIS_TICK}
             tickLine={false}
@@ -479,12 +490,12 @@ export function TopCategoriesChart({ data }: { data: TopCategoryItem[] }) {
           <Tooltip
             cursor={{ fill: "var(--muted)", opacity: 0.5 }}
             content={(props) => {
-              const item = hovered<TopCategoryItem>(props);
+              const item = hovered<(typeof data)[number]>(props);
               if (!item) return null;
               return (
                 <TooltipCard
                   rtl={f.rtl}
-                  title={item.categoryName}
+                  title={item.label}
                   rows={[
                     { label: t("booked"), value: f.number(item.bookings), color: "var(--chart-2)" },
                     {

@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { FormError, FormField, fieldProps } from "@/components/shared/form-field";
@@ -43,6 +44,7 @@ import {
   type RenewValues,
 } from "@/features/memberships/schemas";
 import { useFormat } from "@/hooks/use-format";
+import { usePlans } from "@/features/plans/queries";
 import { applyServerErrors } from "@/lib/form-errors";
 import { firstName } from "@/lib/format";
 import { toastError } from "@/lib/notify";
@@ -76,7 +78,35 @@ function Change({ label, before, after }: { label: string; before: string; after
 
 // ---------- Renew ----------
 
+/**
+ * Waits for the plans list (cached, the picker uses it too) so the member's current plan can be
+ * picked already: most renewals are the same plan again, and the reception only taps "Confirm".
+ */
 function RenewForm({ membership, onDone }: { membership: MembershipResponse; onDone: () => void }) {
+  const plans = usePlans(true);
+  if (plans.isPending) {
+    return (
+      <div className="grid gap-2">
+        {Array.from({ length: 3 }, (_, i) => (
+          <Skeleton key={i} className="h-16 w-full rounded-lg" />
+        ))}
+      </div>
+    );
+  }
+  // Only a plan that is still on sale can be renewed; otherwise nothing is picked.
+  const current = plans.data?.find((p) => p.id === membership.planId) ?? null;
+  return <RenewFormFields membership={membership} onDone={onDone} initialPlan={current} />;
+}
+
+function RenewFormFields({
+  membership,
+  onDone,
+  initialPlan,
+}: {
+  membership: MembershipResponse;
+  onDone: () => void;
+  initialPlan: PlanResponse | null;
+}) {
   const l = useLocalized();
   const t = useTranslations("Memberships.renew");
   const tForm = useTranslations("Memberships.form");
@@ -84,7 +114,7 @@ function RenewForm({ membership, onDone }: { membership: MembershipResponse; onD
   const tCommon = useTranslations("Common");
   const f = useFormat();
   const renew = useRenewMembership();
-  const [plan, setPlan] = useState<PlanResponse | null>(null);
+  const [plan, setPlan] = useState<PlanResponse | null>(initialPlan);
   const [openedAt] = useState(() => Date.now());
   const {
     control,
@@ -94,7 +124,7 @@ function RenewForm({ membership, onDone }: { membership: MembershipResponse; onD
     formState: { errors },
   } = useForm<RenewValues>({
     resolver: zodResolver(renewSchema(tErrors)),
-    defaultValues: { planId: "", reference: "", notes: "" },
+    defaultValues: { planId: initialPlan ? String(initialPlan.id) : "", reference: "", notes: "" },
   });
   const paymentMethod = useWatch({ control, name: "paymentMethod" });
 

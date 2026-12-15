@@ -38,7 +38,8 @@ export function FormField({
   children,
 }: FormFieldProps) {
   return (
-    <div className={cn("grid gap-2", className)}>
+    // content-start: in a row of fields, a neighbour's help text must not push this input down.
+    <div className={cn("grid content-start gap-2", className)}>
       <div className="flex items-center justify-between gap-2">
         <Label htmlFor={id}>{label}</Label>
         {labelAction}

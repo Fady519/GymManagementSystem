@@ -18,7 +18,7 @@ import type { MembershipResponse } from "@/types";
 type Kind = "renew" | "freeze" | "unfreeze" | "cancel";
 
 /** What can be done with a membership in each state (the API enforces the same rules). */
-export function allowedActions(m: MembershipResponse): Kind[] {
+export function allowedActions(m: MembershipResponse, canRenew = true): Kind[] {
   switch (m.state) {
     // One membership at a time: a running membership (active or frozen) can't be renewed until it ends.
     case "Active":
@@ -28,7 +28,8 @@ export function allowedActions(m: MembershipResponse): Kind[] {
     case "Upcoming":
       return ["cancel"];
     case "Expired":
-      return ["renew"];
+      // canRenew is false when the member already has a newer running membership.
+      return canRenew ? ["renew"] : [];
     default:
       return [];
   }
@@ -48,8 +49,10 @@ const META: Record<Kind, { icon: typeof Eye; destructive?: boolean }> = {
  *   actions.rowActions(m)  -> items for a table row menu
  *   actions.showDetails(m) -> opens the side panel
  *   {actions.dialogs}      -> render once in the page
+ * canRenew: pass false when the member is known to have a running membership (their member page),
+ * so old expired rows don't offer a renewal the API would refuse.
  */
-export function useMembershipActions() {
+export function useMembershipActions({ canRenew = true }: { canRenew?: boolean } = {}) {
   const t = useTranslations("Memberships.actions");
   const details = useDialogState<MembershipResponse>();
   const renew = useDialogState<MembershipResponse>();
@@ -76,14 +79,14 @@ export function useMembershipActions() {
   const rowActions = useCallback(
     (membership: MembershipResponse): RowAction[] => [
       { label: t("details"), icon: Eye, onSelect: () => showDetails(membership) },
-      ...allowedActions(membership).map((kind) => ({
+      ...allowedActions(membership, canRenew).map((kind) => ({
         label: t(kind),
         icon: META[kind].icon,
         destructive: META[kind].destructive,
         onSelect: () => run(kind, membership),
       })),
     ],
-    [run, showDetails, t],
+    [run, showDetails, t, canRenew],
   );
 
   const detailsMembership = details.item;
@@ -95,7 +98,7 @@ export function useMembershipActions() {
         membership={detailsMembership}
         actions={
           detailsMembership &&
-          allowedActions(detailsMembership).map((kind) => {
+          allowedActions(detailsMembership, canRenew).map((kind) => {
             const Icon = META[kind].icon;
             return (
               <Button

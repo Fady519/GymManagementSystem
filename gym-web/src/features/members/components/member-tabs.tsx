@@ -141,11 +141,12 @@ export function MembershipsTab({ member }: { member: MemberResponse }) {
   const tCols = useTranslations("Members.columns");
   const f = useFormat();
   const memberships = useMemberMemberships(member.id);
-  const actions = useMembershipActions();
-  const sell = useDialogState<null>();
-  const { rowActions, showDetails } = actions;
   // One membership at a time: a new one can be sold only when nothing is running (active, frozen or upcoming).
   const canBuy = member.membershipState === "None" || member.membershipState === "Expired";
+  // An old expired row can't be renewed while a newer membership is running (the API refuses it).
+  const actions = useMembershipActions({ canRenew: canBuy });
+  const sell = useDialogState<null>();
+  const { rowActions, showDetails } = actions;
   const name = isolate(member.name);
 
   const columns = useMemo(

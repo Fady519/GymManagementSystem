@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { MemberAvatar } from "@/features/members/components/member-avatar";
 import { useFormat } from "@/hooks/use-format";
+import { useLocalized } from "@/lib/localized";
 import { cn } from "@/lib/utils";
 import type { CheckInResultResponse } from "@/types";
 import { Link } from "@/i18n/navigation";
@@ -42,6 +43,7 @@ function ResultDetails({ data }: { data: CheckInResultResponse }) {
   const t = useTranslations("CheckIns.overlay");
   const tReason = useTranslations("Enums.CheckInDenyReason");
   const f = useFormat();
+  const l = useLocalized();
   const message = useResultMessage(data);
   const allowed = data.result === "Allowed";
   const daysLeft = data.daysLeft;
@@ -70,7 +72,7 @@ function ResultDetails({ data }: { data: CheckInResultResponse }) {
       <div className="flex flex-wrap justify-center gap-2">
         {data.planName && (
           <Chip icon={IdCard}>
-            <bdi>{data.planName}</bdi>
+            <bdi>{l(data.planName, data.planNameAr)}</bdi>
           </Chip>
         )}
         {allowed && daysLeft !== null && (
