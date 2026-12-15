@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { logout } from "@/features/auth/api";
+import { useMutation } from "@tanstack/react-query";
+import { signOut } from "@/features/auth/session";
 import { areaOf } from "@/lib/roles";
-import { clearSessionHint, setSessionHint } from "@/lib/session-hint";
-import { sessionEnded, sessionStarted } from "@/store/authSlice";
+import { setSessionHint } from "@/lib/session-hint";
+import { sessionStarted } from "@/store/authSlice";
 import { useAppDispatch, useAppSelector } from "@/store/store";
 import type { AuthResponse } from "@/types";
 
@@ -17,7 +17,10 @@ export function useAuth() {
   return { status, user, endReason, area: user ? areaOf(user.roles) : null };
 }
 
-/** Saves a session returned by login / register / change-password. */
+/**
+ * Saves a NEW token for the SAME user (change-password). Switching to another user
+ * (login, register, invite) goes through signIn in features/auth/session.ts instead.
+ */
 export function useStartSession() {
   const dispatch = useAppDispatch();
   return useCallback(
@@ -30,20 +33,10 @@ export function useStartSession() {
 }
 
 /**
- * Logs out. Even if the API call fails (e.g. offline), we still forget the session in this browser.
+ * Logs out. Even if the API call fails (e.g. offline), we still forget the session in this browser,
+ * and the whole query cache, so the next person on this computer can't see this user's data.
  * The app shell sees the "logout" reason and takes the user to /login.
  */
 export function useLogout() {
-  const dispatch = useAppDispatch();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: logout,
-    onSettled: () => {
-      clearSessionHint();
-      dispatch(sessionEnded("logout"));
-      // Forget every cached response, so the next person on this computer can't see this user's data.
-      queryClient.removeQueries();
-    },
-  });
+  return useMutation({ mutationFn: () => signOut("logout") });
 }

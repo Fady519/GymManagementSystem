@@ -25,6 +25,11 @@ export function injectStore(store: AppStore) {
   appStore = store;
 }
 
+/** The store handed to injectStore (null before the providers have rendered). */
+export function getInjectedStore(): AppStore | null {
+  return appStore;
+}
+
 // Adds "Authorization: Bearer <token>" when the user is logged in.
 apiClient.interceptors.request.use((config) => {
   const token = appStore?.getState().auth.accessToken;
@@ -48,6 +53,45 @@ const refreshClient = axios.create({ baseURL: "", withCredentials: true });
 let refreshInFlight: Promise<AuthResponse | null> | null = null;
 
 /**
+ * Goes up by one every time someone signs in, signs up or signs out in this tab.
+ * A refresh remembers the number it started with; if it changed by the time the answer arrives,
+ * that answer belongs to the PREVIOUS session and is thrown away. Without this, a refresh sent with
+ * the old (e.g. admin) cookie could finish after a new member logged in and put the admin back in the store.
+ */
+let sessionGeneration = 0;
+
+/** Name of the Web Lock shared by refresh, login, register and logout (in every tab of this site). */
+const AUTH_LOCK = "pf-auth-refresh";
+
+/**
+ * Runs `task` while holding the auth lock, so it never overlaps a refresh (or a login) in this tab
+ * or another one. Overlapping matters because every response sets the refresh cookie: if an old
+ * refresh answered after a new login, the browser would keep the OLD user's cookie.
+ */
+async function withAuthLock<T>(task: () => Promise<T>): Promise<T> {
+  if (typeof navigator !== "undefined" && navigator.locks) {
+    return await navigator.locks.request(AUTH_LOCK, task);
+  }
+  return task();
+}
+
+/**
+ * Starts a session change (login, register, logout) and runs `task` safely:
+ * - every refresh that started before is ignored when it answers (generation counter);
+ * - the refresh still running in this tab is awaited first, so its cookie can't land after ours;
+ * - the lock keeps refreshes from other tabs (and new ones in this tab) out until `task` is done.
+ */
+export async function changeSession<T>(task: () => Promise<T>): Promise<T> {
+  sessionGeneration += 1;
+  await refreshInFlight?.catch(() => null);
+  return withAuthLock(async () => {
+    // Bump again inside the lock: a refresh that slipped in while we waited is stale too.
+    sessionGeneration += 1;
+    return task();
+  });
+}
+
+/**
  * Gets a new access token using the refresh cookie, and saves the new session in the store.
  * Returns the new session, or null if the user must log in again.
  *
@@ -64,20 +108,22 @@ export function refreshSession(): Promise<AuthResponse | null> {
 }
 
 async function runRefresh(): Promise<AuthResponse | null> {
-  if (typeof navigator !== "undefined" && navigator.locks) {
-    return navigator.locks.request("pf-auth-refresh", callRefreshEndpoint);
-  }
-  return callRefreshEndpoint();
+  return withAuthLock(callRefreshEndpoint);
 }
 
 async function callRefreshEndpoint(): Promise<AuthResponse | null> {
+  // Taken inside the lock: a refresh queued behind a login runs with the NEW cookie, so it is valid.
+  const generation = sessionGeneration;
   try {
     const response = await refreshClient.post<AuthResponse>("/api/auth/refresh");
+    // Someone signed in or out meanwhile: this answer is about the previous session.
+    if (generation !== sessionGeneration) return null;
     // Update the hint first, so proxy.ts already knows the right area if we navigate next.
     setSessionHint(areaOf(response.data.user.roles));
     appStore?.dispatch(sessionStarted(response.data));
     return response.data;
   } catch (error) {
+    if (generation !== sessionGeneration) return null;
     const apiError = toApiError(error as AxiosError<never>);
     // 401 = the refresh cookie is missing, expired or revoked: the session is really over.
     // Other errors (server down, 429 rate limit) keep the hint, so a later reload can try again.
