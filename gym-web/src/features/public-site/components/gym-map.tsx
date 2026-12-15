@@ -28,8 +28,8 @@ export function GymMap({ embedUrl, gymName }: { embedUrl: string; gymName: strin
           // scripts, its own cookies, "Open in Google Maps" pop-ups) plus fullscreen.
           referrerPolicy="no-referrer"
           sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+          // allow="fullscreen" only: with allowFullScreen as well the browser logs a console warning.
           allow="fullscreen"
-          allowFullScreen
           className="absolute inset-0 size-full border-0"
         />
       ) : (
