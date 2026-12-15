@@ -83,29 +83,73 @@ namespace GymManagement.Tests.Memberships
 
         #region Renew
 
+        // One membership at a time: no renewal can wait after a running one.
         [Fact]
-        public async Task EarlyRenewal_StartsWhenCurrentEnds_AndAddsRenewalPayment()
+        public async Task Renew_WhileTheMembershipRuns_Returns409_AndCreatesNothing()
         {
             var current = await NewRunningMembershipAsync();
 
-            var response = await RenewAsync(current.Id);
+            await AssertProblemAsync(await RenewAsync(current.Id), HttpStatusCode.Conflict, "Membership.StillRunning");
 
-            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-            var renewal = await response.ReadAsAsync<MembershipResponse>();
-            Assert.Equal(current.EndDate, renewal.StartDate);
-            Assert.Equal(MembershipState.Upcoming, renewal.State);
-
-            var payment = Assert.Single((await GetDetailsAsync(renewal.Id)).Payments);
-            Assert.Equal(PaymentType.Renewal, payment.Type);
+            await Factory.WithDbAsync(async db =>
+                Assert.Equal(1, await db.Memberships.CountAsync(m => m.MemberId == current.MemberId)));
         }
 
         [Fact]
-        public async Task EarlyRenewal_Twice_Returns409()
+        public async Task Renew_WhileFrozen_Returns409()
+        {
+            var current = await NewRunningMembershipAsync(days: 60);
+            Assert.Equal(HttpStatusCode.OK, (await FreezeAsync(current.Id, 7)).StatusCode);
+
+            await AssertProblemAsync(await RenewAsync(current.Id), HttpStatusCode.Conflict, "Membership.StillRunning");
+        }
+
+        [Fact]
+        public async Task Sell_WhileAMembershipIsFrozenOrUpcoming_Returns409()
+        {
+            var plan = await NewPlanAsync();
+
+            var frozen = await NewRunningMembershipAsync(days: 60);
+            Assert.Equal(HttpStatusCode.OK, (await FreezeAsync(frozen.Id, 7)).StatusCode);
+            await AssertProblemAsync(await Admin.PostAsJsonAsync("/api/memberships",
+                new CreateMembershipRequest(frozen.MemberId, plan.Id, PaymentMethod.Cash, null), Json),
+                HttpStatusCode.Conflict, "Membership.AlreadyHasMembership");
+
+            // A membership that hasn't started yet (e.g. an old queued renewal) also counts.
+            var memberId = await NewMemberAsync();
+            await InsertMembershipAsync(memberId, plan, DateTime.UtcNow.AddDays(5), DateTime.UtcNow.AddDays(35));
+            await AssertProblemAsync(await Admin.PostAsJsonAsync("/api/memberships",
+                new CreateMembershipRequest(memberId, plan.Id, PaymentMethod.Cash, null), Json),
+                HttpStatusCode.Conflict, "Membership.AlreadyHasMembership");
+        }
+
+        [Fact]
+        public async Task Renew_RightAfterItEnded_EvenTheSameDay_StartsNow()
+        {
+            var plan = await NewPlanAsync(days: 30);
+            var memberId = await NewMemberAsync();
+            var old = await InsertMembershipAsync(memberId, plan, DateTime.UtcNow.AddDays(-30).AddMinutes(-5), DateTime.UtcNow.AddMinutes(-5));
+
+            var response = await RenewAsync(old.Id);
+
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            var renewal = await response.ReadAsAsync<MembershipResponse>();
+            Assert.Equal(MembershipState.Active, renewal.State);
+            AssertCloseTo(DateTime.UtcNow, renewal.StartDate);
+            Assert.Equal(PaymentType.Renewal, Assert.Single((await GetDetailsAsync(renewal.Id)).Payments).Type);
+        }
+
+        [Fact]
+        public async Task Sell_AfterACancelledMembership_IsAllowed()
         {
             var current = await NewRunningMembershipAsync();
-            Assert.Equal(HttpStatusCode.Created, (await RenewAsync(current.Id)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await CancelAsync(current.Id)).StatusCode);
+            var plan = await NewPlanAsync();
 
-            await AssertProblemAsync(await RenewAsync(current.Id), HttpStatusCode.Conflict, "Membership.RenewalAlreadyQueued");
+            var response = await Admin.PostAsJsonAsync("/api/memberships",
+                new CreateMembershipRequest(current.MemberId, plan.Id, PaymentMethod.Cash, null), Json);
+
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         }
 
         [Fact]
@@ -127,10 +171,11 @@ namespace GymManagement.Tests.Memberships
         [Fact]
         public async Task Renew_WithAnotherPlan_CopiesTheNewPlan()
         {
-            var current = await NewRunningMembershipAsync(days: 30, price: 300);
+            var basic = await NewPlanAsync(price: 300, days: 30);
+            var old = await InsertMembershipAsync(await NewMemberAsync(), basic, DateTime.UtcNow.AddDays(-40), DateTime.UtcNow.AddDays(-10));
             var premium = await NewPlanAsync(price: 900, days: 90);
 
-            var renewal = await (await RenewAsync(current.Id, premium.Id)).ReadAsAsync<MembershipResponse>();
+            var renewal = await (await RenewAsync(old.Id, premium.Id)).ReadAsAsync<MembershipResponse>();
 
             Assert.Equal(premium.Id, renewal.PlanId);
             Assert.Equal(premium.Name, renewal.PlanName);
@@ -204,10 +249,11 @@ namespace GymManagement.Tests.Memberships
         }
 
         [Fact]
-        public async Task Cancel_WhenRenewalIsWaiting_Returns409()
+        public async Task Cancel_WhenAnOldQueuedRenewalIsWaiting_Returns409()
         {
+            // Queued renewals can't be sold anymore, but rows from before the rule may still exist.
             var current = await NewRunningMembershipAsync();
-            Assert.Equal(HttpStatusCode.Created, (await RenewAsync(current.Id)).StatusCode);
+            await InsertQueuedRenewalAsync(current);
 
             await AssertProblemAsync(await CancelAsync(current.Id), HttpStatusCode.Conflict, "Membership.HasQueuedRenewal");
         }
@@ -236,7 +282,7 @@ namespace GymManagement.Tests.Memberships
         public async Task CancelWaitingRenewal_KeepsBookingsTheCurrentMembershipCovers()
         {
             var current = await NewRunningMembershipAsync(days: 30);
-            var renewal = await (await RenewAsync(current.Id)).ReadAsAsync<MembershipResponse>();
+            var renewal = await InsertQueuedRenewalAsync(current);
             var coveredBooking = await BookSessionInDbAsync(current.MemberId, DateTime.UtcNow.AddDays(5));
             var laterBooking = await BookSessionInDbAsync(current.MemberId, DateTime.UtcNow.AddDays(40));
 

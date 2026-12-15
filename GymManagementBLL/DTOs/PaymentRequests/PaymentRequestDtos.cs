@@ -73,9 +73,9 @@ namespace GymManagementBLL.DTOs.PaymentRequests
         IReadOnlyList<PayablePlan> Plans,
         // A request that is still open (only one at a time), or null.
         PaymentRequestResponse? OpenRequest,
-        // When a membership bought now would start (now, or when the current one ends).
-        DateTime NextStartDate,
-        // False when a renewal is already waiting to start (no second one can be queued).
+        // When the member's current membership (active, frozen or upcoming) ends, or null when they have none.
+        DateTime? CurrentMembershipEndsAt,
+        // One membership at a time: false while a membership hasn't ended yet (a new plan can be paid after it ends).
         bool CanRequest);
 
     /// <summary>Simulates the gateway's answer (Fake provider only, for demos and local development).</summary>

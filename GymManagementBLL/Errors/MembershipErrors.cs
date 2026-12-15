@@ -17,10 +17,12 @@ namespace GymManagementBLL.Errors
             Error.Conflict("Membership.PlanInactive", "This plan is not offered anymore. Choose an active plan.");
 
         public static readonly Error AlreadyHasMembership =
-            Error.Conflict("Membership.AlreadyHasMembership", "The member already has a running membership. Renew it instead.");
+            Error.Conflict("Membership.AlreadyHasMembership", "The member already has a membership that hasn't ended yet (active, frozen or upcoming). A member can have only one membership at a time.");
 
-        public static readonly Error RenewalAlreadyQueued =
-            Error.Conflict("Membership.RenewalAlreadyQueued", "The member already has a renewal waiting to start.");
+        /// <summary>One membership at a time: a renewal can only be sold after the current membership has ended.</summary>
+        public static readonly Error StillRunning =
+            Error.Conflict("Membership.StillRunning",
+                "This membership hasn't ended yet. A member can have only one membership at a time: renew it after it ends.");
 
         public static readonly Error HasQueuedRenewal =
             Error.Conflict("Membership.HasQueuedRenewal", "This membership has a renewal waiting after it. Cancel the renewal first.");

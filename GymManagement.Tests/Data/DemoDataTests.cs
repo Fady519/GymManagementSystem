@@ -173,13 +173,14 @@ namespace GymManagement.Tests.Data
                 Assert.False(await db.Memberships.AnyAsync(m => !m.Payments.Any(p => p.Type != PaymentType.Refund)));
                 Assert.False(await db.CheckIns.AnyAsync(c => c.Result == CheckInResult.Allowed && c.MembershipId == null));
 
-                // Nobody has two running memberships at the same time (a queued renewal starts when the other ends).
+                // Nobody has two memberships at the same time.
                 Assert.False(await db.Memberships.AnyAsync(a => a.Status != MembershipStatus.Cancelled && db.Memberships.Any(b =>
                     b.Id != a.Id && b.MemberId == a.MemberId && b.Status != MembershipStatus.Cancelled
                     && b.StartDate < a.EndDate && a.StartDate < b.EndDate)));
 
-                // Nothing happened in the future (except bookings for upcoming classes).
+                // Nothing happened in the future (except bookings for upcoming classes), and no membership waits to start.
                 var now = DateTime.UtcNow;
+                Assert.False(await db.Memberships.AnyAsync(m => m.Status != MembershipStatus.Cancelled && m.StartDate > now));
                 Assert.False(await db.Payments.AnyAsync(p => p.PaidAt > now));
                 Assert.False(await db.CheckIns.AnyAsync(c => c.CheckedInAt > now));
                 Assert.False(await db.Bookings.AnyAsync(b => b.Status == BookingStatus.Attended && b.Session.StartDate > now));

@@ -69,7 +69,7 @@ namespace GymManagement.Tests.Memberships
         public async Task Freeze_WaitingRenewal_Returns409()
         {
             var current = await NewRunningMembershipAsync();
-            var renewal = await (await RenewAsync(current.Id)).ReadAsAsync<MembershipResponse>();
+            var renewal = await InsertQueuedRenewalAsync(current); // from before the one-membership rule
 
             await AssertProblemAsync(await FreezeAsync(renewal.Id, 5), HttpStatusCode.Conflict, "Membership.NotActive");
         }
@@ -91,7 +91,7 @@ namespace GymManagement.Tests.Memberships
         public async Task Freeze_MovesTheWaitingRenewalToo()
         {
             var current = await NewRunningMembershipAsync();
-            var renewal = await (await RenewAsync(current.Id)).ReadAsAsync<MembershipResponse>();
+            var renewal = await InsertQueuedRenewalAsync(current); // from before the one-membership rule
 
             var frozen = await (await FreezeAsync(current.Id, 5)).ReadAsAsync<MembershipResponse>();
 

@@ -5323,7 +5323,7 @@
         "tags": [
           "Memberships"
         ],
-        "summary": "Renews (same plan, or another plan if planId is sent). Still running = the new one starts when this one ends;\r\nalready ended = it starts now.",
+        "summary": "Renews an ended membership (same plan, or another plan if planId is sent); the new one starts now.\r\nOne membership at a time: while this one is still running (active or frozen) the answer is 409 Membership.StillRunning.",
         "parameters": [
           {
             "name": "id",
@@ -6761,7 +6761,7 @@
         "tags": [
           "PaymentRequests"
         ],
-        "summary": "Approves: creates the membership (new, or queued after the current one) and the payment with the method and\r\nreference, in one transaction. Approving twice (or at the same time) is refused with 409.",
+        "summary": "Approves: creates the membership (starting now) and the payment with the method and reference, in one transaction.\r\nApproving twice (or at the same time) is refused with 409, and so is a member who meanwhile has a running\r\nmembership (one membership at a time).",
         "parameters": [
           {
             "name": "id",
@@ -12703,9 +12703,10 @@
           "openRequest": {
             "$ref": "#/components/schemas/PaymentRequestResponse"
           },
-          "nextStartDate": {
+          "currentMembershipEndsAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "nullable": true
           },
           "canRequest": {
             "type": "boolean"

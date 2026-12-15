@@ -183,30 +183,46 @@ namespace GymManagement.Tests.Payments
             Assert.Contains("Payment confirmed", Factory.Emails.LastSentTo(email).Subject);
         }
 
+        // One membership at a time: nothing can be bought while one is active, frozen or upcoming.
         [Fact]
-        public async Task SecondRequest_ForAMemberWithARunningMembership_IsQueuedAsARenewal()
+        public async Task MemberWithARunningMembership_CantRequestAnotherPlan()
         {
             var plan = await NewPlanAsync(300, days: 30);
             var (memberId, _, member) = await NewMemberClientAsync();
             var current = await BuyAsync(memberId, plan.Id);
 
-            var request = await SendRequestAsync(member, plan.Id, PaymentMethod.MobileWallet);
-            await Admin.PostAsJsonAsync($"/api/payment-requests/{request.Id}/approve", new ApprovePaymentRequestRequest(null), Json);
-
-            await Factory.WithDbAsync(async db =>
-            {
-                var renewal = await db.Memberships.Where(m => m.MemberId == memberId && m.Id != current.Id).SingleAsync();
-                AssertCloseTo(current.EndDate, renewal.StartDate, 1);
-                Assert.Equal(PaymentType.Renewal, (await db.Payments.SingleAsync(p => p.MembershipId == renewal.Id)).Type);
-            });
-
-            // A renewal is now waiting: no second one can be requested.
             var options = await member.GetFromJsonAsync<PaymentOptionsResponse>("/api/me/payment-options", Json);
             Assert.False(options!.CanRequest);
+            AssertCloseTo(current.EndDate, options.CurrentMembershipEndsAt!.Value, 1);
+
             await AssertProblemAsync(await member.PostAsync("/api/me/payment-requests", RequestForm(plan.Id, PaymentMethod.InstaPay)),
-                HttpStatusCode.Conflict, "PaymentRequest.RenewalAlreadyQueued");
+                HttpStatusCode.Conflict, "PaymentRequest.HasActiveMembership");
+
+            // Frozen still counts as running.
+            Assert.Equal(HttpStatusCode.OK, (await FreezeAsync(current.Id, 5)).StatusCode);
+            await AssertProblemAsync(await member.PostAsync("/api/me/payment-requests", RequestForm(plan.Id, PaymentMethod.InstaPay)),
+                HttpStatusCode.Conflict, "PaymentRequest.HasActiveMembership");
+
+            // Once it is cancelled, the member can pay for a new plan.
+            Assert.Equal(HttpStatusCode.OK, (await CancelAsync(current.Id)).StatusCode);
+            Assert.True((await member.GetFromJsonAsync<PaymentOptionsResponse>("/api/me/payment-options", Json))!.CanRequest);
+            Assert.Equal(HttpStatusCode.Created, (await member.PostAsync("/api/me/payment-requests",
+                RequestForm(plan.Id, PaymentMethod.InstaPay))).StatusCode);
         }
 
+        [Fact]
+        public async Task Approve_WhenTheMemberGotAMembershipMeanwhile_Returns409_AndCreatesNothing()
+        {
+            var plan = await NewPlanAsync(300, days: 30);
+            var (memberId, _, member) = await NewMemberClientAsync();
+            var request = await SendRequestAsync(member, plan.Id);
+            await BuyAsync(memberId, plan.Id); // sold at the reception before the request was reviewed
+
+            await AssertProblemAsync(await Admin.PostAsJsonAsync($"/api/payment-requests/{request.Id}/approve",
+                new ApprovePaymentRequestRequest(null), Json), HttpStatusCode.Conflict, "PaymentRequest.HasActiveMembership");
+
+            await Factory.WithDbAsync(async db => Assert.Equal(1, await db.Memberships.CountAsync(m => m.MemberId == memberId)));
+        }
         [Fact]
         public async Task Reject_KeepsNothing_AndEmailsTheReason()
         {
@@ -367,11 +383,25 @@ namespace GymManagement.Tests.Payments
             await Factory.WithDbAsync(async db =>
             {
                 var membership = await db.Memberships.SingleAsync(m => m.MemberId == memberId);
+                Assert.Equal(MembershipStatus.Active, membership.Status);       // active at once, no staff review
+                Assert.True(membership.StartDate <= DateTime.UtcNow);
                 var payment = await db.Payments.SingleAsync(p => p.MembershipId == membership.Id);
                 Assert.Equal(PaymentMethod.Online, payment.Method);
                 Assert.Equal(600, payment.Amount);
                 Assert.StartsWith("FAKE-", payment.Reference);
             });
+        }
+
+        [Fact]
+        public async Task FakeGateway_MemberWithARunningMembership_CantStartACheckout()
+        {
+            await using var app = WithFakeGateway();
+            var plan = await NewPlanAsync(250);
+            var (memberId, member) = await FakeGatewayMemberAsync(app);
+            await BuyAsync(memberId, plan.Id);
+
+            await AssertProblemAsync(await member.PostAsJsonAsync("/api/me/payment-requests/online", new StartOnlinePaymentRequest(plan.Id), Json),
+                HttpStatusCode.Conflict, "PaymentRequest.HasActiveMembership");
         }
 
         [Fact]

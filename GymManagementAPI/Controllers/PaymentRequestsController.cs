@@ -52,8 +52,9 @@ namespace GymManagementAPI.Controllers
         }
 
         /// <summary>
-        /// Approves: creates the membership (new, or queued after the current one) and the payment with the method and
-        /// reference, in one transaction. Approving twice (or at the same time) is refused with 409.
+        /// Approves: creates the membership (starting now) and the payment with the method and reference, in one transaction.
+        /// Approving twice (or at the same time) is refused with 409, and so is a member who meanwhile has a running
+        /// membership (one membership at a time).
         /// </summary>
         [HttpPost("{id:int}/approve")]
         [ProducesResponseType<PaymentRequestResponse>(StatusCodes.Status200OK)]

@@ -74,7 +74,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 settings.BankDetailsEn, settings.BankDetailsAr,
                 settings.PaymentNotesEn, settings.PaymentNotesAr,
                 gateway.IsEnabled,
-                plans, open, timing.Start, timing.CanQueue);
+                plans, open, timing.CurrentEndsAt, timing.CanBuy);
         }
 
         public async Task<IReadOnlyList<PaymentRequestResponse>> GetMineAsync(int memberId, CancellationToken ct = default)
@@ -232,9 +232,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
             if (!plan.IsActive)
                 return MembershipErrors.PlanInactive;
 
+            // One membership at a time: nothing can be bought while one is active, frozen or upcoming.
             var timing = await MembershipPurchase.TimingAsync(unitOfWork, memberId, now, ct);
-            if (!timing.CanQueue)
-                return PaymentRequestErrors.RenewalAlreadyQueued;
+            if (!timing.CanBuy)
+                return PaymentRequestErrors.HasActiveMembership;
 
             return plan;
         }
@@ -415,11 +416,20 @@ namespace GymManagementBLL.BusinessServices.Implementation
         {
             var now = clock.UtcNow;
 
+            // One membership at a time. The member may have got a membership after asking (e.g. bought at the reception).
             var timing = await MembershipPurchase.TimingAsync(unitOfWork, entity.MemberId, now, ct);
-            if (!timing.CanQueue && staffUserId is not null)
-                return PaymentRequestErrors.RenewalAlreadyQueued;
+            if (!timing.CanBuy)
+            {
+                if (staffUserId is not null)
+                    return PaymentRequestErrors.HasActiveMembership;
 
-            // Online payment already taken but a renewal is queued: start after the last running membership anyway.
+                // Paid online meanwhile: the money was taken but no second membership may start. Staff must refund it.
+                logger.LogWarning("Online payment for request {RequestId} arrived while the member already has a running membership", entity.Id);
+                entity.Status = PaymentRequestStatus.Failed;
+                entity.ReviewNote = "Paid online while another membership was still running: refund this payment in the gateway dashboard.";
+                return await SaveReviewAsync(ct);
+            }
+
             var membership = MembershipPurchase.Add(unitOfWork, entity.MemberId, entity.Plan, timing, entity.Amount, method,
                 reference, note ?? $"Self-service request #{entity.Id}", staffUserId, now);
 

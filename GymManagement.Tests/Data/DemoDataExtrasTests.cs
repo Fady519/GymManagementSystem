@@ -264,14 +264,14 @@ namespace GymManagement.Tests.Data
                 Assert.False(await db.Memberships.AnyAsync(m => !m.Payments.Any(p => p.Type != PaymentType.Refund)));
                 Assert.False(await db.CheckIns.AnyAsync(c => c.Result == CheckInResult.Allowed && c.MembershipId == null));
 
-                // Nobody has two running memberships at the same time, and at most one renewal waits.
+                // Nobody has two memberships at the same time, and nothing waits to start (one membership at a time).
                 Assert.False(await db.Memberships.AnyAsync(a => a.Status != MembershipStatus.Cancelled && db.Memberships.Any(b =>
                     b.Id != a.Id && b.MemberId == a.MemberId && b.Status != MembershipStatus.Cancelled
                     && b.StartDate < a.EndDate && a.StartDate < b.EndDate)));
 
                 var now = DateTime.UtcNow;
                 Assert.False(await db.Memberships.GroupBy(m => m.MemberId)
-                    .AnyAsync(g => g.Count(m => m.Status != MembershipStatus.Cancelled && m.StartDate > now) > 1));
+                    .AnyAsync(g => g.Count(m => m.Status != MembershipStatus.Cancelled && m.StartDate > now) > 0));
 
                 // Frozen memberships have their freeze row.
                 Assert.False(await db.Memberships.AnyAsync(m => m.Status == MembershipStatus.Frozen && !m.Freezes.Any()));
@@ -334,7 +334,7 @@ namespace GymManagement.Tests.Data
         }
 
         [Fact]
-        public async Task DemoMember_HasRequests_AndCanStillSendANewOne()
+        public async Task DemoMember_HasRequests_AndCantBuyASecondPlanWhileTheirsRuns()
         {
             var client = await factory.LoginAsync(DemoDataSeeding.MemberEmail);
 
@@ -343,7 +343,9 @@ namespace GymManagement.Tests.Data
             Assert.DoesNotContain(requests.EnumerateArray(), r => r.GetProperty("status").GetString() == nameof(PaymentRequestStatus.PendingReview));
 
             var options = await client.GetFromJsonAsync<JsonElement>("/api/me/payment-options");
-            Assert.True(options.GetProperty("canRequest").GetBoolean());
+            // The demo member's plan is still running: one membership at a time, so no new request until it ends.
+            Assert.False(options.GetProperty("canRequest").GetBoolean());
+            Assert.Equal(JsonValueKind.String, options.GetProperty("currentMembershipEndsAt").ValueKind);
             Assert.Equal(JsonValueKind.Null, options.GetProperty("openRequest").ValueKind);
             Assert.True(options.GetProperty("instaPayEnabled").GetBoolean());
 

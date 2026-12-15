@@ -6,41 +6,34 @@ using Microsoft.EntityFrameworkCore;
 namespace GymManagementBLL.Common
 {
     /// <summary>
-    /// Buys a plan for a member when the server decides between "new" and "renewal" by itself
-    /// (self-service requests and online payments): same rules as the reception's buy / renew.
-    /// - no running membership  => a new one starting now;
-    /// - a running one           => a renewal that starts when it ends (only one renewal can wait).
+    /// Buys a plan for a member from a self-service request or an online payment. Same rule as the reception:
+    /// ONE membership at a time. A new membership can only start when the member has nothing running, i.e. no
+    /// membership that is active, frozen or upcoming (not cancelled and not ended yet). It then starts now.
     /// It only ADDS the entities; the caller saves everything in one SaveChanges (one transaction).
     /// </summary>
     public static class MembershipPurchase
     {
-        public sealed record Timing(DateTime Start, PaymentType Type, bool CanQueue);
+        /// <param name="CanBuy">False while a membership is still running (active, frozen or upcoming).</param>
+        /// <param name="CurrentEndsAt">When the running membership ends (UTC), or null when nothing is running.</param>
+        public sealed record Timing(DateTime Start, PaymentType Type, bool CanBuy, DateTime? CurrentEndsAt);
 
-        /// <summary>When a membership bought now would start, and whether one can be bought at all.</summary>
         public static async Task<Timing> TimingAsync(IUnitOfWork unitOfWork, int memberId, DateTime now, CancellationToken ct)
         {
             var memberships = unitOfWork.GetRepository<Membership>().Query()
                 .Where(m => m.MemberId == memberId && m.Status != MembershipStatus.Cancelled);
 
-            var running = await memberships
+            // "Running" = not cancelled and not ended yet: active, frozen or waiting to start.
+            var currentEnd = await memberships
                 .Where(m => m.EndDate > now)
-                .Select(m => new { m.StartDate, m.EndDate })
-                .ToListAsync(ct);
+                .MaxAsync(m => (DateTime?)m.EndDate, ct);
 
-            var hadAny = running.Count > 0 || await memberships.AnyAsync(ct);
-            var type = hadAny ? PaymentType.Renewal : PaymentType.Purchase;
+            // A member who had a membership before buys a "renewal"; a first-timer a "purchase".
+            var type = currentEnd is not null || await memberships.AnyAsync(ct) ? PaymentType.Renewal : PaymentType.Purchase;
 
-            if (running.Count == 0)
-                return new Timing(now, type, CanQueue: true);
-
-            // A renewal is already waiting to start: a second one can't be queued.
-            if (running.Any(m => m.StartDate > now))
-                return new Timing(running.Max(m => m.EndDate), type, CanQueue: false);
-
-            return new Timing(running.Max(m => m.EndDate), type, CanQueue: true);
+            return new Timing(now, type, CanBuy: currentEnd is null, currentEnd);
         }
 
-        /// <summary>Adds the membership (with a snapshot of the plan) and its payment. Not saved yet.</summary>
+        /// <summary>Adds the membership (with a snapshot of the plan) starting now, and its payment. Not saved yet.</summary>
         public static Membership Add(IUnitOfWork unitOfWork, int memberId, Plan plan, Timing when,
             decimal amount, PaymentMethod method, string? reference, string? notes, int? receivedByUserId, DateTime now)
         {

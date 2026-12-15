@@ -16,8 +16,10 @@ namespace GymManagementBLL.Errors
         public static readonly Error AlreadyOpen =
             Error.Conflict("PaymentRequest.AlreadyOpen", "You already have a payment request waiting. Please wait for the gym to review it, or cancel it first.");
 
-        public static readonly Error RenewalAlreadyQueued =
-            Error.Conflict("PaymentRequest.RenewalAlreadyQueued", "Your next membership is already paid and waiting to start.");
+        /// <summary>One membership at a time: nothing new can be bought while one is active, frozen or upcoming.</summary>
+        public static readonly Error HasActiveMembership =
+            Error.Conflict("PaymentRequest.HasActiveMembership",
+                "You already have a membership that hasn't ended yet. You can pay for a new plan after it ends.");
 
         public static readonly Error AlreadyReviewed =
             Error.Conflict("PaymentRequest.AlreadyReviewed", "This request was already approved, rejected or cancelled.");

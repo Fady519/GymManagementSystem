@@ -3,10 +3,11 @@
 Generated from the running API by `EndpointSecurityTests`. Do not edit by hand.
 The tests fail if an endpoint is anonymous or open to every role by mistake.
 
-Total: 138 endpoints.
+Total: 139 endpoints.
 
 | Method | Route | Access | Roles | Rate limit |
 |---|---|---|---|---|
+| GET | `/` | Anonymous |  |  |
 | GET | `/api/account` | Any logged-in user |  |  |
 | PUT | `/api/account` | Any logged-in user |  |  |
 | DELETE | `/api/account/photo` | Any logged-in user |  |  |

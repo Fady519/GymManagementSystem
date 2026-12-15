@@ -25,7 +25,7 @@ namespace GymManagementDAL.Data.SeedData
     ///   empty gym settings fields, missing Arabic names/descriptions, empty trainer bios, plans without features.
     /// - A second run adds nothing and returns <see cref="NothingToAdd"/>.
     /// - Needs the base demo data (admin@demo.gym and member@demo.gym); new people use the "@demo.gym" domain.
-    /// - Follows the same rules as the services: one running membership per member (+ at most one queued renewal),
+    /// - Follows the same rules as the services: one membership at a time per member (no queued renewals),
     ///   no overlapping classes for a trainer, a session's category is its trainer's speciality, capacity within the
     ///   gym's maximum, one allowed check-in per member per day, special-hours periods never overlap.
     /// - All dates are relative to "now"; local times use the gym's time zone. Fixed random seed.
@@ -460,10 +460,8 @@ namespace GymManagementDAL.Data.SeedData
                     var plan = _plans[(i + 1) % _plans.Count];
                     var reference = NewReference(prefix);
 
-                    // Half of them are new memberships (members who had none running), half are early renewals (queued).
-                    var membership = i % 2 == 0
-                        ? TryNewRunning(plan, now.AddDays(-(1 + i)), method, reference, note) ?? TryQueuedRenewal(plan, now.AddHours(-(2 + i * 3)), method, reference, note)
-                        : TryQueuedRenewal(plan, now.AddHours(-(2 + i * 3)), method, reference, note) ?? TryNewRunning(plan, now.AddDays(-(1 + i)), method, reference, note);
+                    // A new membership for a member who had none running (one membership at a time).
+                    var membership = TryNewRunning(plan, now.AddDays(-(1 + i)), method, reference, note);
 
                     membership ??= AddMembership(NewMember(now.AddDays(-(2 + i))), plan, now.AddDays(-(1 + i)), method, reference, note);
                     added++;
@@ -484,21 +482,6 @@ namespace GymManagementDAL.Data.SeedData
                 return member is null ? null : AddMembership(member, plan, start, method, reference, note);
             }
 
-            /// <summary>A renewal paid at <paramref name="paidAt"/> that starts when the member's running membership ends.</summary>
-            private Membership? TryQueuedRenewal(Plan plan, DateTime paidAt, PaymentMethod method, string? reference, string? note)
-            {
-                // Prefer members that are not "expiring soon", so that list stays full.
-                var member = Candidates()
-                    .Where(m => RunningNow(m) is { } r && CanQueue(m) && r.StartDate <= paidAt)
-                    .OrderBy(m => RunningNow(m)!.EndDate <= now.AddDays(7) ? 1 : 0)
-                    .FirstOrDefault();
-                if (member is null)
-                    return null;
-
-                var running = RunningNow(member)!;
-                return AddMembership(member, plan, running.EndDate, method, reference, note, paidAt);
-            }
-
             private async Task AddPaymentRequestsAsync(CancellationToken ct)
             {
                 if (await db.PaymentRequests.CountAsync(ct) >= MinimumRows)
@@ -513,16 +496,15 @@ namespace GymManagementDAL.Data.SeedData
                 var mid = _plans[_plans.Count / 2];
                 var basic = _plans[0];
 
-                // The demo member: one rejected and one cancelled request. (An approved one would have to queue a renewal
-                // after their running membership, and a queued renewal blocks new requests: the demo of sending a request
-                // must keep working.)
+                // The demo member: one rejected and one cancelled request (they have a running membership, so an approved
+                // one is impossible: one membership at a time).
                 requests.Add(Request(demoMember, mid, PaymentMethod.BankTransfer, PaymentRequestStatus.Rejected, now.AddDays(-12),
                     NewReference("BT-"), "Transferred from my bank app.",
                     rejection: "We couldn't find this transfer in the gym's account. Please check the reference number and send a new request."));
                 requests.Add(Request(demoMember, basic, PaymentMethod.InstaPay, PaymentRequestStatus.Cancelled, now.AddDays(-5),
                     NewReference("IPN-"), "Sent by mistake, I will pay at reception."));
 
-                // Waiting for review (members that can still buy: nothing queued, no other open request).
+                // Waiting for review (members that can buy: nothing running, no other open request).
                 (PaymentMethod Method, string Prefix, string Note, Plan Plan)[] pending =
                 [
                     (PaymentMethod.InstaPay, "IPN-", "حولت المبلغ النهارده الصبح على انستاباي.", mid),
@@ -531,7 +513,7 @@ namespace GymManagementDAL.Data.SeedData
                 ];
                 for (var i = 0; i < pending.Length; i++)
                 {
-                    var member = Candidates().FirstOrDefault(m => CanQueue(m) && !openRequestMembers.Contains(m.Id) && m.CreatedAt <= now.AddDays(-1));
+                    var member = Candidates().FirstOrDefault(m => IsFree(m) && !openRequestMembers.Contains(m.Id) && m.CreatedAt <= now.AddDays(-1));
                     if (member is null)
                         break;
                     _touched.Add(member);
@@ -552,8 +534,7 @@ namespace GymManagementDAL.Data.SeedData
                     var reference = NewReference(a.Prefix);
                     var note = $"Self-service payment request ({a.PaymentNote})";
 
-                    var membership = TryNewRunning(a.Plan, reviewedAt, a.Method, reference, note, mustBeCreatedBefore: createdAt)
-                        ?? TryQueuedRenewal(a.Plan, reviewedAt, a.Method, reference, note);
+                    var membership = TryNewRunning(a.Plan, reviewedAt, a.Method, reference, note, mustBeCreatedBefore: createdAt);
                     if (membership is null)
                         continue;
 
@@ -716,10 +697,6 @@ namespace GymManagementDAL.Data.SeedData
             private DateTime LastEnd(Member member) => Live(member).Select(m => m.EndDate).DefaultIfEmpty(DateTime.MinValue).Max();
 
             private Membership? RunningNow(Member member) => Live(member).FirstOrDefault(m => m.StartDate <= now && m.EndDate > now);
-
-            /// <summary>Like MembershipPurchase.TimingAsync: a membership can be bought unless a renewal is already queued (and not frozen now).</summary>
-            private bool CanQueue(Member member)
-                => !Live(member).Any(m => m.StartDate > now) && RunningNow(member) is not { Status: MembershipStatus.Frozen };
 
             /// <summary>The membership that lets the member in (or book) at this moment.</summary>
             private Membership? Covering(Member member, DateTime time)

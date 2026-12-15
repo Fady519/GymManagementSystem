@@ -51,8 +51,8 @@ namespace GymManagementAPI.Controllers
         }
 
         /// <summary>
-        /// Renews (same plan, or another plan if planId is sent). Still running = the new one starts when this one ends;
-        /// already ended = it starts now.
+        /// Renews an ended membership (same plan, or another plan if planId is sent); the new one starts now.
+        /// One membership at a time: while this one is still running (active or frozen) the answer is 409 Membership.StillRunning.
         /// </summary>
         [HttpPost("{id:int}/renew")]
         [ProducesResponseType<MembershipResponse>(StatusCodes.Status201Created)]

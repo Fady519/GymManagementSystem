@@ -294,13 +294,9 @@ namespace GymManagementDAL.Data.SeedData
                 {
                     var membership = AddMembership(member, plan, start, paidAt, type);
 
+                    // Still running: one membership at a time, so nothing more until it ends.
                     if (membership.EndDate > now)
-                    {
-                        // Still running. Some members renew early when it's about to end (a queued renewal).
-                        if (!isDemo && membership.EndDate <= now.AddDays(7) && _random.NextDouble() < 0.3)
-                            AddMembership(member, plan, membership.EndDate, Max(now.AddHours(-_random.Next(1, 30)), membership.StartDate), PaymentType.Renewal);
                         break;
-                    }
 
                     // Ended: 70% come back, the others leave the gym.
                     if (_random.NextDouble() >= 0.7)
@@ -312,8 +308,8 @@ namespace GymManagementDAL.Data.SeedData
                     type = PaymentType.Renewal;
                     if (_random.NextDouble() < 0.5)
                     {
-                        // Renewed early: paid in the last days, the new one starts when the old one ends.
-                        paidAt = membership.EndDate.AddDays(-_random.Next(1, 4));
+                        // Renewed right away: paid when the old one ended, the new one starts at once.
+                        paidAt = membership.EndDate;
                         start = membership.EndDate;
                     }
                     else

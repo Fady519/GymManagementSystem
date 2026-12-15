@@ -89,6 +89,39 @@ namespace GymManagement.Tests.Memberships
             return membership;
         }
 
+        /// <summary>
+        /// An early renewal waiting to start when <paramref name="current"/> ends, inserted directly: the API no longer
+        /// sells these (one membership at a time), but rows from before the rule can still exist and must keep working.
+        /// </summary>
+        protected async Task<Membership> InsertQueuedRenewalAsync(MembershipResponse current)
+        {
+            var renewal = new Membership
+            {
+                MemberId = current.MemberId,
+                PlanId = current.PlanId,
+                StartDate = current.EndDate,
+                EndDate = current.EndDate.AddDays(current.DurationDays),
+                Status = MembershipStatus.Active,
+                PlanName = current.PlanName,
+                PricePaid = current.PricePaid,
+                DurationDays = current.DurationDays,
+            };
+            renewal.Payments.Add(new Payment
+            {
+                Amount = current.PricePaid,
+                Method = PaymentMethod.Card,
+                Type = PaymentType.Renewal,
+                PaidAt = DateTime.UtcNow,
+            });
+
+            await Factory.WithDbAsync(async db =>
+            {
+                db.Memberships.Add(renewal);
+                await db.SaveChangesAsync();
+            });
+            return renewal;
+        }
+
         /// <summary>A new trainer + an upcoming session + a booking for the member. Returns the booking id.</summary>
         protected async Task<int> BookSessionInDbAsync(int memberId, DateTime start)
         {

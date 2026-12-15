@@ -17,7 +17,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
     /// The life of a membership: buy, renew, cancel, freeze, unfreeze.
     /// Words used in this file:
     /// - "running"  = not cancelled and not ended yet (EndDate &gt; now). Includes a renewal waiting to start.
-    /// - "queued renewal" = an early renewal that starts when the current membership ends.
+    /// - "queued renewal" = an early renewal that starts when the current membership ends. They can't be created
+    ///   anymore (one membership at a time), but older ones may still exist, so freeze / cancel still handle them.
     /// </summary>
     public class MembershipService : IMembershipService
     {
@@ -182,25 +183,15 @@ namespace GymManagementBLL.BusinessServices.Implementation
             if (!plan.IsActive)
                 return MembershipErrors.PlanInactive;
 
-            DateTime start;
+            // One membership at a time: no renewal waiting after a running one. Renew once it has ended;
+            // the new membership then starts today (unless another one is running).
             if (current.EndDate > now)
-            {
-                // Early renewal: the new membership waits and starts when this one ends.
-                // Only one renewal can wait (this one must not be a waiting renewal itself).
-                if (current.StartDate > now || await FindQueuedRenewalAsync(current, asTracking: false, ct) is not null)
-                    return MembershipErrors.RenewalAlreadyQueued;
+                return MembershipErrors.StillRunning;
 
-                start = current.EndDate;
-            }
-            else
-            {
-                // Already ended: the new membership starts today,
-                // unless the member already has another running membership.
-                if (await HasRunningMembershipAsync(current.MemberId, now, ct))
-                    return MembershipErrors.AlreadyHasMembership;
+            if (await HasRunningMembershipAsync(current.MemberId, now, ct))
+                return MembershipErrors.AlreadyHasMembership;
 
-                start = now;
-            }
+            var start = now;
 
             var renewal = NewMembership(current.MemberId, plan, start);
             renewal.Payments.Add(NewPayment(plan.Price, request.PaymentMethod, PaymentType.Renewal, staffUserId, request.Notes, now, request.Reference));

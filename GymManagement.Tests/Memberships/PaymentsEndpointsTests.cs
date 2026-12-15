@@ -15,7 +15,7 @@ namespace GymManagement.Tests.Memberships
         public async Task MemberPayments_ListsPurchaseRenewalAndRefund_NewestFirst()
         {
             var current = await NewRunningMembershipAsync(price: 300);
-            var renewal = await (await RenewAsync(current.Id)).ReadAsAsync<GymManagementBLL.DTOs.Memberships.MembershipResponse>();
+            var renewal = await InsertQueuedRenewalAsync(current); // a renewal row (sold before the one-membership rule)
             Assert.Equal(HttpStatusCode.OK, (await CancelAsync(renewal.Id, refund: 300, method: PaymentMethod.Cash)).StatusCode);
 
             var payments = (await Admin.GetFromJsonAsync<List<PaymentResponse>>($"/api/members/{current.MemberId}/payments", Json))!;
@@ -62,7 +62,7 @@ namespace GymManagement.Tests.Memberships
         {
             // Purchase 300 + renewal 300 = 600 income, then a 100 refund on the renewal.
             var current = await NewRunningMembershipAsync(price: 300);
-            var renewal = await (await RenewAsync(current.Id)).ReadAsAsync<GymManagementBLL.DTOs.Memberships.MembershipResponse>();
+            var renewal = await InsertQueuedRenewalAsync(current); // a renewal row (sold before the one-membership rule)
             Assert.Equal(HttpStatusCode.OK, (await CancelAsync(renewal.Id, refund: 100, method: PaymentMethod.Cash)).StatusCode);
 
             // pageSize is ignored by the summary: the totals cover every matching row.
@@ -79,7 +79,7 @@ namespace GymManagement.Tests.Memberships
         public async Task Summary_FollowsTheTypeFilter()
         {
             var current = await NewRunningMembershipAsync(price: 300);
-            var renewal = await (await RenewAsync(current.Id)).ReadAsAsync<GymManagementBLL.DTOs.Memberships.MembershipResponse>();
+            var renewal = await InsertQueuedRenewalAsync(current); // a renewal row (sold before the one-membership rule)
             Assert.Equal(HttpStatusCode.OK, (await CancelAsync(renewal.Id, refund: 100, method: PaymentMethod.Cash)).StatusCode);
 
             var summary = (await Admin.GetFromJsonAsync<PaymentSummaryResponse>(
