@@ -147,7 +147,8 @@ export function SessionsAdmin() {
         col.accessor("categoryName", {
           header: t("columns.class"),
           cell: ({ row }) => (
-            <div className="min-w-48 space-y-1">
+            // Narrower on phones, so the row menu stays on screen next to the date.
+            <div className="min-w-36 space-y-1 sm:min-w-48">
               <Badge variant="secondary">
                 <bdi>{l(row.original.categoryName, row.original.categoryNameAr)}</bdi>
               </Badge>

@@ -130,8 +130,12 @@ export function PaymentsAdmin() {
       col.columns([
         col.accessor("paidAt", {
           header: tCols("date"),
+          // Day and time on two lines, so the amount column still fits on a phone.
           cell: ({ getValue }) => (
-            <span className="whitespace-nowrap">{f.dateTime(getValue())}</span>
+            <div className="whitespace-nowrap">
+              <p>{f.date(getValue())}</p>
+              <p className="text-xs text-muted-foreground tabular-nums">{f.time(getValue())}</p>
+            </div>
           ),
         }),
         col.accessor("memberName", {
