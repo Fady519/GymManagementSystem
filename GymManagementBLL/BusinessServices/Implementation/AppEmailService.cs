@@ -36,6 +36,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
         {
             // A one-time token from our "Invite" provider (valid InviteLinkDays). It stops working
             // as soon as a password is set, because setting a password changes the user's security stamp.
+            // A new invite (resend) also changes the stamp first, so only the NEWEST link works.
+            if (!await _userManager.HasPasswordAsync(user))
+                await _userManager.UpdateSecurityStampAsync(user);
+
             var token = await _userManager.GenerateUserTokenAsync(user, AccountTokens.InviteProvider, AccountTokens.InvitePurpose);
             var language = EmailTemplates.NormalizeLanguage(user.PreferredLanguage);
             var link = BuildTokenLink(language, "set-password", user.Email!, token);

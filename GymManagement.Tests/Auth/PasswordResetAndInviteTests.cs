@@ -189,6 +189,22 @@ namespace GymManagement.Tests.Auth
         }
 
         [Fact]
+        public async Task ResendInvite_OnlyTheNewestLinkWorks()
+        {
+            var email = await CreateInvitedAdminAsync();
+            var oldToken = FakeEmailSender.ExtractToken(factory.Emails.LastSentTo(email));
+
+            var superAdmin = await factory.CreateClientForRoleAsync(AppRoles.SuperAdmin);
+            var userId = (await superAdmin.GetFromJsonAsync<PagedResult<UserResponse>>(
+                $"/api/users?search={Uri.EscapeDataString(email)}", Json))!.Items.Single().Id;
+            Assert.Equal(HttpStatusCode.OK, (await superAdmin.PostAsync($"/api/users/{userId}/resend-invite", null)).StatusCode);
+            var newToken = FakeEmailSender.ExtractToken(factory.Emails.LastSentTo(email));
+
+            await AssertProblemAsync(await AcceptInviteAsync(email, oldToken), HttpStatusCode.BadRequest, "Auth.InvalidInviteToken");
+            Assert.Equal(HttpStatusCode.NoContent, (await AcceptInviteAsync(email, newToken)).StatusCode);
+        }
+
+        [Fact]
         public async Task AcceptInvite_WithAPasswordResetToken_Returns400()
         {
             // Each kind of link has its own token provider: a reset token can't be used as an invite.
