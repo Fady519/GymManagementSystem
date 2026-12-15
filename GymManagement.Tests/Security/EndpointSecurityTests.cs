@@ -50,6 +50,9 @@ namespace GymManagement.Tests.Security
 
             // Hosting/monitoring probe; returns only "Healthy"/"Unhealthy".
             "ANY /health",
+
+            // The API's own address: redirects a browser to the website (no data).
+            "GET /",
         ];
 
         /// <summary>Endpoints every logged-in role may call (they only touch the caller's own account).</summary>

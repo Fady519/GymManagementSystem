@@ -1,7 +1,9 @@
 using GymManagementAPI.Extensions;
 using GymManagementAPI.Infrastructure;
+using GymManagementBLL.Options;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
 using Serilog;
 
 // The one-off command flags have no value, so they are kept out of the configuration: otherwise
@@ -117,6 +119,15 @@ app.UseRateLimiter();
 
 app.MapControllers();
 app.MapHealthChecks("/health").AllowAnonymous();
+
+// Someone opening the API's own address in a browser goes to the website instead of seeing a raw 401.
+app.MapGet("/", (IOptions<EmailOptions> email) =>
+        Uri.TryCreate(email.Value.FrontendBaseUrl, UriKind.Absolute, out var site) &&
+        (site.Scheme == Uri.UriSchemeHttps || site.Scheme == Uri.UriSchemeHttp)
+            ? Results.Redirect(site.ToString())
+            : Results.Json(new { name = "Gym Management API", status = "ok" }))
+    .AllowAnonymous()
+    .ExcludeFromDescription();
 
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     await app.MigrateAndSeedAsync();

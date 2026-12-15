@@ -3,6 +3,7 @@ using GymManagementAPI.Infrastructure;
 using GymManagementBLL.Common;
 using GymManagementBLL.DTOs.Auth;
 using GymManagementDAL.Entities.Identity;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using System.Net;
 using System.Net.Http.Headers;
@@ -20,6 +21,21 @@ namespace GymManagement.Tests.Security
     [Collection(ApiCollection.Name)]
     public sealed class HardeningTests(ApiFactory factory)
     {
+        #region API root
+
+        [Fact]
+        public async Task ApiRoot_RedirectsToTheWebsite_InsteadOfA401()
+        {
+            var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
+
+            var response = await client.GetAsync("/");
+
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.Equal("http://localhost:3000/", response.Headers.Location?.ToString());
+        }
+
+        #endregion
+
         #region Temporary password (MustChangePassword)
 
         [Fact]
