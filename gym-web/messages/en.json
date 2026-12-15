@@ -530,7 +530,7 @@
       "needsMembershipHint": "Your membership doesn't cover this class date.",
       "busy": "Overlaps another booking",
       "noMembershipTitle": "You need an active membership to book classes",
-      "noMembershipBody": "Visit the front desk to start or renew your membership. Booking opens as soon as it's active.",
+      "noMembershipBody": "Pay for a plan online or visit the front desk. Booking opens as soon as your membership is active.",
       "fromWebsite": "Selected on the website",
       "bookedToast": "You're booked!",
       "bookedToastBody": "{name} · {date}. See you there.",
@@ -539,7 +539,9 @@
       "clearFilters": "Clear filters",
       "loadError": "We couldn't load the class schedule",
       "showMore": "Show more classes",
-      "lateBookingHint": "Starts in under {hours, plural, one {# hour} other {# hours}}, so this booking can't be cancelled online."
+      "lateBookingHint": "Starts in under {hours, plural, one {# hour} other {# hours}}, so this booking can't be cancelled online.",
+      "noMembershipCta": "Pay for a plan",
+      "noMembershipButton": "Membership needed"
     },
     "bookings": {
       "title": "My bookings",
@@ -602,8 +604,8 @@
     },
     "note": "Note",
     "emptyTitle": "No payments yet",
-    "emptyBody": "Your payments appear here as soon as you buy or renew a membership at the front desk.",
-    "emptyAction": "Browse memberships"
+    "emptyBody": "Your payments appear here as soon as you pay for a plan, online or at the front desk.",
+    "emptyAction": "Pay for a plan"
   },
   "MemberProfile": {
     "title": "My profile",

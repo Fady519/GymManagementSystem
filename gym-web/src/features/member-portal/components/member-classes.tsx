@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CalendarX2, Clock, Loader2, Timer, TriangleAlert, UserRound } from "lucide-react";
+import { ArrowRight, CalendarX2, Clock, Loader2, Timer, TriangleAlert, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -26,6 +26,7 @@ import { useSessions } from "@/features/sessions/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { useGymTime } from "@/hooks/use-gym-time";
+import { Link } from "@/i18n/navigation";
 import { addDays } from "@/lib/gym-time";
 import { toastError } from "@/lib/notify";
 import { cn } from "@/lib/utils";
@@ -113,7 +114,14 @@ export function MemberClasses() {
         <Alert>
           <TriangleAlert />
           <AlertTitle>{t("noMembershipTitle")}</AlertTitle>
-          <AlertDescription>{t("noMembershipBody")}</AlertDescription>
+          <AlertDescription>
+            <p>{t("noMembershipBody")}</p>
+            <Button size="sm" className="mt-2" asChild>
+              <Link href="/me/pay">
+                {t("noMembershipCta")} <ArrowRight className="rtl:rotate-180" />
+              </Link>
+            </Button>
+          </AlertDescription>
         </Alert>
       )}
 
@@ -195,6 +203,7 @@ export function MemberClasses() {
                     booking={bookedBySession.get(session.id)}
                     myBookings={myBookings.data?.items ?? []}
                     memberships={memberships.data ?? []}
+                    hasMembership={hasAnyMembership ?? true}
                     highlighted={session.id === highlightId}
                   />
                 ))}
@@ -249,12 +258,15 @@ function ClassCard({
   booking,
   myBookings,
   memberships,
+  hasMembership,
   highlighted,
 }: {
   session: SessionResponse;
   booking: MyBookingItem | undefined;
   myBookings: MyBookingItem[];
   memberships: MembershipResponse[];
+  /** false: no membership at all (the banner above explains it), so no per-class date hint. */
+  hasMembership: boolean;
   highlighted: boolean;
 }) {
   const t = useTranslations("MemberPortal.classes");
@@ -358,6 +370,10 @@ function ClassCard({
         ) : full ? (
           <Button size="sm" variant="outline" disabled>
             {t("full")}
+          </Button>
+        ) : !covered && !hasMembership ? (
+          <Button size="sm" variant="outline" disabled>
+            {t("noMembershipButton")}
           </Button>
         ) : !covered ? (
           <div className="flex flex-col items-end gap-1 text-end">

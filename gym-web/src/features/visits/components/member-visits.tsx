@@ -54,7 +54,8 @@ function StatTile({
         <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
           <Icon className="size-4" />
         </span>
-        <span className="truncate font-medium">{label}</span>
+        {/* Wraps instead of truncating: on phones the tiles are narrow ("Visits this m…"). */}
+        <span className="min-w-0 leading-tight font-medium">{label}</span>
         {info && (
           <span className="ms-auto shrink-0">
             <Info className="size-3.5" aria-hidden />

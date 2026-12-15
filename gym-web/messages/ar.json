@@ -129,7 +129,7 @@
       "coaches": "المدربون",
       "classesThisWeek": "حصص هذا الأسبوع",
       "fromPrice": "الاشتراكات تبدأ من",
-      "perMonth": "/شهريًا"
+      "perMonth": "/شهر"
     },
     "plans": {
       "title": "الاشتراكات",
@@ -530,7 +530,7 @@
       "needsMembershipHint": "اشتراكك لا يغطي تاريخ هذه الحصة.",
       "busy": "تتعارض مع حجز آخر",
       "noMembershipTitle": "تحتاج إلى اشتراك نشط لحجز الحصص",
-      "noMembershipBody": "تفضّل بزيارة مكتب الاستقبال لبدء اشتراكك أو تجديده، وسيُتاح الحجز فور تفعيله.",
+      "noMembershipBody": "ادفع اشتراكك أونلاين أو تفضّل بزيارة مكتب الاستقبال، وسيُتاح الحجز فور تفعيل اشتراكك.",
       "fromWebsite": "اخترتها من الموقع",
       "bookedToast": "تم الحجز بنجاح!",
       "bookedToastBody": "{name} · {date}. نراك هناك.",
@@ -539,7 +539,9 @@
       "clearFilters": "مسح الفلاتر",
       "loadError": "تعذّر تحميل جدول الحصص",
       "showMore": "عرض المزيد من الحصص",
-      "lateBookingHint": "تبدأ الحصة خلال أقل من {hours, plural, one {ساعة} two {ساعتين} few {{hours, number, latn} ساعات} many {{hours, number, latn} ساعة} other {{hours, number, latn} ساعة}}، لذا لن تتمكن من إلغاء هذا الحجز عبر الإنترنت."
+      "lateBookingHint": "تبدأ الحصة خلال أقل من {hours, plural, one {ساعة} two {ساعتين} few {{hours, number, latn} ساعات} many {{hours, number, latn} ساعة} other {{hours, number, latn} ساعة}}، لذا لن تتمكن من إلغاء هذا الحجز عبر الإنترنت.",
+      "noMembershipCta": "ادفع اشتراكك",
+      "noMembershipButton": "يلزم اشتراك"
     },
     "bookings": {
       "title": "حجوزاتي",
@@ -602,8 +604,8 @@
     },
     "note": "ملاحظة",
     "emptyTitle": "لا توجد مدفوعات بعد",
-    "emptyBody": "ستظهر مدفوعاتك هنا فور شراء اشتراك أو تجديده من مكتب الاستقبال.",
-    "emptyAction": "تصفّح الاشتراكات"
+    "emptyBody": "ستظهر مدفوعاتك هنا فور دفع اشتراك، أونلاين أو من مكتب الاستقبال.",
+    "emptyAction": "ادفع اشتراكك"
   },
   "MemberProfile": {
     "title": "ملفي الشخصي",

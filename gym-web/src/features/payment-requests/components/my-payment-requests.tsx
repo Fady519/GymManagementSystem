@@ -310,7 +310,7 @@ function StatusWithReason({ request }: { request: PaymentRequestResponse }) {
       <RequestStatusBadge status={request.status} />
       {request.status === "Rejected" && request.rejectionReason && (
         <p className="max-w-xs text-xs text-destructive" dir="auto">
-          {t("rejectedReason", { reason: request.rejectionReason })}
+          {t("rejectedReason", { reason: isolate(request.rejectionReason) })}
         </p>
       )}
       {request.status === "Approved" && request.reviewNote && (

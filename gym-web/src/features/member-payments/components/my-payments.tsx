@@ -30,6 +30,7 @@ import { PaymentReference } from "@/features/payments/components/payment-method-
 import { useFormat } from "@/hooks/use-format";
 import { Link } from "@/i18n/navigation";
 import { isolate } from "@/lib/bidi";
+import { useLocalized } from "@/lib/localized";
 import { cn } from "@/lib/utils";
 import type { PaymentMethod, PaymentResponse, PaymentType } from "@/types";
 import { LocalizedText } from "@/components/shared/localized-text";
@@ -60,7 +61,7 @@ export function MyPayments() {
             description={t("emptyBody")}
             action={
               <Button asChild>
-                <Link href="/#memberships">
+                <Link href="/me/pay">
                   {t("emptyAction")} <ArrowRight className="rtl:rotate-180" />
                 </Link>
               </Button>
@@ -77,6 +78,7 @@ export function MyPayments() {
 function PaymentsContent({ payments }: { payments: PaymentResponse[] }) {
   const t = useTranslations("MemberPayments");
   const f = useFormat();
+  const l = useLocalized();
   // Sorting a copy once per new list, not on every render.
   const sorted = useMemo(() => sortNewestFirst(payments), [payments]);
   const summary = useMemo(() => summarizePayments(sorted), [sorted]);
@@ -114,7 +116,7 @@ function PaymentsContent({ payments }: { payments: PaymentResponse[] }) {
               <span className="text-lg sm:text-2xl">{f.date(summary.latest.paidAt)}</span>
             )
           }
-          hint={summary.latest?.planName}
+          hint={summary.latest && l(summary.latest.planName, summary.latest.planNameAr)}
         />
       </div>
 
@@ -143,6 +145,7 @@ function PaymentsTable({ payments }: { payments: PaymentResponse[] }) {
   const t = useTranslations("MemberPayments");
   const tDocs = useTranslations("Documents.actions");
   const f = useFormat();
+  const l = useLocalized();
 
   return (
     <Table>
@@ -191,7 +194,7 @@ function PaymentsTable({ payments }: { payments: PaymentResponse[] }) {
                 <Link
                   href={`/me/payments/${payment.id}/receipt`}
                   aria-label={tDocs("receiptForPlan", {
-                    plan: isolate(payment.planName),
+                    plan: isolate(l(payment.planName, payment.planNameAr)),
                     date: f.date(payment.paidAt),
                   })}
                   title={tDocs("receipt")}
@@ -212,6 +215,7 @@ function PaymentItem({ payment }: { payment: PaymentResponse }) {
   const t = useTranslations("MemberPayments");
   const tDocs = useTranslations("Documents.actions");
   const f = useFormat();
+  const l = useLocalized();
 
   return (
     <li className="space-y-2 py-4 first:pt-0 last:pb-0">
@@ -237,7 +241,7 @@ function PaymentItem({ payment }: { payment: PaymentResponse }) {
           <Link
             href={`/me/payments/${payment.id}/receipt`}
             aria-label={tDocs("receiptForPlan", {
-              plan: isolate(payment.planName),
+              plan: isolate(l(payment.planName, payment.planNameAr)),
               date: f.date(payment.paidAt),
             })}
           >
