@@ -8,8 +8,11 @@ import { defineConfig } from "@playwright/test";
  *   E2E_BASE_URL=http://localhost:3005 npm run test:e2e
  *
  * channel "msedge" uses the Edge already installed on Windows, so no browser download is needed.
- * The tests only read data or check validation; they never create or delete records, so they are
- * safe to run against the demo database.
+ * Most tests only read data or check validation. e2e/session.spec.ts CREATES members (unique emails
+ * per run) and logs in many times: run it against a demo database, and start the API with a higher
+ * auth rate limit (default 10 requests/minute/IP), e.g.
+ *   $env:RateLimiting__AuthPermitLimit="1000"; $env:Smtp__Enabled="false"; dotnet run --project GymManagementAPI
+ * (SMTP off makes the API return invite links, which the invite test reads from the dialog.)
  */
 export default defineConfig({
   testDir: "./e2e",
