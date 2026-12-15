@@ -61,7 +61,6 @@ import {
 } from "@/features/payment-requests/types";
 import { PAYMENT_METHOD_ICON, usePaymentLabels } from "@/features/payments/payment-meta";
 import { useFormat } from "@/hooks/use-format";
-import { useNow } from "@/hooks/use-now";
 import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api-error";
 import { applyServerErrors } from "@/lib/form-errors";
@@ -129,15 +128,20 @@ function PayContent({ options }: { options: PaymentOptionsResponse }) {
 
   if (options.openRequest) return <OpenRequestCard request={options.openRequest} />;
 
+  // One membership at a time: nothing new can be paid while the current one (active, frozen or upcoming) runs.
   if (!options.canRequest) {
     return (
       <Alert>
         <CalendarClock />
-        <AlertTitle>{t("queued.title")}</AlertTitle>
+        <AlertTitle>{t("active.title")}</AlertTitle>
         <AlertDescription>
-          <p>{t("queued.body", { date: f.date(options.nextStartDate) })}</p>
+          <p>
+            {t("active.body", {
+              date: options.currentMembershipEndsAt ? f.date(options.currentMembershipEndsAt) : "–",
+            })}
+          </p>
           <Button variant="outline" size="sm" className="mt-2" asChild>
-            <Link href="/me">{t("queued.back")}</Link>
+            <Link href="/me">{t("active.back")}</Link>
           </Button>
         </AlertDescription>
       </Alert>
@@ -178,12 +182,7 @@ function PayForm({ options, choices }: { options: PaymentOptionsResponse; choice
 
   return (
     <div className="space-y-6">
-      <PlanStep
-        plans={options.plans}
-        selectedId={planId}
-        onSelect={setPickedPlan}
-        nextStartDate={options.nextStartDate}
-      />
+      <PlanStep plans={options.plans} selectedId={planId} onSelect={setPickedPlan} />
 
       <Card className={cn(!plan && "opacity-60")}>
         <CardHeader>
@@ -219,18 +218,13 @@ function PlanStep({
   plans,
   selectedId,
   onSelect,
-  nextStartDate,
 }: {
   plans: PayablePlan[];
   selectedId: number | null;
   onSelect: (id: number) => void;
-  nextStartDate: string;
 }) {
   const t = useTranslations("PayForPlan.plans");
   const f = useFormat();
-  const now = useNow();
-  // A running membership: the new one is queued after it. Otherwise it starts when approved.
-  const queued = now !== null && new Date(nextStartDate).getTime() - now.getTime() > 60_000;
   const labelId = useId();
 
   return (
@@ -239,9 +233,7 @@ function PlanStep({
         <CardTitle id={labelId} className="text-lg">
           {t("stepTitle")}
         </CardTitle>
-        <CardDescription>
-          {queued ? t("queuedHint", { date: f.date(nextStartDate) }) : t("stepHint")}
-        </CardDescription>
+        <CardDescription>{t("stepHint")}</CardDescription>
       </CardHeader>
       <CardContent>
         <div
@@ -277,12 +269,6 @@ function PlanStep({
                 <span className="text-sm text-muted-foreground">
                   {f.duration(plan.durationDays)}
                 </span>
-                {queued && (
-                  <span className="mt-1 inline-flex items-center gap-1 text-xs text-info">
-                    <CalendarClock className="size-3.5" aria-hidden />
-                    {t("startsOn", { date: f.date(nextStartDate) })}
-                  </span>
-                )}
               </button>
             );
           })}

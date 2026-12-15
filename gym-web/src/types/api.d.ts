@@ -4356,8 +4356,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Renews (same plan, or another plan if planId is sent). Still running = the new one starts when this one ends;
-         *     already ended = it starts now.
+         * Renews an ended membership (same plan, or another plan if planId is sent); the new one starts now.
+         *     One membership at a time: while this one is still running (active or frozen) the answer is 409 Membership.StillRunning.
          */
         post: {
             parameters: {
@@ -5592,8 +5592,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Approves: creates the membership (new, or queued after the current one) and the payment with the method and
-         *     reference, in one transaction. Approving twice (or at the same time) is refused with 409.
+         * Approves: creates the membership (starting now) and the payment with the method and reference, in one transaction.
+         *     Approving twice (or at the same time) is refused with 409, and so is a member who meanwhile has a running
+         *     membership (one membership at a time).
          */
         post: {
             parameters: {
@@ -9645,7 +9646,7 @@ export interface components {
             plans: components["schemas"]["PayablePlan"][];
             openRequest: components["schemas"]["PaymentRequestResponse"];
             /** Format: date-time */
-            nextStartDate: string;
+            currentMembershipEndsAt: string | null;
             canRequest: boolean;
         };
         PaymentRequestCountsResponse: {

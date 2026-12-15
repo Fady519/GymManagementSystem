@@ -143,7 +143,7 @@ export function MembershipsTab({ member }: { member: MemberResponse }) {
   const actions = useMembershipActions();
   const sell = useDialogState<null>();
   const { rowActions, showDetails } = actions;
-  // A member with nothing running buys a new membership; otherwise they renew the current one.
+  // One membership at a time: a new one can be sold only when nothing is running (active, frozen or upcoming).
   const canBuy = member.membershipState === "None" || member.membershipState === "Expired";
   const name = isolate(member.name);
 
@@ -235,6 +235,11 @@ export function MembershipsTab({ member }: { member: MemberResponse }) {
             <Plus /> {t("new")}
           </Button>
         </div>
+      )}
+      {!canBuy && member.membershipState !== "None" && (
+        <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
+          {t("oneAtATime")}
+        </p>
       )}
       <DataTable
         label={t("tableLabel", { name })}

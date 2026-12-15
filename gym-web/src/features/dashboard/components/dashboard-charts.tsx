@@ -9,7 +9,7 @@ import {
   CalendarPlus,
   CircleCheck,
   PieChart as PieIcon,
-  RefreshCcw,
+  Eye,
   TrendingDown,
   TrendingUp,
   UserPlus,
@@ -492,7 +492,7 @@ export function TopCategoriesCard({
 
 const RENEWALS_SHOWN = 5;
 
-/** Memberships ending within a week with no renewal yet, with a one-click Renew. */
+/** Memberships ending within a week (a call list). One membership at a time: they're renewed after they end. */
 export function RenewalsDueCard({ className }: { className?: string }) {
   const t = useTranslations("Dashboard.renewals");
   const now = useNow();
@@ -573,8 +573,8 @@ export function RenewalsDueCard({ className }: { className?: string }) {
                       {days <= 1 ? t("endsTomorrow") : t("endsIn", { count: days })}
                     </Badge>
                   )}
-                  <Button size="sm" variant="outline" onClick={() => actions.run("renew", m)}>
-                    <RefreshCcw /> {t("renew")}
+                  <Button size="sm" variant="outline" onClick={() => actions.showDetails(m)}>
+                    <Eye /> {t("renew")}
                   </Button>
                 </li>
               );

@@ -98,9 +98,8 @@ function RenewForm({ membership, onDone }: { membership: MembershipResponse; onD
   });
   const paymentMethod = useWatch({ control, name: "paymentMethod" });
 
-  // A running membership: the renewal starts the moment it ends. An ended one: it starts now.
-  const queued = new Date(membership.endDate).getTime() > openedAt;
-  const start = queued ? new Date(membership.endDate).getTime() : openedAt;
+  // One membership at a time: only an ended membership is renewed, and the new one starts now.
+  const start = openedAt;
 
   const onSubmit = async (values: RenewValues) => {
     try {
@@ -192,7 +191,7 @@ function RenewForm({ membership, onDone }: { membership: MembershipResponse; onD
       {plan && (
         <p className="rounded-lg bg-muted/60 p-3 text-sm">
           <span className="font-semibold">{f.money(plan.price)}</span> ·{" "}
-          {t(queued ? "previewQueued" : "previewToday", {
+          {t("previewToday", {
             start: f.date(new Date(start)),
             end: f.date(addDaysTo(start, plan.durationDays)),
           })}

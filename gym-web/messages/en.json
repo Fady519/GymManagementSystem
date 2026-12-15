@@ -491,7 +491,7 @@
       "progress": "Membership time used",
       "frozenUntil": "Frozen until {date}. Your end date moves forward by the frozen days.",
       "renewed": "Renewed: {plan} starts on {date}.",
-      "endingSoon": "Your membership ends soon. Renew at the front desk to keep booking classes.",
+      "endingSoon": "Your membership ends soon. You can pay for a new plan once it has ended (one membership at a time).",
       "noneTitle": "You don't have an active membership",
       "noneBody": "Compare our plans, then visit the front desk to get started. Your membership appears here as soon as it's activated.",
       "compare": "Compare memberships"
@@ -998,7 +998,7 @@
       "empty": "No membership ends in the next 7 days without a renewal.",
       "endsTomorrow": "Ends tomorrow",
       "endsIn": "{count, plural, one {Ends in # day} other {Ends in # days}}",
-      "renew": "Renew",
+      "renew": "View",
       "more": "{count, plural, one {And # more on the memberships page.} other {And # more on the memberships page.}}"
     }
   },
@@ -2306,7 +2306,8 @@
       "sell": "Sell a membership",
       "tableLabel": "{name}'s memberships",
       "emptyTitle": "No memberships yet",
-      "emptyBody": "{name} hasn't bought a plan yet. Sell one now and they can book classes right away."
+      "emptyBody": "{name} hasn't bought a plan yet. Sell one now and they can book classes right away.",
+      "oneAtATime": "One membership at a time: a new membership can be sold after the current one ends (or is cancelled)."
     },
     "bookingsTab": {
       "title": "Class bookings",
@@ -2471,8 +2472,7 @@
     },
     "renew": {
       "title": "Renew {name}",
-      "description": "Current: {plan}, ends {end}. The new period is added after it, so no day is lost.",
-      "previewQueued": "starts when the current one ends: {start} → {end}",
+      "description": "Previous: {plan}, ended {end}. The new membership starts today.",
       "previewToday": "starts today: {start} → {end}",
       "confirm": "Confirm renewal",
       "done": "Membership renewed",
@@ -2816,11 +2816,6 @@
     "description": "Choose a plan, transfer the amount, and we'll activate it once the payment is confirmed.",
     "myRequests": "My requests",
     "loadError": "Couldn't load the payment options",
-    "queued": {
-      "title": "Your next membership is already paid",
-      "body": "It starts on {date}. You can pay for another one after it starts.",
-      "back": "Back to my membership"
-    },
     "empty": {
       "title": "Online payment isn't available yet",
       "body": "Please pay at the reception desk. Our team will activate your membership right away."
@@ -2828,8 +2823,6 @@
     "plans": {
       "stepTitle": "1. Choose a plan",
       "stepHint": "Your membership starts as soon as the payment is confirmed.",
-      "queuedHint": "You still have a running membership, so the new one starts on {date}.",
-      "startsOn": "Starts on {date}",
       "noneTitle": "No plans on sale right now",
       "noneBody": "Please ask at the reception desk about the available memberships."
     },
@@ -2905,7 +2898,6 @@
     "errors": {
       "methodNotAvailable": "This payment method isn't available anymore. Please choose another one.",
       "alreadyOpen": "You already have a payment waiting for review. Please wait for it or cancel it first.",
-      "renewalQueued": "Your next membership is already paid and waiting to start.",
       "onlineNotAvailable": "Online card payment isn't available right now. Please choose another method.",
       "notFound": "This payment request doesn't exist anymore.",
       "cannotCancel": "This request was already reviewed, so it can't be cancelled.",
@@ -2913,7 +2905,8 @@
       "noProof": "There's no screenshot for this request.",
       "planNotFound": "This plan isn't on sale anymore. Please choose another one.",
       "proofType": "Only JPG, PNG or WEBP images are allowed.",
-      "proofSize": "The screenshot is larger than 5 MB. Please choose a smaller one."
+      "proofSize": "The screenshot is larger than 5 MB. Please choose a smaller one.",
+      "hasActiveMembership": "You already have a membership that hasn't ended yet. You can pay for a new plan after it ends."
     },
     "copy": {
       "copy": "Copy",
@@ -2925,7 +2918,6 @@
     "cta": {
       "noneTitle": "Start your membership",
       "expiredTitle": "Your membership has ended",
-      "endingSoonTitle": "Your membership ends soon",
       "body": "Pay online by InstaPay, wallet, bank transfer or card, no need to visit the desk.",
       "button": "Pay for a plan"
     },
@@ -2977,6 +2969,11 @@
     },
     "landing": {
       "payOnline": "Pay online"
+    },
+    "active": {
+      "title": "You already have a membership",
+      "body": "A member can have one plan at a time. Your current membership ends on {date}; you can pay for a new plan after that.",
+      "back": "Back to my membership"
     }
   },
   "PaymentRequests": {
@@ -3065,8 +3062,8 @@
       "errors": {
         "alreadyReviewed": "Someone already reviewed this request. The list was refreshed.",
         "notPendingReview": "This request isn't waiting for review anymore (the member may have cancelled it). The list was refreshed.",
-        "renewalQueued": "This member already has a paid membership waiting to start, so this one can't be approved now.",
-        "notFound": "This request doesn't exist anymore. The list was refreshed."
+        "notFound": "This request doesn't exist anymore. The list was refreshed.",
+        "hasActiveMembership": "This member already has a membership that hasn't ended yet (one membership at a time), so this request can't be approved now. Reject it with a reason, or approve it after the current membership ends."
       }
     }
   }

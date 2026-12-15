@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import { AlarmClock, IdCard, Plus, RefreshCcw, SearchX } from "lucide-react";
+import { AlarmClock, Eye, IdCard, Plus, SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,8 +34,11 @@ const col = createColumns<MembershipResponse>();
 const DEFAULT_PAGE_SIZE = 10;
 const STATES: MembershipState[] = ["Active", "Frozen", "Upcoming", "Expired", "Cancelled"];
 
-/** Running memberships that end soon with no renewal yet: the reception's call list. */
-function ExpiringSoon({ onRenew }: { onRenew: (m: MembershipResponse) => void }) {
+/**
+ * Running memberships that end soon: the reception's call list. They can't be renewed yet (one membership
+ * at a time), so the button opens the details; the member renews once the membership has ended.
+ */
+function ExpiringSoon({ onOpen }: { onOpen: (m: MembershipResponse) => void }) {
   const l = useLocalized();
   const t = useTranslations("Memberships.expiring");
   const tActions = useTranslations("Memberships.actions");
@@ -82,8 +85,8 @@ function ExpiringSoon({ onRenew }: { onRenew: (m: MembershipResponse) => void })
                       {days !== null && ` · ${t("endsIn", { count: Math.max(days, 1) })}`}
                     </p>
                   </div>
-                  <Button type="button" size="sm" variant="outline" onClick={() => onRenew(m)}>
-                    <RefreshCcw /> {tActions("renew")}
+                  <Button type="button" size="sm" variant="outline" onClick={() => onOpen(m)}>
+                    <Eye /> {tActions("details")}
                   </Button>
                 </div>
               );
@@ -122,7 +125,7 @@ export function MembershipsAdmin() {
 
   const sell = useDialogState<null>();
   const actions = useMembershipActions();
-  const { rowActions, showDetails, run } = actions;
+  const { rowActions, showDetails } = actions;
 
   const columns = useMemo(
     () =>
@@ -245,7 +248,7 @@ export function MembershipsAdmin() {
         }
       />
 
-      <ExpiringSoon onRenew={(m) => run("renew", m)} />
+      <ExpiringSoon onOpen={showDetails} />
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <Tabs

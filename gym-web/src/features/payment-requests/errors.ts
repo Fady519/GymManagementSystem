@@ -7,7 +7,7 @@ import { ApiError } from "@/lib/api-error";
 const MEMBER_ERROR_KEYS = {
   "PaymentRequest.MethodNotAvailable": "methodNotAvailable",
   "PaymentRequest.AlreadyOpen": "alreadyOpen",
-  "PaymentRequest.RenewalAlreadyQueued": "renewalQueued",
+  "PaymentRequest.HasActiveMembership": "hasActiveMembership",
   "PaymentRequest.OnlineNotAvailable": "onlineNotAvailable",
   "PaymentRequest.NotFound": "notFound",
   "PaymentRequest.CannotCancel": "cannotCancel",
@@ -33,7 +33,7 @@ export function memberErrorKey(error: unknown): MemberErrorKey | null {
 const REVIEW_ERROR_KEYS = {
   "PaymentRequest.AlreadyReviewed": "alreadyReviewed",
   "PaymentRequest.NotPendingReview": "notPendingReview",
-  "PaymentRequest.RenewalAlreadyQueued": "renewalQueued",
+  "PaymentRequest.HasActiveMembership": "hasActiveMembership",
   "PaymentRequest.NotFound": "notFound",
 } as const;
 

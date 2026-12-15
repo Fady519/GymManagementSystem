@@ -20,10 +20,11 @@ type Kind = "renew" | "freeze" | "unfreeze" | "cancel";
 /** What can be done with a membership in each state (the API enforces the same rules). */
 export function allowedActions(m: MembershipResponse): Kind[] {
   switch (m.state) {
+    // One membership at a time: a running membership (active or frozen) can't be renewed until it ends.
     case "Active":
-      return ["renew", "freeze", "cancel"];
+      return ["freeze", "cancel"];
     case "Frozen":
-      return ["unfreeze", "renew", "cancel"];
+      return ["unfreeze", "cancel"];
     case "Upcoming":
       return ["cancel"];
     case "Expired":

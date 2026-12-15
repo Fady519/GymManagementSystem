@@ -110,7 +110,7 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
 
 - **Dashboard:** KPIs and charts (revenue vs refunds, member growth, plan mix, check-ins), with period comparison.
 - **Members:** multi-step create wizard (online account + invite in the same step), profile photo upload, health record. Works without a mail server: when the invite email can't be sent the admin gets the one-time link (copy / WhatsApp), or sets a temporary password that must be changed at first login.
-- **Memberships:** sell, renew (queued after the current one), freeze / unfreeze (limits per membership), cancel with partial refund.
+- **Memberships:** sell, renew after it ends, freeze / unfreeze (limits per membership), cancel with partial refund. One membership at a time: nothing new can be sold or paid for while a membership is active, frozen or upcoming.
 - **Payments:** every purchase, renewal and refund with method (cash, card POS, InstaPay, mobile wallet, bank transfer, online), an optional transfer / transaction number and the staff member who received it; a printable receipt for each one (save it as PDF from the print dialog).
 - **Payment requests inbox:** members' self-service transfers with the reference and screenshot; approve (membership + payment created in one step, member emailed) or reject with a reason. The InstaPay address, wallet numbers and bank details members see are edited in the settings. Online card payments go through a gateway abstraction (Paymob-ready, off by default; a Fake sandbox for demos).
 - **Membership cards:** printable bank-card-size card with photo, member number, plan, end date and the check-in QR code.
