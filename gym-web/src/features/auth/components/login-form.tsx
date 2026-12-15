@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, LogIn } from "lucide-react";
@@ -11,19 +12,21 @@ import { FormField, fieldProps } from "@/components/shared/form-field";
 import { PasswordInput } from "@/components/shared/password-input";
 import { login } from "@/features/auth/api";
 import { AuthHeading, FormError } from "@/features/auth/components/auth-heading";
-import { useStartSession } from "@/features/auth/hooks";
+import { homeAfterSignIn, signIn } from "@/features/auth/session";
 import { useGymName } from "@/features/gym/gym-context";
 import { loginSchema, type LoginValues } from "@/features/auth/schemas";
 import { applyServerErrors } from "@/lib/form-errors";
 import { preferredLanguage } from "@/lib/localized";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 
 export function LoginForm() {
   const t = useTranslations("Auth");
   const tValidation = useTranslations("Validation");
   const locale = useLocale();
   const gym = useGymName();
-  const startSession = useStartSession();
+  const router = useRouter();
+  const params = useSearchParams();
+  const next = params.get("next");
   // Built from the current language's messages, rebuilt only when the language changes.
   const schema = useMemo(() => loginSchema(tValidation), [tValidation]);
   const {
@@ -33,14 +36,18 @@ export function LoginForm() {
     formState: { errors, isSubmitting, isSubmitSuccessful },
   } = useForm<LoginValues>({
     resolver: zodResolver(schema),
-    defaultValues: { email: "", password: "" },
+    // ?email= is set after an invite or a password reset, so only the password is left to type.
+    defaultValues: { email: params.get("email") ?? "", password: "" },
   });
 
   const onSubmit = async (values: LoginValues) => {
     try {
-      // GuestRedirect (in the auth layout) moves the user on once the session is saved.
       // The page language becomes the language of the user's emails (reminders, receipts...).
-      startSession(await login({ ...values, preferredLanguage: preferredLanguage(locale) }));
+      const auth = await signIn(() =>
+        login({ ...values, preferredLanguage: preferredLanguage(locale) }),
+      );
+      // Where to go is decided by the roles in THIS answer, never by an earlier session.
+      router.replace(homeAfterSignIn(auth.user, next));
     } catch (error) {
       // e.g. Auth.InvalidCredentials -> "Email or password is incorrect." in the visitor's language.
       applyServerErrors(error, setError, ["email", "password"]);

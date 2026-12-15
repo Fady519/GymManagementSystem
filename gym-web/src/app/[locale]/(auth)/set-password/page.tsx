@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { SetPasswordForm } from "@/features/auth/components/set-password-form";
 import { FormSkeleton } from "@/features/auth/components/form-skeleton";
+import { SignedInGate } from "@/features/auth/components/signed-in-gate";
 import { getGymSettings } from "@/features/public-site/api";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,7 +20,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function SetPasswordPage() {
   return (
     <Suspense fallback={<FormSkeleton fields={2} />}>
-      <SetPasswordForm mode="invite" />
+      {/* The link is for the NEW person: whoever is signed in here (often the admin) is signed out first. */}
+      <SignedInGate mode="invite" fields={2}>
+        <SetPasswordForm mode="invite" />
+      </SignedInGate>
     </Suspense>
   );
 }

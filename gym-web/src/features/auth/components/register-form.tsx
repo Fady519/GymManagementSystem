@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, UserPlus } from "lucide-react";
@@ -13,7 +14,7 @@ import { PasswordInput } from "@/components/shared/password-input";
 import { register as registerAccount } from "@/features/auth/api";
 import { AuthHeading, FormError } from "@/features/auth/components/auth-heading";
 import { PasswordChecklist } from "@/features/auth/components/password-checklist";
-import { useStartSession } from "@/features/auth/hooks";
+import { homeAfterSignIn, signIn } from "@/features/auth/session";
 import { useGymName } from "@/features/gym/gym-context";
 import { registerSchema, type RegisterValues } from "@/features/auth/schemas";
 import { isolate } from "@/lib/bidi";
@@ -22,7 +23,7 @@ import { firstName } from "@/lib/format";
 import { preferredLanguage } from "@/lib/localized";
 import { cn } from "@/lib/utils";
 import { GENDERS } from "@/lib/validation";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 
 const FIELDS = ["name", "email", "phone", "dateOfBirth", "gender", "password"] as const;
 
@@ -42,7 +43,8 @@ export function RegisterForm() {
   const tGender = useTranslations("Enums.Gender");
   const locale = useLocale();
   const gym = useGymName();
-  const startSession = useStartSession();
+  const router = useRouter();
+  const next = useSearchParams().get("next");
   const schema = useMemo(() => registerSchema(tValidation), [tValidation]);
   const {
     register,
@@ -66,19 +68,22 @@ export function RegisterForm() {
   const onSubmit = async (values: RegisterValues) => {
     try {
       // confirmPassword is only for the form; the API doesn't need it.
-      const auth = await registerAccount({
-        name: values.name,
-        email: values.email,
-        phone: values.phone,
-        dateOfBirth: values.dateOfBirth,
-        gender: values.gender,
-        password: values.password,
-        // Emails (welcome, reminders...) are sent in the language the visitor signed up in.
-        preferredLanguage: preferredLanguage(locale),
-      });
+      const auth = await signIn(() =>
+        registerAccount({
+          name: values.name,
+          email: values.email,
+          phone: values.phone,
+          dateOfBirth: values.dateOfBirth,
+          gender: values.gender,
+          password: values.password,
+          // Emails (welcome, reminders...) are sent in the language the visitor signed up in.
+          preferredLanguage: preferredLanguage(locale),
+        }),
+      );
       // The name is shown as typed; isolate() keeps an English name readable in an Arabic sentence.
       toast.success(t("register.welcome", { name: isolate(firstName(auth.user.fullName)), gym }));
-      startSession(auth);
+      // A new member: /me (or ?next= if it points into the member area).
+      router.replace(homeAfterSignIn(auth.user, next));
     } catch (error) {
       applyServerErrors(error, setError, FIELDS, { codes: CODE_TO_FIELD });
     }

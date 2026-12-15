@@ -5,16 +5,18 @@ import { useSearchParams } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { KeyRound, Link2Off, Loader2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { FormField, fieldProps } from "@/components/shared/form-field";
 import { PasswordInput } from "@/components/shared/password-input";
-import { acceptInvite, resetPassword } from "@/features/auth/api";
+import { acceptInvite, login, resetPassword } from "@/features/auth/api";
 import { AuthHeading, FormError } from "@/features/auth/components/auth-heading";
 import { PasswordChecklist } from "@/features/auth/components/password-checklist";
 import { setPasswordSchema, type SetPasswordValues } from "@/features/auth/schemas";
+import { homeAfterSignIn, signIn } from "@/features/auth/session";
 import { useGymName } from "@/features/gym/gym-context";
 import { applyServerErrors } from "@/lib/form-errors";
+import { preferredLanguage } from "@/lib/localized";
 import { Link, useRouter } from "@/i18n/navigation";
 
 /**
@@ -30,6 +32,7 @@ export function SetPasswordForm({ mode }: { mode: Mode }) {
   const tValidation = useTranslations("Validation");
   const gym = useGymName();
   const router = useRouter();
+  const locale = useLocale();
   const params = useSearchParams();
   const email = params.get("email") ?? "";
   const token = params.get("token") ?? "";
@@ -71,14 +74,26 @@ export function SetPasswordForm({ mode }: { mode: Mode }) {
     try {
       if (mode === "reset") {
         await resetPassword({ email, token, newPassword: values.password });
-        router.replace("/login?reset=1");
       } else {
         await acceptInvite({ email, token, password: values.password });
-        router.replace("/login?activated=1");
       }
     } catch (error) {
       // The API calls the field "newPassword" on reset and "password" on invite.
       applyServerErrors(error, setError, ["password"], { aliases: { newPassword: "password" } });
+      return;
+    }
+
+    // The password is set: sign in as THIS account right away and open its own area
+    // (/me, /trainer or /dashboard; /account if it still has to change the password).
+    try {
+      const auth = await signIn(() =>
+        login({ email, password: values.password, preferredLanguage: preferredLanguage(locale) }),
+      );
+      router.replace(homeAfterSignIn(auth.user));
+    } catch {
+      // Rare (e.g. the login rate limit): the password is saved, so log in by hand, email filled in.
+      const done = mode === "reset" ? "reset=1" : "activated=1";
+      router.replace(`/login?${done}&email=${encodeURIComponent(email)}`);
     }
   };
 

@@ -1337,6 +1337,19 @@
       "number": "One number",
       "done": "(done)",
       "missing": "(missing)"
+    },
+    "signedIn": {
+      "title": "You're already signed in",
+      "subtitle": "This page is for signing in to a different account or creating a new one.",
+      "description": "You're signed in as {name} ({email}). To continue, sign out first.",
+      "signOut": "Sign out and continue",
+      "signingOut": "Signing out…",
+      "goToAccount": "Go to my account"
+    },
+    "signedOut": {
+      "signingOut": "Signing out of the current account…",
+      "invite": "You were signed out of {name} so the new account can be set up.",
+      "reset": "You were signed out of {name} so this account's password can be reset."
     }
   },
   "Account": {

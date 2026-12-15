@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import Image from "next/image";
 import { ArrowLeft, CalendarCheck, QrCode, ShieldCheck } from "lucide-react";
 import { NextIntlClientProvider } from "next-intl";
@@ -8,7 +7,6 @@ import { ErrorMessagesBridge } from "@/components/shared/error-messages-bridge";
 import { LocaleSwitcher } from "@/components/shared/locale-switcher";
 import { Logo } from "@/components/shared/logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
-import { GuestRedirect } from "@/features/auth/components/guest-redirect";
 import { NextClassCard } from "@/features/auth/components/next-class-card";
 import { getGymSettings } from "@/features/public-site/api";
 import { Link } from "@/i18n/navigation";
@@ -111,11 +109,6 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
             <div className="w-full max-w-md">{children}</div>
           </main>
         </div>
-
-        {/* Reads ?next=, so it needs its own Suspense boundary. It renders nothing. */}
-        <Suspense fallback={null}>
-          <GuestRedirect />
-        </Suspense>
       </div>
     </NextIntlClientProvider>
   );
