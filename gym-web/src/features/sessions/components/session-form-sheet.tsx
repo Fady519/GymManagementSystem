@@ -304,7 +304,8 @@ function SessionForm({ session, preset, save, onSaved }: SessionFormProps) {
         />
       </FormField>
 
-      <div className="grid grid-cols-2 gap-5">
+      {/* Stacked on phones: side by side the boxes are too narrow and cut "06:00 PM" to "06:00 P". */}
+      <div className="grid gap-5 sm:grid-cols-2">
         <FormField id="session-start" label={t("start")} error={errors.startTime?.message}>
           <Input
             {...fieldProps("session-start", errors.startTime?.message)}
