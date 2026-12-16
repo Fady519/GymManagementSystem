@@ -27,6 +27,11 @@ namespace GymManagementDAL.Data.Configurations
                 .HasDefaultValueSql(CheckInTokenSql);
             builder.HasIndex(x => x.CheckInToken).IsUnique();
 
+            // Phase 7 load test: the members list is sorted by join date (default) or name, the dashboard counts
+            // new members per month; only members that aren't deleted are ever listed.
+            builder.HasIndex(x => x.CreatedAt).HasFilter("[IsDeleted] = 0");
+            builder.HasIndex(x => x.Name).HasFilter("[IsDeleted] = 0");
+
             // One login account per member (optional: members added by reception have none yet).
             builder.HasIndex(x => x.UserId).IsUnique().HasFilter("[UserId] IS NOT NULL");
             builder.HasOne<ApplicationUser>()

@@ -234,9 +234,11 @@ namespace GymManagementDAL.Data.Migrations
 
                     b.HasIndex("CheckedInAt");
 
-                    b.HasIndex("Day");
-
                     b.HasIndex("MembershipId");
+
+                    b.HasIndex("Day", "Result");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("Day", "Result"), new[] { "MemberId" });
 
                     b.HasIndex("MemberId", "CheckedInAt");
 
@@ -746,8 +748,14 @@ namespace GymManagementDAL.Data.Migrations
                     b.HasIndex("CheckInToken")
                         .IsUnique();
 
+                    b.HasIndex("CreatedAt")
+                        .HasFilter("[IsDeleted] = 0");
+
                     b.HasIndex("Email")
                         .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.HasIndex("Name")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("Phone")
@@ -842,9 +850,13 @@ namespace GymManagementDAL.Data.Migrations
 
                     b.HasIndex("EndDate");
 
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("EndDate"), new[] { "MemberId", "Status", "StartDate", "FrozenUntil", "PlanId" });
+
                     b.HasIndex("PlanId");
 
                     b.HasIndex("MemberId", "EndDate");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("MemberId", "EndDate"), new[] { "Status", "StartDate", "FrozenUntil", "PlanId" });
 
                     b.ToTable("Memberships", t =>
                         {
@@ -1057,6 +1069,8 @@ namespace GymManagementDAL.Data.Migrations
                     b.HasIndex("MembershipId");
 
                     b.HasIndex("PaidAt");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("PaidAt"), new[] { "Amount", "Type", "Method", "MembershipId" });
 
                     b.HasIndex("ReceivedByUserId");
 

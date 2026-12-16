@@ -41,11 +41,15 @@ namespace GymManagementDAL.Data.Configurations
                 .OnDelete(DeleteBehavior.Restrict);
 
             // "Does this member have an active membership?" is the most common query.
-            builder.HasIndex(x => new { x.MemberId, x.EndDate });
+            // Phase 7 load test: the "running membership" check (status, start, frozen) is answered from the index
+            // alone (INCLUDE), without a lookup per row; it runs for every member row of the members list and dashboard.
+            builder.HasIndex(x => new { x.MemberId, x.EndDate })
+                .IncludeProperties(x => new { x.Status, x.StartDate, x.FrozenUntil, x.PlanId });
 
             // B9 performance review: "expiring soon" and the dashboard filter by EndDate for ALL members
             // (EndDate is the 2nd column above, so that index can't help), and the list sorts by CreatedAt.
-            builder.HasIndex(x => x.EndDate);
+            builder.HasIndex(x => x.EndDate)
+                .IncludeProperties(x => new { x.MemberId, x.Status, x.StartDate, x.FrozenUntil, x.PlanId });
             builder.HasIndex(x => x.CreatedAt);
         }
     }

@@ -27,7 +27,9 @@ namespace GymManagementDAL.Data.Configurations
                 .OnDelete(DeleteBehavior.Restrict);
 
             // The payments page and revenue reports filter by date.
-            builder.HasIndex(x => x.PaidAt);
+            // INCLUDE: revenue sums and the reports read only these columns (no lookup per payment).
+            builder.HasIndex(x => x.PaidAt)
+                .IncludeProperties(x => new { x.Amount, x.Type, x.Method, x.MembershipId });
         }
     }
 }
