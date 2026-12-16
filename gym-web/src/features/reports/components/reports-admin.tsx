@@ -320,13 +320,91 @@ function TableCard({
   );
 }
 
-const NUM = "text-end tabular-nums";
+type ReportColumn<T> = {
+  label: string;
+  cell: (row: T) => React.ReactNode;
+  /** Numbers: end-aligned with even digit widths. */
+  num?: boolean;
+  /** The column that sums the row up (net, attendance rate): bold. */
+  strong?: boolean;
+};
+
+/**
+ * A report table. The first column names the row. On phones (and never in print) each row
+ * becomes a small card with "label: value" lines, so the last columns aren't cut off.
+ */
+function ReportTable<T>({
+  columns,
+  rows,
+  rowKey,
+}: {
+  columns: ReportColumn<T>[];
+  rows: T[];
+  rowKey: (row: T, index: number) => string;
+}) {
+  const [first, ...rest] = columns;
+  const cellClass = (column: ReportColumn<T>) =>
+    cn(column.num && "text-end tabular-nums", column.strong && "font-semibold");
+  return (
+    <>
+      <ul className="divide-y sm:hidden print:hidden">
+        {rows.map((row, i) => (
+          <li key={rowKey(row, i)} className="space-y-1.5 py-3 text-sm first:pt-0 last:pb-0">
+            <div className="font-medium">{first.cell(row)}</div>
+            <dl className="space-y-1">
+              {rest.map((column) => (
+                <div key={column.label} className="flex items-center justify-between gap-3">
+                  <dt className="text-xs text-muted-foreground">{column.label}</dt>
+                  <dd className={cellClass(column)}>{column.cell(row)}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <Table containerClassName="hidden sm:block print:block">
+        <TableHeader>
+          <TableRow>
+            {columns.map((column) => (
+              <TableHead key={column.label} className={cn(column.num && "text-end tabular-nums")}>
+                {column.label}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row, i) => (
+            <TableRow key={rowKey(row, i)} className={ROW}>
+              {columns.map((column, c) => (
+                <TableCell key={column.label} className={cn(c === 0 && "font-medium", cellClass(column))}>
+                  {column.cell(row)}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </>
+  );
+}
+
 const ROW = "print:break-inside-avoid";
+
+type PlanRow = ReportResponse["revenueByPlan"][number];
+type MethodRow = ReportResponse["revenueByMethod"][number];
+type TrainerRow = ReportResponse["trainers"][number];
 
 function RevenueByPlanTable({ report }: { report: ReportResponse }) {
   const t = useTranslations("Reports.tables");
   const f = useFormat();
   const l = useLocalized();
+  const columns: ReportColumn<PlanRow>[] = [
+    { label: t("plan"), cell: (row) => <bdi>{l(row.planName, row.planNameAr) || row.planName}</bdi> },
+    { label: t("sold"), num: true, cell: (row) => f.number(row.sold) },
+    { label: t("income"), num: true, cell: (row) => f.money(row.income) },
+    { label: t("refunds"), num: true, cell: (row) => f.money(row.refunds) },
+    { label: t("net"), num: true, strong: true, cell: (row) => f.money(row.net) },
+  ];
   return (
     <TableCard
       title={t("byPlan")}
@@ -334,30 +412,11 @@ function RevenueByPlanTable({ report }: { report: ReportResponse }) {
       emptyText={t("byPlanEmpty")}
       className={PRINT_BLOCK}
     >
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t("plan")}</TableHead>
-            <TableHead className={NUM}>{t("sold")}</TableHead>
-            <TableHead className={NUM}>{t("income")}</TableHead>
-            <TableHead className={NUM}>{t("refunds")}</TableHead>
-            <TableHead className={NUM}>{t("net")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {report.revenueByPlan.map((row, i) => (
-            <TableRow key={`${row.planName}-${i}`} className={ROW}>
-              <TableCell className="font-medium">
-                <bdi>{l(row.planName, row.planNameAr) || row.planName}</bdi>
-              </TableCell>
-              <TableCell className={NUM}>{f.number(row.sold)}</TableCell>
-              <TableCell className={NUM}>{f.money(row.income)}</TableCell>
-              <TableCell className={NUM}>{f.money(row.refunds)}</TableCell>
-              <TableCell className={cn(NUM, "font-semibold")}>{f.money(row.net)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <ReportTable
+        columns={columns}
+        rows={report.revenueByPlan}
+        rowKey={(row, i) => `${row.planName}-${i}`}
+      />
     </TableCard>
   );
 }
@@ -366,6 +425,24 @@ function RevenueByMethodTable({ report }: { report: ReportResponse }) {
   const t = useTranslations("Reports.tables");
   const f = useFormat();
   const labels = usePaymentLabels();
+  const columns: ReportColumn<MethodRow>[] = [
+    {
+      label: t("method"),
+      cell: (row) => {
+        const Icon = PAYMENT_METHOD_ICON[row.method];
+        return (
+          <span className="flex items-center gap-2">
+            <Icon className="size-4 text-muted-foreground" aria-hidden />
+            {labels.method(row.method)}
+          </span>
+        );
+      },
+    },
+    { label: t("payments"), num: true, cell: (row) => f.number(row.payments) },
+    { label: t("income"), num: true, cell: (row) => f.money(row.income) },
+    { label: t("refunds"), num: true, cell: (row) => f.money(row.refunds) },
+    { label: t("net"), num: true, strong: true, cell: (row) => f.money(row.net) },
+  ];
   return (
     <TableCard
       title={t("byMethod")}
@@ -373,36 +450,7 @@ function RevenueByMethodTable({ report }: { report: ReportResponse }) {
       emptyText={t("byMethodEmpty")}
       className={PRINT_BLOCK}
     >
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t("method")}</TableHead>
-            <TableHead className={NUM}>{t("payments")}</TableHead>
-            <TableHead className={NUM}>{t("income")}</TableHead>
-            <TableHead className={NUM}>{t("refunds")}</TableHead>
-            <TableHead className={NUM}>{t("net")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {report.revenueByMethod.map((row) => {
-            const Icon = PAYMENT_METHOD_ICON[row.method];
-            return (
-              <TableRow key={row.method} className={ROW}>
-                <TableCell className="font-medium">
-                  <span className="flex items-center gap-2">
-                    <Icon className="size-4 text-muted-foreground" aria-hidden />
-                    {labels.method(row.method)}
-                  </span>
-                </TableCell>
-                <TableCell className={NUM}>{f.number(row.payments)}</TableCell>
-                <TableCell className={NUM}>{f.money(row.income)}</TableCell>
-                <TableCell className={NUM}>{f.money(row.refunds)}</TableCell>
-                <TableCell className={cn(NUM, "font-semibold")}>{f.money(row.net)}</TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+      <ReportTable columns={columns} rows={report.revenueByMethod} rowKey={(row) => row.method} />
     </TableCard>
   );
 }
@@ -410,6 +458,20 @@ function RevenueByMethodTable({ report }: { report: ReportResponse }) {
 function TrainersTable({ report }: { report: ReportResponse }) {
   const t = useTranslations("Reports.tables");
   const f = useFormat();
+  const columns: ReportColumn<TrainerRow>[] = [
+    { label: t("trainer"), cell: (row) => <bdi>{row.trainerName}</bdi> },
+    { label: t("classesTaught"), num: true, cell: (row) => f.number(row.classesTaught) },
+    { label: t("bookings"), num: true, cell: (row) => f.number(row.bookings) },
+    { label: t("attended"), num: true, cell: (row) => f.number(row.attended) },
+    { label: t("noShows"), num: true, cell: (row) => f.number(row.noShows) },
+    {
+      label: t("rate"),
+      num: true,
+      strong: true,
+      cell: (row) =>
+        row.attendanceRate === null ? "—" : f.percent(Math.round(row.attendanceRate)),
+    },
+  ];
   return (
     <TableCard
       title={t("trainers")}
@@ -419,34 +481,7 @@ function TrainersTable({ report }: { report: ReportResponse }) {
       // A long list may continue on the next page; its rows are never split.
       className="print:block print:overflow-visible"
     >
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t("trainer")}</TableHead>
-            <TableHead className={NUM}>{t("classesTaught")}</TableHead>
-            <TableHead className={NUM}>{t("bookings")}</TableHead>
-            <TableHead className={NUM}>{t("attended")}</TableHead>
-            <TableHead className={NUM}>{t("noShows")}</TableHead>
-            <TableHead className={NUM}>{t("rate")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {report.trainers.map((row) => (
-            <TableRow key={row.trainerId} className={ROW}>
-              <TableCell className="font-medium">
-                <bdi>{row.trainerName}</bdi>
-              </TableCell>
-              <TableCell className={NUM}>{f.number(row.classesTaught)}</TableCell>
-              <TableCell className={NUM}>{f.number(row.bookings)}</TableCell>
-              <TableCell className={NUM}>{f.number(row.attended)}</TableCell>
-              <TableCell className={NUM}>{f.number(row.noShows)}</TableCell>
-              <TableCell className={cn(NUM, "font-semibold")}>
-                {row.attendanceRate === null ? "—" : f.percent(Math.round(row.attendanceRate))}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <ReportTable columns={columns} rows={report.trainers} rowKey={(row) => String(row.trainerId)} />
     </TableCard>
   );
 }
