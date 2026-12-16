@@ -90,7 +90,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         </aside>
 
         <div className="flex flex-col">
-          <header className="flex items-center justify-between gap-4 p-4 sm:p-6">
+          <header className="flex items-center justify-between gap-2 p-4 sm:gap-4 sm:p-6">
             <div className="lg:invisible">
               <Logo />
             </div>
@@ -101,7 +101,8 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
                   <span className="max-sm:sr-only">{t("backToWebsite")}</span>
                 </Link>
               </Button>
-              <LocaleSwitcher />
+              {/* Compact on phones (no icon), like the website header, so the gym name fits on one line. */}
+              <LocaleSwitcher className="max-sm:px-2 max-sm:[&>svg]:hidden" />
               <ThemeToggle />
             </div>
           </header>
