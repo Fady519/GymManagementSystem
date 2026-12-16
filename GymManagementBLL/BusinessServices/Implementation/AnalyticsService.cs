@@ -56,12 +56,28 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 return await ComputeSummaryAsync(ct);
 
             // Per instance and short-lived: with several instances each keeps its own copy for at most the lifetime.
-            return (await _cache.GetOrCreateAsync(SummaryCacheKey, entry =>
+            if (_cache.TryGetValue(SummaryCacheKey, out AnalyticsSummaryResponse? cached) && cached is not null)
+                return cached;
+
+            // Single flight: when the copy expires under load, ONE request recomputes it and the others wait for that
+            // result instead of all running the same ~10 COUNT queries at once.
+            await SummaryGate.WaitAsync(ct);
+            try
             {
-                entry.AbsoluteExpirationRelativeToNow = _summaryLifetime;
-                return ComputeSummaryAsync(ct);
-            }))!;
+                if (_cache.TryGetValue(SummaryCacheKey, out cached) && cached is not null)
+                    return cached;
+
+                var summary = await ComputeSummaryAsync(ct);
+                _cache.Set(SummaryCacheKey, summary, _summaryLifetime);
+                return summary;
+            }
+            finally
+            {
+                SummaryGate.Release();
+            }
         }
+
+        private static readonly SemaphoreSlim SummaryGate = new(1, 1);
 
         private async Task<AnalyticsSummaryResponse> ComputeSummaryAsync(CancellationToken ct)
         {

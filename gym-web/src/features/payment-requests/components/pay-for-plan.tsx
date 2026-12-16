@@ -68,6 +68,7 @@ import {
 } from "@/features/payment-requests/types";
 import { PAYMENT_METHOD_ICON, usePaymentLabels } from "@/features/payments/payment-meta";
 import { useFormat } from "@/hooks/use-format";
+import { useGymTime } from "@/hooks/use-gym-time";
 import { useNow } from "@/hooks/use-now";
 import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api-error";
@@ -134,6 +135,7 @@ function PayContent({ options }: { options: PaymentOptionsResponse }) {
   const t = useTranslations("PayForPlan");
   const f = useFormat();
   const l = useLocalized();
+  const gt = useGymTime();
   const now = useNow();
   const choices = availableChoices(options);
 
@@ -142,7 +144,9 @@ function PayContent({ options }: { options: PaymentOptionsResponse }) {
   // One membership at a time: nothing new can be paid while the current one (active, frozen or upcoming) runs.
   if (!options.canRequest) {
     const startsAt = options.currentMembershipStartsAt;
-    const upcoming = startsAt !== null && now !== null && new Date(startsAt) > now;
+    // Compare gym-local calendar days so a membership activated right now isn't mistaken for upcoming when
+    // useNow()'s minute-floored clock sits a few seconds earlier than StartDate.
+    const upcoming = startsAt !== null && now !== null && gt.dayKey(startsAt) > gt.today(now);
     const endText = options.currentMembershipEndsAt ? f.date(options.currentMembershipEndsAt) : "–";
     return (
       <Alert data-testid="one-membership-note">
