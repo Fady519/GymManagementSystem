@@ -35,6 +35,7 @@ namespace GymManagementAPI.Infrastructure.Exports
         IPaymentService paymentService,
         ICheckInService checkInService,
         IReportService reportService,
+        IAuditLogService auditLogService,
         GymTimeZone gymTime,
         IClock clock,
         IOptions<ExportOptions> options)
@@ -198,6 +199,28 @@ namespace GymManagementAPI.Infrastructure.Exports
             var fileName = "report-" + query.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                 + "-to-" + query.To.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".xlsx";
             return new ExportFile(content, TableExporter.XlsxContentType, fileName);
+        }
+
+        /// <summary>The audit log (SuperAdmin only; the controller enforces it). Text cells are protected against formulas like every export.</summary>
+        public async Task<Result<ExportFile>> AuditLogAsync(GymManagementBLL.DTOs.AuditLogs.AuditLogQuery query, ExportFormat format, CancellationToken ct)
+        {
+            var rows = await auditLogService.GetForExportAsync(query, MaxRows, ct);
+            if (rows.IsFailure)
+                return rows.Error;
+
+            return Build("Audit-log", format, rows.Value,
+            [
+                new("Id", a => a.Id),
+                new("Time", a => gymTime.ToLocal(a.CreatedAt)),
+                new("Actor", a => a.ActorName),
+                new("Actor Email", a => a.ActorEmail),
+                new("IP", a => a.ActorIp),
+                new("Action", a => a.Action),
+                new("Record", a => a.EntityType),
+                new("Record Id", a => a.EntityId),
+                new("Summary", a => a.Summary),
+                new("Changes", a => string.Join("; ", a.Changes.Select(c => $"{c.Field}: {c.Old ?? "-"} → {c.New ?? "-"}"))),
+            ]);
         }
 
         /// <summary>File name like "payments-2026-10-07.xlsx" (the gym's local date).</summary>
