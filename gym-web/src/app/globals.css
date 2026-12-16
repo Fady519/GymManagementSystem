@@ -91,6 +91,15 @@ html[lang="ar"] {
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-info: var(--info);
+  /*
+   * TEXT in a status colour (text-success, hover:text-destructive, text-warning/90...) uses the
+   * darker --*-text tokens below; fills, borders and strokes (bg-success/10, border-warning/30)
+   * keep the brighter colour. Tailwind reads --text-color-* before --color-* for text-* only.
+   */
+  --text-color-success: var(--success-text);
+  --text-color-warning: var(--warning-text);
+  --text-color-info: var(--info-text);
+  --text-color-destructive: var(--destructive-text);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -150,9 +159,15 @@ html[lang="ar"] {
   --destructive: oklch(0.577 0.245 27.325);
   --success: oklch(0.6 0.15 155);
   --warning: oklch(0.75 0.16 75);
-  /* Amber text on a white page needs a darker amber to be readable (used by .text-warning below). */
-  --warning-text: oklch(0.555 0.163 49);
   --info: oklch(0.6 0.13 240);
+  /*
+   * Status-coloured TEXT on a white page needs darker shades to reach WCAG AA (4.5:1), also on
+   * the tinted badges (bg-success/10 ... /20 over white). Fills keep the brighter colours above.
+   */
+  --success-text: oklch(0.47 0.12 155);
+  --warning-text: oklch(0.53 0.155 49);
+  --info-text: oklch(0.49 0.12 240);
+  --destructive-text: oklch(0.49 0.2 27.325);
   --border: oklch(0.92 0.008 269);
   --input: oklch(0.92 0.008 269);
   --ring: oklch(0.377 0.222 269);
@@ -197,8 +212,12 @@ html[lang="ar"] {
   --destructive: oklch(0.704 0.191 22.216);
   --success: oklch(0.7 0.15 155);
   --warning: oklch(0.8 0.15 80);
-  --warning-text: var(--warning);
   --info: oklch(0.72 0.12 240);
+  /* The bright status colours already read well on the dark background. */
+  --success-text: var(--success);
+  --warning-text: var(--warning);
+  --info-text: var(--info);
+  --destructive-text: var(--destructive);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.62 0.19 269);
@@ -248,11 +267,6 @@ html[lang="ar"] {
   .dark .text-primary {
     color: var(--primary-text);
   }
-  /* Amber TEXT uses the darker --warning-text on the light page (same idea as --primary-text), so
-     plain "text-warning" is readable in both themes. Fills (bg-warning/10...) keep --warning. */
-  :root .text-warning {
-    color: var(--warning-text);
-  }
 }
 
 /* Keeps background colours when printing (the membership card's brand band, logos on white). */
@@ -288,8 +302,11 @@ html[lang="ar"] {
     --destructive: oklch(0.577 0.245 27.325);
     --success: oklch(0.6 0.15 155);
     --warning: oklch(0.75 0.16 75);
-    --warning-text: oklch(0.555 0.163 49);
     --info: oklch(0.6 0.13 240);
+    --success-text: oklch(0.47 0.12 155);
+    --warning-text: oklch(0.53 0.155 49);
+    --info-text: oklch(0.49 0.12 240);
+    --destructive-text: oklch(0.49 0.2 27.325);
     --border: oklch(0.92 0.008 269);
     --input: oklch(0.92 0.008 269);
   }
