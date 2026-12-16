@@ -41,6 +41,7 @@ namespace GymManagementDAL.Data.Contexts
         public DbSet<OpeningHours> OpeningHours => Set<OpeningHours>();
         public DbSet<SpecialHours> SpecialHours => Set<SpecialHours>();
         public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+        public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
