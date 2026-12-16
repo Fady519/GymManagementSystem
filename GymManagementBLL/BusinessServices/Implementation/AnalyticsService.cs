@@ -14,8 +14,9 @@ namespace GymManagementBLL.BusinessServices.Implementation
     /// Dashboard numbers. Two rules used everywhere in this file:
     /// 1. All the work happens in SQL (COUNT / SUM / GROUP BY): only small result rows come back, never whole tables.
     /// 2. "Today" and "this month" are the gym's local days. The database stores UTC, so a payment at
-    ///    01:00 Cairo time (22:00 UTC the day before) must count for the Cairo day. SQL Server converts
-    ///    with AT TIME ZONE, which knows Egypt's summer time.
+    ///    01:00 Cairo time (22:00 UTC the day before) must count for the Cairo day. SQL groups by UTC quarter
+    ///    hour and the buckets are turned into Cairo days with TimeZoneInfo (which knows Egypt's summer time);
+    ///    see GymTimeZone.BucketEpoch.
     /// </summary>
     public class AnalyticsService : IAnalyticsService
     {
@@ -119,19 +120,23 @@ namespace GymManagementBLL.BusinessServices.Implementation
             var today = _gymTime.LocalDate(_clock.UtcNow);
             var firstMonth = FirstOfMonth(today).AddMonths(-(query.Months - 1));
             var fromUtc = _gymTime.StartOfDayUtc(firstMonth);
-            var tz = _gymTime.SqlServerZoneId;
-
             var members = _unitOfWork.GetRepository<Member>().Query();
 
             // Members that joined before the chart starts = the starting total.
             var total = await members.CountAsync(m => m.CreatedAt < fromUtc, ct);
 
-            var perMonth = await members
+            // Grouped by UTC quarter hour in SQL (cheap), months worked out here (see GymTimeZone.BucketEpoch).
+            var epoch = GymTimeZone.BucketEpoch;
+            var buckets = await members
                 .Where(m => m.CreatedAt >= fromUtc)
-                .Select(m => EF.Functions.AtTimeZone(EF.Functions.AtTimeZone(m.CreatedAt, "UTC"), tz))
-                .GroupBy(local => new { local.Year, local.Month })
-                .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
+                .GroupBy(m => EF.Functions.DateDiffMinute(epoch, m.CreatedAt) / GymTimeZone.BucketMinutes)
+                .Select(g => new { Bucket = g.Key, Count = g.Count() })
                 .ToListAsync(ct);
+
+            var perMonth = buckets
+                .GroupBy(b => FirstOfMonth(_gymTime.LocalDateOfBucket(b.Bucket)))
+                .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Sum(b => b.Count) })
+                .ToList();
 
             var points = new List<MembersGrowthPoint>();
             foreach (var month in EachMonth(firstMonth, today))
@@ -253,36 +258,31 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 .SumAsync(p => p.Type == PaymentType.Refund ? -p.Amount : p.Amount, ct);
 
         /// <summary>
-        /// One row per gym-local day that has payments. In SQL:
-        /// GROUP BY the year/month/day of (PaidAt AT TIME ZONE 'UTC' AT TIME ZONE 'Egypt Standard Time').
-        /// The first AT TIME ZONE says "this value is UTC", the second converts it to Cairo time.
+        /// One row per gym-local day that has payments. SQL groups by UTC quarter hour (one cheap integer per row)
+        /// and the buckets are added up per gym-local day here; that gives the same days as
+        /// GROUP BY (PaidAt AT TIME ZONE 'UTC' AT TIME ZONE 'Egypt Standard Time') without its per-row CPU cost.
         /// </summary>
         private async Task<List<DailyRevenue>> GetDailyRevenueAsync(DateOnly from, DateOnly to, CancellationToken ct)
         {
             var fromUtc = _gymTime.StartOfDayUtc(from);
             var toUtc = _gymTime.StartOfDayUtc(to.AddDays(1));
-            var tz = _gymTime.SqlServerZoneId;
+            var epoch = GymTimeZone.BucketEpoch;
 
-            var rows = await _unitOfWork.GetRepository<Payment>().Query().IgnoreQueryFilters()
+            var buckets = await _unitOfWork.GetRepository<Payment>().Query().IgnoreQueryFilters()
                 .Where(p => p.PaidAt >= fromUtc && p.PaidAt < toUtc)
-                .Select(p => new
-                {
-                    Local = EF.Functions.AtTimeZone(EF.Functions.AtTimeZone(p.PaidAt, "UTC"), tz),
-                    p.Amount,
-                    p.Type
-                })
-                .GroupBy(x => new { x.Local.Year, x.Local.Month, x.Local.Day })
+                .GroupBy(p => EF.Functions.DateDiffMinute(epoch, p.PaidAt) / GymTimeZone.BucketMinutes)
                 .Select(g => new
                 {
-                    g.Key.Year,
-                    g.Key.Month,
-                    g.Key.Day,
+                    Bucket = g.Key,
                     Income = g.Sum(x => x.Type == PaymentType.Refund ? 0m : x.Amount),
                     Refunds = g.Sum(x => x.Type == PaymentType.Refund ? x.Amount : 0m)
                 })
                 .ToListAsync(ct);
 
-            return rows.Select(r => new DailyRevenue(new DateOnly(r.Year, r.Month, r.Day), r.Income, r.Refunds)).ToList();
+            return buckets
+                .GroupBy(b => _gymTime.LocalDateOfBucket(b.Bucket))
+                .Select(g => new DailyRevenue(g.Key, g.Sum(b => b.Income), g.Sum(b => b.Refunds)))
+                .ToList();
         }
 
         private static RevenuePoint Point(DateOnly period, IEnumerable<DailyRevenue> days)

@@ -94,8 +94,13 @@ namespace GymManagementBLL.BusinessServices.Implementation
             var checkIns = unitOfWork.GetRepository<CheckIn>().Query().IgnoreQueryFilters()
                 .Where(c => c.Day >= query.From && c.Day <= query.To);
 
-            var allowed = await checkIns.CountAsync(c => c.Result == CheckInResult.Allowed, ct);
-            var denied = await checkIns.CountAsync(c => c.Result == CheckInResult.Denied, ct);
+            // One grouped query for both counts (served by the (Day, Result) index).
+            var byResult = await checkIns
+                .GroupBy(c => c.Result)
+                .Select(g => new { Result = g.Key, Count = g.Count() })
+                .ToListAsync(ct);
+            var allowed = byResult.Where(r => r.Result == CheckInResult.Allowed).Sum(r => r.Count);
+            var denied = byResult.Where(r => r.Result == CheckInResult.Denied).Sum(r => r.Count);
             var visitors = await checkIns.Where(c => c.Result == CheckInResult.Allowed).Select(c => c.MemberId).Distinct().CountAsync(ct);
 
             // Classes of the period that already ended and weren't cancelled: only for those, attendance is known.

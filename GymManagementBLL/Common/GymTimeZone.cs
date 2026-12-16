@@ -36,6 +36,19 @@ namespace GymManagementBLL.Common
         public DateTime StartOfDayUtc(DateOnly day)
             => TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified), Zone);
 
+        /// <summary>
+        /// Start of the UTC quarter-hour buckets used by grouped SQL queries: <c>DATEDIFF(minute, BucketEpoch, x) / 15</c>.
+        /// Grouping by UTC quarter hours in SQL and converting each bucket to the gym's date here gives exactly the same days
+        /// as SQL Server's AT TIME ZONE (every real time-zone offset and summer-time switch is a whole quarter hour), but is
+        /// many times cheaper: AT TIME ZONE runs per row and costs a lot of CPU under load.
+        /// </summary>
+        public static readonly DateTime BucketEpoch = new(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        public const int BucketMinutes = 15;
+
+        /// <summary>The gym's calendar date of a UTC quarter-hour bucket (see <see cref="BucketEpoch"/>).</summary>
+        public DateOnly LocalDateOfBucket(int bucket) => LocalDate(BucketEpoch.AddMinutes((double)bucket * BucketMinutes));
+
         /// <summary>Used at startup to check the setting (accepts IANA or Windows ids).</summary>
         public static TimeZoneInfo? Find(string id)
         {
