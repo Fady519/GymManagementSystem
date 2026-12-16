@@ -169,7 +169,7 @@
       "step1Title": "Create your account",
       "step1Body": "Sign up online with your name, email and phone number.",
       "step2Title": "Activate your membership",
-      "step2Body": "Choose a plan at the front desk and pay in person. Your membership is then activated.",
+      "step2Body": "Pay for a plan online from your account, or at the front desk. Your membership is activated as soon as the payment is confirmed.",
       "step3Title": "Book and check in",
       "step3Body": "Book classes from your phone and scan your personal QR code at the door.",
       "cancelNote": "{count, plural, =0 {You can cancel a booking any time before the class starts.} one {You can cancel a booking up to # hour before the class starts.} other {You can cancel a booking up to # hours before the class starts.}}"
@@ -199,7 +199,7 @@
     },
     "cta": {
       "title": "Ready to start?",
-      "body": "Create your account online, then activate your membership at the front desk whenever you're ready.",
+      "body": "Create your account online, then pay for your membership online or at the front desk whenever you're ready.",
       "primary": "Create your account",
       "secondary": "Message us on WhatsApp"
     },
@@ -1288,7 +1288,7 @@
       "metaTitle": "Create your account",
       "metaDescription": "Create your member account at {gym}.",
       "title": "Create your account",
-      "description": "Create your member account, then choose a membership at the front desk and start booking classes.",
+      "description": "Create your member account, then pay for a membership online or at the front desk and start booking classes.",
       "submit": "Create account",
       "submitting": "Creating your account…",
       "welcome": "Welcome to {gym}, {name}!",
