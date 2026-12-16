@@ -1,3 +1,4 @@
+using GymManagementAPI.Infrastructure;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.DTOs.Account;
 using GymManagementBLL.Errors;
@@ -12,6 +13,7 @@ namespace GymManagementAPI.Controllers
     /// </summary>
     /// <remarks>No policy on purpose: the fallback policy requires a login, and these endpoints only touch the caller's own account.</remarks>
     [Route("api/account")]
+    [EvictsPublicCache]
     public sealed class AccountController(IAccountService accountService) : ApiControllerBase
     {
         /// <summary>My profile (name, email, roles, photo, trainer bio).</summary>

@@ -12,6 +12,7 @@ namespace GymManagementAPI.Controllers
     /// <summary>Gym trainers (admins only).</summary>
     [Route("api/trainers")]
     [Authorize(Policy = AppPolicies.AdminAccess)]
+    [EvictsPublicCache]
     public sealed class TrainersController(ITrainerService trainerService) : ApiControllerBase
     {
         /// <summary>Lists trainers by name. Search by name/email/phone and filter by category.</summary>

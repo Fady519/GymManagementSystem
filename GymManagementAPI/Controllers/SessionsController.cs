@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.OutputCaching;
 using GymManagementAPI.Infrastructure;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.Common;
@@ -10,6 +11,7 @@ namespace GymManagementAPI.Controllers
     /// <summary>Gym sessions (classes). The schedule is public; only admins change it.</summary>
     /// <remarks>Policies are set per action: an action-level [Authorize] is ADDED to a controller-level one (both must pass).</remarks>
     [Route("api/sessions")]
+    [EvictsPublicCache]
     public sealed class SessionsController(ISessionService sessionService) : ApiControllerBase
     {
         /// <summary>
@@ -18,6 +20,7 @@ namespace GymManagementAPI.Controllers
         /// </summary>
         [HttpGet]
         [AllowAnonymous]
+        [OutputCache(PolicyName = PublicCache.Policy)]
         [ProducesResponseType<PagedResult<SessionResponse>>(StatusCodes.Status200OK)]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
         public async Task<ActionResult<PagedResult<SessionResponse>>> GetAll([FromQuery] SessionQuery query, CancellationToken ct)
@@ -25,6 +28,7 @@ namespace GymManagementAPI.Controllers
 
         [HttpGet("{id:int}")]
         [AllowAnonymous]
+        [OutputCache(PolicyName = PublicCache.Policy)]
         [ProducesResponseType<SessionResponse>(StatusCodes.Status200OK)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
         public async Task<ActionResult<SessionResponse>> GetById(int id, CancellationToken ct)

@@ -13,6 +13,7 @@ namespace GymManagementAPI.Controllers
     /// </summary>
     [Route("api/settings")]
     [Authorize(Policy = AppPolicies.AdminAccess)]
+    [EvictsPublicCache]
     public sealed class SettingsController(IGymSettingsService gymSettingsService) : ApiControllerBase
     {
         /// <summary>Gets everything for the "Gym settings" page (including past special hours).</summary>

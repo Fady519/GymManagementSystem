@@ -9,6 +9,7 @@ namespace GymManagementAPI.Controllers
     /// <summary>Booking members into sessions, cancelling and marking attendance.</summary>
     /// <remarks>Policies are set per action because each action allows different roles.</remarks>
     [Route("api/bookings")]
+    [EvictsPublicCache]
     public sealed class BookingsController(IBookingService bookingService) : ApiControllerBase
     {
         /// <summary>

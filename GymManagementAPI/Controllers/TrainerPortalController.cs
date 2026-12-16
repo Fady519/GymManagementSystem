@@ -15,6 +15,7 @@ namespace GymManagementAPI.Controllers
     /// </summary>
     [Route("api/trainer")]
     [Authorize(Policy = AppPolicies.TrainerOnly)]
+    [EvictsPublicCache]
     public sealed class TrainerPortalController : ApiControllerBase
     {
         /// <summary>My trainer profile.</summary>

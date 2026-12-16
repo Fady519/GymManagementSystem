@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.OutputCaching;
 using GymManagementAPI.Infrastructure;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.DTOs.Plans;
@@ -10,6 +11,7 @@ namespace GymManagementAPI.Controllers
     /// <remarks>Anyone can read plans (the public pricing page). Only admins can change them.</remarks>
     [Route("api/plans")]
     [Authorize(Policy = AppPolicies.AdminAccess)]
+    [EvictsPublicCache]
     public sealed class PlansController(IPlanService planService) : ApiControllerBase
     {
         /// <summary>Lists plans, cheapest first.</summary>
@@ -17,6 +19,7 @@ namespace GymManagementAPI.Controllers
         /// <param name="ct">Cancellation token.</param>
         [HttpGet]
         [AllowAnonymous]
+        [OutputCache(PolicyName = PublicCache.Policy)]
         [ProducesResponseType<IReadOnlyList<PlanResponse>>(StatusCodes.Status200OK)]
         public async Task<ActionResult<IReadOnlyList<PlanResponse>>> GetAll([FromQuery] bool? isActive, CancellationToken ct)
             => Ok(await planService.GetAllAsync(isActive, ct));
@@ -24,6 +27,7 @@ namespace GymManagementAPI.Controllers
         /// <summary>Gets a single plan.</summary>
         [HttpGet("{id:int}")]
         [AllowAnonymous]
+        [OutputCache(PolicyName = PublicCache.Policy)]
         [ProducesResponseType<PlanResponse>(StatusCodes.Status200OK)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
         public async Task<ActionResult<PlanResponse>> GetById(int id, CancellationToken ct)

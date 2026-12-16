@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.OutputCaching;
 using GymManagementAPI.Infrastructure;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.DTOs.Categories;
@@ -10,11 +11,13 @@ namespace GymManagementAPI.Controllers
     /// <remarks>Anyone can read them (public website); only admins can change them.</remarks>
     [Route("api/categories")]
     [Authorize(Policy = AppPolicies.AdminAccess)]
+    [EvictsPublicCache]
     public sealed class CategoriesController(ICategoryService categoryService) : ApiControllerBase
     {
         /// <summary>Lists categories by name, with how many trainers each has.</summary>
         [HttpGet]
         [AllowAnonymous]
+        [OutputCache(PolicyName = PublicCache.Policy)]
         [ProducesResponseType<IReadOnlyList<CategoryResponse>>(StatusCodes.Status200OK)]
         public async Task<ActionResult<IReadOnlyList<CategoryResponse>>> GetAll(CancellationToken ct)
             => Ok(await categoryService.GetAllAsync(ct));
@@ -22,6 +25,7 @@ namespace GymManagementAPI.Controllers
         /// <summary>Gets one category.</summary>
         [HttpGet("{id:int}")]
         [AllowAnonymous]
+        [OutputCache(PolicyName = PublicCache.Policy)]
         [ProducesResponseType<CategoryResponse>(StatusCodes.Status200OK)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
         public async Task<ActionResult<CategoryResponse>> GetById(int id, CancellationToken ct)

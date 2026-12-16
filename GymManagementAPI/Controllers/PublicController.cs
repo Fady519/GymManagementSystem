@@ -1,3 +1,5 @@
+using GymManagementAPI.Infrastructure;
+using Microsoft.AspNetCore.OutputCaching;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.DTOs.Public;
 using GymManagementBLL.DTOs.Settings;
@@ -10,6 +12,7 @@ namespace GymManagementAPI.Controllers
     /// <remarks>Only public information: trainer cards have no email, phone, birth date or address.</remarks>
     [Route("api/public")]
     [AllowAnonymous]
+    [OutputCache(PolicyName = PublicCache.Policy)]
     public sealed class PublicController(IGymSettingsService gymSettingsService, IPublicSiteService publicSiteService) : ApiControllerBase
     {
         /// <summary>
