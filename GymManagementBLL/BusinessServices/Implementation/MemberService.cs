@@ -1,4 +1,5 @@
 using GymManagementBLL.Abstractions;
+using GymManagementBLL.Auditing;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.Common;
 using GymManagementBLL.DTOs.Common;
@@ -22,9 +23,11 @@ namespace GymManagementBLL.BusinessServices.Implementation
         private readonly IUserService _userService;
         private readonly IFileStorage _fileStorage;
         private readonly IClock _clock;
+        private readonly IAuditTrail _audit;
 
-        public MemberService(IUnitOfWork unitOfWork, IUserService userService, IFileStorage fileStorage, IClock clock)
+        public MemberService(IUnitOfWork unitOfWork, IUserService userService, IFileStorage fileStorage, IClock clock, IAuditTrail audit)
         {
+            _audit = audit;
             _unitOfWork = unitOfWork;
             _userService = userService;
             _fileStorage = fileStorage;
@@ -208,6 +211,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
             // Soft delete: history (memberships, payments, attendance) stays for reports.
             // The photo is kept too, in case the member is restored.
             repo.Remove(member);
+            _audit.Record(new AuditEntry(AuditActions.MemberDeleted, AuditEntities.Member, member.Id.ToString(),
+                $"Member {member.Name} ({member.Phone}) deleted",
+                [AuditDiff.Field(nameof(Member.IsDeleted), false, true), AuditDiff.Field(nameof(Member.Name), member.Name, null),
+                 AuditDiff.Field(nameof(Member.Email), member.Email, null), AuditDiff.Field(nameof(Member.Phone), member.Phone, null)]));
             await _unitOfWork.SaveChangesAsync(ct);
 
             if (member.UserId is not null)

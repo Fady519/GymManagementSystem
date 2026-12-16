@@ -1,4 +1,5 @@
 using GymManagementBLL.Abstractions;
+using GymManagementBLL.Auditing;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.Common;
 using GymManagementBLL.DTOs.PaymentRequests;
@@ -21,7 +22,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
         IAppEmailService emails,
         MemberRecipients recipients,
         ILogger<PaymentRequestService> logger,
-        IStaffNotifier staff) : IPaymentRequestService
+        IStaffNotifier staff,
+        IAuditTrail audit) : IPaymentRequestService
     {
         /// <summary>Folder inside the PRIVATE uploads root (never served as static files).</summary>
         public const string ProofFolder = "payment-proofs";
@@ -328,6 +330,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             entity.ReviewedByUserId = staffUserId;
             entity.ReviewedAt = clock.UtcNow;
 
+            await RecordReviewAsync(entity, AuditActions.PaymentRequestRejected, ct);
             var saved = await SaveReviewAsync(ct);
             if (saved.IsFailure)
                 return saved.Error;
@@ -470,12 +473,42 @@ namespace GymManagementBLL.BusinessServices.Implementation
             entity.Membership = membership;
             entity.Payment = membership.Payments.First();
 
+            // Staff approvals are audited in the same transaction (the gateway's automatic approvals are not staff actions).
+            if (staffUserId is not null)
+                await RecordReviewAsync(entity, AuditActions.PaymentRequestApproved, ct);
+
             var saved = await SaveReviewAsync(ct);
             if (saved.IsFailure)
                 return saved.Error;
 
             await NotifyAsync(entity, approved: true, membership, ct);
             return Result.Success();
+        }
+
+        /// <summary>Adds the audit row of a staff review (saved by the review's own SaveChanges).</summary>
+        private async Task RecordReviewAsync(PaymentRequest entity, string action, CancellationToken ct)
+        {
+            var memberName = await unitOfWork.GetRepository<Member>().Query().IgnoreQueryFilters()
+                .Where(m => m.Id == entity.MemberId).Select(m => m.Name).FirstOrDefaultAsync(ct) ?? $"Member #{entity.MemberId}";
+            var approved = action == AuditActions.PaymentRequestApproved;
+
+            List<AuditChange> changes =
+            [
+                AuditDiff.Field(nameof(PaymentRequest.Status), PaymentRequestStatus.PendingReview, entity.Status),
+                AuditDiff.Field("Member", null, memberName),
+                AuditDiff.Field(nameof(PaymentRequest.PlanName), null, entity.PlanName),
+                AuditDiff.Field(nameof(PaymentRequest.Amount), null, entity.Amount),
+                AuditDiff.Field(nameof(PaymentRequest.Method), null, entity.Method),
+                AuditDiff.Field(nameof(PaymentRequest.Reference), null, entity.Reference),
+            ];
+            if (approved && entity.ReviewNote is not null)
+                changes.Add(AuditDiff.Field(nameof(PaymentRequest.ReviewNote), null, entity.ReviewNote));
+            if (!approved)
+                changes.Add(AuditDiff.Field(nameof(PaymentRequest.RejectionReason), null, entity.RejectionReason));
+
+            audit.Record(new AuditEntry(action, AuditEntities.PaymentRequest, entity.Id.ToString(),
+                $"{memberName}: {entity.Method} payment of {entity.Amount:0.00} for {entity.PlanName} {(approved ? "approved" : "rejected")}",
+                changes.Where(c => c.Old is not null || c.New is not null).ToList()));
         }
 
         private async Task<Result> SaveReviewAsync(CancellationToken ct)

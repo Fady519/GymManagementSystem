@@ -5,6 +5,7 @@ using GymManagementAPI.Infrastructure.Payments;
 using GymManagementAPI.Hubs;
 using Microsoft.Extensions.Options;
 using GymManagementBLL.Abstractions;
+using GymManagementBLL.Auditing;
 using GymManagementBLL.BusinessServices.Implementation;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.Common;
@@ -77,6 +78,11 @@ namespace GymManagementAPI.Extensions
             // The page language of the current request (X-UI-Language), for people with no language of their own yet.
             services.AddHttpContextAccessor();
             services.AddScoped<IRequestLanguage, HttpRequestLanguage>();
+
+            // Audit log of sensitive staff actions: rows are added to the same unit of work as the action.
+            services.AddScoped<IAuditActorAccessor, HttpAuditActorAccessor>();
+            services.AddScoped<IAuditTrail, AuditTrail>();
+            services.AddScoped<IAuditLogService, AuditLogService>();
 
             // Online payments ("Payments:Gateway:Provider"): None (default, off), Fake (demo) or Paymob.
             services.AddOptions<PaymentGatewayOptions>().BindConfiguration(PaymentGatewayOptions.SectionName);

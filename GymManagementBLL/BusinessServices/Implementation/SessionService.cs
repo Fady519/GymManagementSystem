@@ -1,4 +1,5 @@
 using GymManagementBLL.Abstractions;
+using GymManagementBLL.Auditing;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.Common;
 using GymManagementBLL.DTOs.Sessions;
@@ -18,9 +19,11 @@ namespace GymManagementBLL.BusinessServices.Implementation
         private readonly IAppEmailService _emails;
         private readonly IClock _clock;
         private readonly MemberRecipients _recipients;
+        private readonly IAuditTrail _audit;
 
-        public SessionService(IUnitOfWork unitOfWork, IAppEmailService emails, IClock clock, MemberRecipients recipients)
+        public SessionService(IUnitOfWork unitOfWork, IAppEmailService emails, IClock clock, MemberRecipients recipients, IAuditTrail audit)
         {
+            _audit = audit;
             _unitOfWork = unitOfWork;
             _emails = emails;
             _clock = clock;
@@ -150,6 +153,14 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             foreach (var booking in bookings)
                 booking.Status = BookingStatus.Cancelled;
+
+            _audit.Record(new AuditEntry(AuditActions.SessionCancelled, AuditEntities.Session, session.Id.ToString(),
+                $"Class \"{session.Category.Name} - {session.Description}\" on {AuditDiff.Format(session.StartDate)} cancelled ({bookings.Count} bookings)",
+                [
+                    AuditDiff.Field(nameof(Session.Status), SessionStatus.Scheduled, SessionStatus.Cancelled),
+                    AuditDiff.Field(nameof(Session.CancelReason), null, reason),
+                    AuditDiff.Field("BookingsCancelled", null, bookings.Count),
+                ]));
 
             if (!await TrySaveAsync(ct))
                 return SessionErrors.ChangedByAnotherUser;

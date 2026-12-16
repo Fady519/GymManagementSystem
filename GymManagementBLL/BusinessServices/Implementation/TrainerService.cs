@@ -1,4 +1,5 @@
 using GymManagementBLL.Abstractions;
+using GymManagementBLL.Auditing;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.Common;
 using GymManagementBLL.DTOs.Trainers;
@@ -21,9 +22,11 @@ namespace GymManagementBLL.BusinessServices.Implementation
         private readonly IUserService _userService;
         private readonly IFileStorage _fileStorage;
         private readonly IClock _clock;
+        private readonly IAuditTrail _audit;
 
-        public TrainerService(IUnitOfWork unitOfWork, IUserService userService, IFileStorage fileStorage, IClock clock)
+        public TrainerService(IUnitOfWork unitOfWork, IUserService userService, IFileStorage fileStorage, IClock clock, IAuditTrail audit)
         {
+            _audit = audit;
             _unitOfWork = unitOfWork;
             _userService = userService;
             _fileStorage = fileStorage;
@@ -186,6 +189,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             // Soft delete (past sessions keep their trainer), and the trainer can't log in anymore.
             repo.Remove(trainer);
+            _audit.Record(new AuditEntry(AuditActions.TrainerDeleted, AuditEntities.Trainer, trainer.Id.ToString(),
+                $"Trainer {trainer.Name} ({trainer.Email}) deleted",
+                [AuditDiff.Field(nameof(Trainer.IsDeleted), false, true), AuditDiff.Field(nameof(Trainer.Name), trainer.Name, null),
+                 AuditDiff.Field(nameof(Trainer.Email), trainer.Email, null), AuditDiff.Field(nameof(Trainer.Phone), trainer.Phone, null)]));
             await _unitOfWork.SaveChangesAsync(ct);
 
             if (trainer.UserId is not null)

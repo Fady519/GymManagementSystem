@@ -1,4 +1,5 @@
 using GymManagementBLL.Abstractions;
+using GymManagementBLL.Auditing;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.Common;
 using GymManagementBLL.DTOs.Settings;
@@ -28,10 +29,12 @@ namespace GymManagementBLL.BusinessServices.Implementation
         private readonly GymTimeZone _gymTime;
         private readonly IClock _clock;
         private readonly string _timeZoneId;
+        private readonly IAuditTrail _audit;
 
         public GymSettingsService(IUnitOfWork unitOfWork, IGymSettingsCache cache, GymTimeZone gymTime, IClock clock,
-            IOptions<GymOptions> gymOptions, IFileStorage fileStorage)
+            IOptions<GymOptions> gymOptions, IFileStorage fileStorage, IAuditTrail audit)
         {
+            _audit = audit;
             _unitOfWork = unitOfWork;
             _fileStorage = fileStorage;
             _cache = cache;
@@ -57,6 +60,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
         {
             // The validator already checked the request (400 if invalid). Here we only clean and save.
             var settings = await LoadForUpdateAsync(ct);
+            var before = AuditDiff.Snapshot(settings);
 
             // Required texts are trimmed; optional ones become null when empty
             // (e.g. no Instagram link = the website hides the Instagram icon).
@@ -80,6 +84,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             settings.BrandColor = GymSettingsRules.Clean(request.BrandColor)?.ToUpperInvariant();
             settings.MapEmbedUrl = GymSettingsRules.Clean(request.MapEmbedUrl);
 
+            RecordSettings(AuditActions.SettingsGymUpdated, "Gym details and website texts updated", before, AuditDiff.Snapshot(settings));
             return await SaveAsync(settings, ct);
         }
 
@@ -89,6 +94,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             // The 7 rows always exist: update them in place (one per day).
             var days = await _unitOfWork.GetRepository<OpeningHours>().Query(asTracking: true).ToListAsync(ct);
+            var specialRepo = _unitOfWork.GetRepository<SpecialHours>();
+            var oldSpecial = await specialRepo.Query(asTracking: true).ToListAsync(ct);
+            var before = HoursSnapshot(days, oldSpecial);
+
             foreach (var dto in request.OpeningHours)
             {
                 var row = days.FirstOrDefault(d => d.Day == dto.Day);
@@ -103,13 +112,13 @@ namespace GymManagementBLL.BusinessServices.Implementation
             }
 
             // Special hours: the list replaces the old one (a small list, so delete + insert is simplest).
-            var specialRepo = _unitOfWork.GetRepository<SpecialHours>();
-            foreach (var old in await specialRepo.Query(asTracking: true).ToListAsync(ct))
+            foreach (var old in oldSpecial)
                 specialRepo.Remove(old);
 
+            var newSpecial = new List<SpecialHours>();
             foreach (var dto in request.SpecialHours.OrderBy(s => s.StartDate))
             {
-                specialRepo.Add(new SpecialHours
+                var special = new SpecialHours
                 {
                     StartDate = dto.StartDate,
                     EndDate = dto.EndDate,
@@ -117,8 +126,12 @@ namespace GymManagementBLL.BusinessServices.Implementation
                     LabelAr = GymSettingsRules.Clean(dto.LabelAr),
                     OpensAt = dto.OpensAt,
                     ClosesAt = dto.ClosesAt,
-                });
+                };
+                specialRepo.Add(special);
+                newSpecial.Add(special);
             }
+
+            RecordSettings(AuditActions.SettingsHoursUpdated, "Opening hours updated", before, HoursSnapshot(days, newSpecial));
 
             // Touch the settings row so UpdatedAt shows when anything on the page changed.
             settings.UpdatedAt = _clock.UtcNow;
@@ -129,6 +142,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
         public async Task<Result<GymSettingsResponse>> UpdateRulesAsync(BusinessRulesDto request, CancellationToken ct = default)
         {
             var settings = await LoadForUpdateAsync(ct);
+            var before = AuditDiff.Snapshot(settings);
 
             settings.MaxSessionCapacity = request.MaxSessionCapacity;
             settings.MinSessionMinutes = request.MinSessionMinutes;
@@ -139,6 +153,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             settings.MaxTotalFreezeDays = request.MaxTotalFreezeDays;
             settings.ExpiryReminderDays = request.ExpiryReminderDays;
 
+            RecordSettings(AuditActions.SettingsRulesUpdated, "Business rules updated", before, AuditDiff.Snapshot(settings));
             return await SaveAsync(settings, ct);
         }
 
@@ -160,6 +175,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
         public async Task<Result<PaymentSettingsDto>> UpdatePaymentSettingsAsync(PaymentSettingsDto request, CancellationToken ct = default)
         {
             var settings = await LoadForUpdateAsync(ct);
+            var before = AuditDiff.Snapshot(settings);
 
             static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
@@ -173,6 +189,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             settings.PaymentNotesEn = Clean(request.PaymentNotesEn);
             settings.PaymentNotesAr = Clean(request.PaymentNotesAr);
 
+            RecordSettings(AuditActions.SettingsPaymentsUpdated, "Payment methods updated", before, AuditDiff.Snapshot(settings));
             await _unitOfWork.SaveChangesAsync(ct);
             _cache.Invalidate();
             return ToPaymentDto(settings);
@@ -184,6 +201,29 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
         #region Helper Methods
 
+        /// <summary>Adds the audit row (saved with the settings by the next SaveChanges); nothing when nothing changed.</summary>
+        private void RecordSettings(string action, string summary, Dictionary<string, string?> before, Dictionary<string, string?> after)
+        {
+            var changes = AuditDiff.Compare(before, after);
+            if (changes.Count > 0)
+                _audit.Record(new AuditEntry(action, AuditEntities.GymSettings, null, summary, changes));
+        }
+
+        /// <summary>One line per weekday ("06:00-23:00" or "closed") and the special periods as one line.</summary>
+        private static Dictionary<string, string?> HoursSnapshot(IEnumerable<OpeningHours> days, IEnumerable<SpecialHours> special)
+        {
+            static string Times(TimeOnly? opens, TimeOnly? closes)
+                => opens is null || closes is null ? "closed" : $"{AuditDiff.Format(opens)}-{AuditDiff.Format(closes)}";
+
+            var values = days.OrderBy(d => d.Day).ToDictionary(d => d.Day.ToString(), d => (string?)Times(d.OpensAt, d.ClosesAt));
+            var periods = special.OrderBy(s => s.StartDate)
+                .Select(s => $"{AuditDiff.Format(s.StartDate)}..{AuditDiff.Format(s.EndDate)} {Times(s.OpensAt, s.ClosesAt)}"
+                             + ((s.LabelEn ?? s.LabelAr) is { } label ? $" ({label})" : ""))
+                .ToList();
+            values["SpecialHours"] = periods.Count == 0 ? null : string.Join("; ", periods);
+            return values;
+        }
+
         /// <summary>Same checks as profile photos (JPG / PNG / WEBP from the real bytes, max 2 MB); the old file is deleted after the save.</summary>
         private async Task<Result<GymSettingsResponse>> SetImageAsync(Stream content, long length,
             Func<GymSettings, string?> get, Action<GymSettings, string?> set, CancellationToken ct)
@@ -194,7 +234,9 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             var settings = await LoadForUpdateAsync(ct);
             var old = get(settings);
+            var before = AuditDiff.Snapshot(settings);
             set(settings, saved.Value);
+            RecordSettings(AuditActions.SettingsBrandingUpdated, "Website image changed", before, AuditDiff.Snapshot(settings));
             var response = await SaveAsync(settings, ct);
 
             if (old is not null)
@@ -211,7 +253,9 @@ namespace GymManagementBLL.BusinessServices.Implementation
             if (old is null)
                 return await BuildResponseAsync(settings, publicView: false, ct);
 
+            var before = AuditDiff.Snapshot(settings);
             set(settings, null);
+            RecordSettings(AuditActions.SettingsBrandingUpdated, "Website image removed", before, AuditDiff.Snapshot(settings));
             var response = await SaveAsync(settings, ct);
             await _fileStorage.DeleteAsync(BrandingFolder, old, ct);
             return response;

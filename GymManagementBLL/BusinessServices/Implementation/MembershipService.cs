@@ -1,4 +1,5 @@
 using GymManagementBLL.Abstractions;
+using GymManagementBLL.Auditing;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.Common;
 using GymManagementBLL.DTOs.Memberships;
@@ -26,10 +27,12 @@ namespace GymManagementBLL.BusinessServices.Implementation
         private readonly IClock _clock;
         private readonly MembershipRulesOptions _rules;
         private readonly IGymSettingsCache _settings;
+        private readonly IAuditTrail _audit;
 
         public MembershipService(IUnitOfWork unitOfWork, IClock clock, IOptions<MembershipRulesOptions> rules,
-            IGymSettingsCache settings)
+            IGymSettingsCache settings, IAuditTrail audit)
         {
+            _audit = audit;
             _unitOfWork = unitOfWork;
             _clock = clock;
             _rules = rules.Value;
@@ -231,6 +234,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             // H12 fix: the old code deleted the row (with a GET link). Now we only change the status,
             // so the history and the revenue reports stay correct.
+            var before = AuditSnapshot(membership);
             membership.Status = MembershipStatus.Cancelled;
             membership.CancelledAt = now;
             membership.CancellationReason = request.Reason;
@@ -243,6 +247,22 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 membership.Payments.Add(NewPayment(refund, request.RefundMethod!.Value, PaymentType.Refund, staffUserId, request.Reason, now, request.RefundReference));
 
             await CancelUncoveredBookingsAsync(membership, now, ct);
+
+            var changes = AuditDiff.Compare(before, AuditSnapshot(membership));
+            if (refund > 0)
+            {
+                changes.Add(AuditDiff.Field("RefundAmount", null, refund));
+                changes.Add(AuditDiff.Field("RefundMethod", null, request.RefundMethod));
+                if (!string.IsNullOrWhiteSpace(request.RefundReference))
+                    changes.Add(AuditDiff.Field("RefundReference", null, request.RefundReference));
+            }
+            var memberName = await MemberNameAsync(membership.MemberId, ct);
+            _audit.Record(new AuditEntry(refund > 0 ? AuditActions.MembershipRefunded : AuditActions.MembershipCancelled,
+                AuditEntities.Membership, membership.Id.ToString(),
+                refund > 0
+                    ? $"{memberName}: {membership.PlanName} membership cancelled with a refund of {refund:0.00}"
+                    : $"{memberName}: {membership.PlanName} membership cancelled",
+                changes));
 
             await _unitOfWork.SaveChangesAsync(ct);
 
@@ -279,6 +299,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             var queuedRenewal = await FindQueuedRenewalAsync(membership, asTracking: true, ct);
 
             var frozenUntil = now.AddDays(request.Days);
+            var before = AuditSnapshot(membership);
 
             membership.Status = MembershipStatus.Frozen;
             membership.FrozenUntil = frozenUntil;
@@ -306,6 +327,13 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             foreach (var booking in bookingsDuringFreeze)
                 booking.Status = BookingStatus.Cancelled;
+
+            var freezeChanges = AuditDiff.Compare(before, AuditSnapshot(membership));
+            if (!string.IsNullOrWhiteSpace(request.Reason))
+                freezeChanges.Add(AuditDiff.Field("FreezeReason", null, request.Reason));
+            _audit.Record(new AuditEntry(AuditActions.MembershipFrozen, AuditEntities.Membership, membership.Id.ToString(),
+                $"{await MemberNameAsync(membership.MemberId, ct)}: {membership.PlanName} membership frozen for {request.Days} days",
+                freezeChanges));
 
             await _unitOfWork.SaveChangesAsync(ct);
 
@@ -339,6 +367,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             var unusedDays = freeze.Days - usedDays;
 
             var queuedRenewal = await FindQueuedRenewalAsync(membership, asTracking: true, ct);
+            var beforeUnfreeze = AuditSnapshot(membership);
 
             membership.Status = MembershipStatus.Active;
             membership.FrozenUntil = null;
@@ -348,6 +377,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             freeze.EndedEarlyAt = now;
 
+            _audit.Record(new AuditEntry(AuditActions.MembershipUnfrozen, AuditEntities.Membership, membership.Id.ToString(),
+                $"{await MemberNameAsync(membership.MemberId, ct)}: {membership.PlanName} membership unfrozen",
+                AuditDiff.Compare(beforeUnfreeze, AuditSnapshot(membership))));
+
             await _unitOfWork.SaveChangesAsync(ct);
 
             return (await FindResponseAsync(id, ct))!;
@@ -356,6 +389,16 @@ namespace GymManagementBLL.BusinessServices.Implementation
         #endregion
 
         #region Helper Methods
+
+        /// <summary>The membership's own values for the audit log.</summary>
+        private static Dictionary<string, string?> AuditSnapshot(Membership membership)
+            => AuditDiff.Snapshot(membership, nameof(Membership.ExpiryReminderSentAt));
+
+        /// <summary>The member's name for audit summaries (deleted members too).</summary>
+        private async Task<string> MemberNameAsync(int memberId, CancellationToken ct)
+            => await _unitOfWork.GetRepository<Member>().Query().IgnoreQueryFilters()
+                   .Where(m => m.Id == memberId).Select(m => m.Name).FirstOrDefaultAsync(ct)
+               ?? $"Member #{memberId}";
 
         private Task<MembershipResponse?> FindResponseAsync(int id, CancellationToken ct)
             => Memberships().IgnoreQueryFilters()
