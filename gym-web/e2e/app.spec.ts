@@ -39,7 +39,8 @@ test.describe("admin", () => {
 
   test("a payment receipt opens from the payments list", async () => {
     await page.goto("/en/dashboard/payments");
-    const receipt = page.locator('a[href*="/receipt"]').first();
+    // Each row's actions exist twice (table on wide screens, card on phones): take the visible one.
+    const receipt = page.locator('a[href*="/receipt"]').filter({ visible: true }).first();
     await expect(receipt).toBeVisible();
     await receipt.click();
     await expect(page).toHaveURL(/\/dashboard\/payments\/\d+\/receipt$/);
