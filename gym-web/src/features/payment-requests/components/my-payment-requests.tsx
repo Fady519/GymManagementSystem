@@ -31,6 +31,7 @@ import { QueryError } from "@/components/shared/query-error";
 import { getMyPaymentProof } from "@/features/payment-requests/api";
 import { ProofImage } from "@/features/payment-requests/components/proof-image";
 import { RequestStatusBadge } from "@/features/payment-requests/components/request-status-badge";
+import { RequestStart } from "@/features/payment-requests/components/request-start";
 import { memberErrorKey } from "@/features/payment-requests/errors";
 import {
   useCancelMyPaymentRequest,
@@ -183,6 +184,11 @@ function RequestsList({ requests }: { requests: PaymentRequestResponse[] }) {
                     </TableCell>
                     <TableCell className="font-medium">
                       <LocalizedText en={request.planName} ar={request.planNameAr} />
+                      <RequestStart
+                        request={request}
+                        audience="member"
+                        className="block font-normal"
+                      />
                     </TableCell>
                     <TableCell>
                       <MethodAndReference request={request} />
@@ -267,6 +273,7 @@ function RequestItem({
             <LocalizedText en={request.planName} ar={request.planNameAr} />
           </p>
           <p className="text-sm text-muted-foreground">{f.dateTime(request.createdAt)}</p>
+          <RequestStart request={request} audience="member" className="block" />
         </div>
         <span className="text-base font-semibold whitespace-nowrap tabular-nums">
           {f.money(request.amount)}

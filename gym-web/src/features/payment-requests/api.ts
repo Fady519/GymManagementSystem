@@ -7,6 +7,7 @@ import type {
   PaymentRequestResponse,
   PaymentRequestResponsePagedResult,
   PaymentRequestStatus,
+  StartOnlinePaymentRequest,
 } from "@/features/payment-requests/types";
 
 // ---------------------------------------------------------------------------------------------
@@ -31,11 +32,13 @@ export type NewPaymentRequest = {
   reference: string;
   note: string | null;
   proof: File | null;
+  /** "YYYY-MM-DD" (gym-local), or null to start on the day it's approved. */
+  startDate: string | null;
 };
 
 /**
- * POST /api/me/payment-requests as multipart/form-data (planId, method, reference, note, proof).
- * We don't set Content-Type: the browser adds it with the multipart boundary.
+ * POST /api/me/payment-requests as multipart/form-data (planId, method, reference, note, proof,
+ * startDate). We don't set Content-Type: the browser adds it with the multipart boundary.
  */
 export async function createMyPaymentRequest(
   body: NewPaymentRequest,
@@ -46,18 +49,23 @@ export async function createMyPaymentRequest(
   form.append("reference", body.reference);
   if (body.note) form.append("note", body.note);
   if (body.proof) form.append("proof", body.proof);
+  if (body.startDate) form.append("startDate", body.startDate);
   const response = await apiClient.post<PaymentRequestResponse>("/api/me/payment-requests", form);
   return response.data;
 }
 
-/** POST /api/me/payment-requests/online?lang=: starts a card payment; the browser goes to checkoutUrl. */
+/**
+ * POST /api/me/payment-requests/online?lang=: starts a card payment; the browser goes to checkoutUrl.
+ * The start date is stored with the request (the gateway's confirmation uses that one).
+ */
 export async function startOnlinePayment(
   planId: number,
+  startDate: string | null,
   lang: "en" | "ar",
 ): Promise<OnlineCheckoutResponse> {
   const response = await apiClient.post<OnlineCheckoutResponse>(
     "/api/me/payment-requests/online",
-    { planId },
+    { planId, startDate } satisfies StartOnlinePaymentRequest,
     { params: { lang } },
   );
   return response.data;

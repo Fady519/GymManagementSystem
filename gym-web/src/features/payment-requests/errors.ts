@@ -16,6 +16,8 @@ const MEMBER_ERROR_KEYS = {
   "Plan.NotFound": "planNotFound",
   "File.NotAnImage": "proofType",
   "File.TooLarge": "proofSize",
+  "Membership.StartDateInPast": "startDateInPast",
+  "Membership.StartDateTooLate": "startDateTooLate",
 } as const;
 
 export type MemberErrorKey = (typeof MEMBER_ERROR_KEYS)[keyof typeof MEMBER_ERROR_KEYS];

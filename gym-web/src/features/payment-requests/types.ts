@@ -9,6 +9,7 @@ export type PaymentRequestResponsePagedResult = Schemas["PaymentRequestResponseP
 export type PaymentRequestCountsResponse = Schemas["PaymentRequestCountsResponse"];
 export type PayablePlan = Schemas["PayablePlan"];
 export type OnlineCheckoutResponse = Schemas["OnlineCheckoutResponse"];
+export type StartOnlinePaymentRequest = Schemas["StartOnlinePaymentRequest"];
 
 /**
  * GET /api/me/payment-options. The generator drops "| null" on properties that point to another

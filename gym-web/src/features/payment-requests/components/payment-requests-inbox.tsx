@@ -14,6 +14,7 @@ import { LocalizedText } from "@/components/shared/localized-text";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { RequestStatusBadge } from "@/features/payment-requests/components/request-status-badge";
+import { RequestStart } from "@/features/payment-requests/components/request-start";
 import { ReviewRequestSheet } from "@/features/payment-requests/components/review-request-sheet";
 import { usePaymentRequestCounts, usePaymentRequests } from "@/features/payment-requests/queries";
 import type {
@@ -122,6 +123,17 @@ export function PaymentRequestsInbox() {
             </div>
           );
         },
+      }),
+      col.accessor("startsOn", {
+        header: t("columns.start"),
+        meta: { className: "hidden md:table-cell" },
+        cell: ({ row }) => (
+          <RequestStart
+            request={row.original}
+            audience="staff"
+            className="block max-w-48 text-sm"
+          />
+        ),
       }),
       col.accessor("hasProof", {
         header: () => <span className="sr-only">{t("columns.proof")}</span>,

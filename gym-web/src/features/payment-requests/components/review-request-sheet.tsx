@@ -26,6 +26,7 @@ import { LocalizedText } from "@/components/shared/localized-text";
 import { getPaymentProof } from "@/features/payment-requests/api";
 import { ProofImage } from "@/features/payment-requests/components/proof-image";
 import { RequestStatusBadge } from "@/features/payment-requests/components/request-status-badge";
+import { RequestStart } from "@/features/payment-requests/components/request-start";
 import { reviewErrorKey } from "@/features/payment-requests/errors";
 import {
   useApprovePaymentRequest,
@@ -35,6 +36,7 @@ import { NOTE_MAX, REJECT_REASON_MAX } from "@/features/payment-requests/schemas
 import type { PaymentRequestResponse } from "@/features/payment-requests/types";
 import { usePaymentLabels } from "@/features/payments/payment-meta";
 import { useFormat } from "@/hooks/use-format";
+import { useGymTime } from "@/hooks/use-gym-time";
 import { directionOf } from "@/i18n/routing";
 import { Link } from "@/i18n/navigation";
 import { isolate } from "@/lib/bidi";
@@ -105,6 +107,13 @@ function ReviewBody({ request, onDone }: { request: PaymentRequestResponse; onDo
           <bdi dir="ltr">{request.memberPhone}</bdi>
         </Item>
         <Item label={t("method")}>{labels.method(request.method)}</Item>
+        <Item label={t("startsOn")}>
+          <RequestStart
+            request={request}
+            audience="staff"
+            className="text-sm font-medium whitespace-normal"
+          />
+        </Item>
         <Item label={t("reference")}>
           {request.reference ? (
             <bdi dir="ltr" className="font-mono">
@@ -229,6 +238,7 @@ function ReviewActions({
   const t = useTranslations("PaymentRequests.review");
   const f = useFormat();
   const l = useLocalized();
+  const gt = useGymTime();
   const approve = useApprovePaymentRequest();
   const reject = useRejectPaymentRequest();
   const [mode, setMode] = useState<"approve" | "reject">("approve");
@@ -258,12 +268,16 @@ function ReviewActions({
   const onApprove = async () => {
     try {
       const saved = await approve.mutateAsync({ id: request.id, note: note.trim() || null });
+      const texts = {
+        name: isolate(saved.memberName),
+        plan: isolate(l(saved.planName, saved.planNameAr)),
+        amount: f.money(saved.amount),
+      };
       toast.success(t("approved"), {
-        description: t("approvedBody", {
-          name: isolate(saved.memberName),
-          plan: isolate(l(saved.planName, saved.planNameAr)),
-          amount: f.money(saved.amount),
-        }),
+        description:
+          saved.startsOn && saved.startsOn > gt.today()
+            ? t("approvedBodyUpcoming", { ...texts, date: f.plainDate(saved.startsOn) })
+            : t("approvedBody", texts),
       });
       onDone();
     } catch (error) {

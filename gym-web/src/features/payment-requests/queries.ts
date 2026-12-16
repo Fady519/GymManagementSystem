@@ -66,8 +66,15 @@ export function useCreateMyPaymentRequest() {
 
 export function useStartOnlinePayment() {
   return useMutation({
-    mutationFn: ({ planId, lang }: { planId: number; lang: "en" | "ar" }) =>
-      startOnlinePayment(planId, lang),
+    mutationFn: ({
+      planId,
+      startDate,
+      lang,
+    }: {
+      planId: number;
+      startDate: string | null;
+      lang: "en" | "ar";
+    }) => startOnlinePayment(planId, startDate, lang),
   });
 }
 

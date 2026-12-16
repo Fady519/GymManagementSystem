@@ -36,6 +36,13 @@ import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { CopyButton } from "@/features/payment-requests/components/copy-button";
 import { RequestStatusBadge } from "@/features/payment-requests/components/request-status-badge";
+import { RequestStart } from "@/features/payment-requests/components/request-start";
+import { StartDatePicker } from "@/features/memberships/components/start-date-picker";
+import {
+  startDateForApi,
+  startDateProblem,
+  useStartDateWindow,
+} from "@/features/memberships/start-date";
 import { memberErrorKey } from "@/features/payment-requests/errors";
 import {
   myPaymentRequestKeys,
@@ -61,10 +68,12 @@ import {
 } from "@/features/payment-requests/types";
 import { PAYMENT_METHOD_ICON, usePaymentLabels } from "@/features/payments/payment-meta";
 import { useFormat } from "@/hooks/use-format";
+import { useNow } from "@/hooks/use-now";
 import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api-error";
+import { isolate } from "@/lib/bidi";
 import { applyServerErrors } from "@/lib/form-errors";
-import { localized, preferredLanguage } from "@/lib/localized";
+import { localized, preferredLanguage, useLocalized } from "@/lib/localized";
 import { toastError } from "@/lib/notify";
 import { safeHttpUrl } from "@/lib/safe-url";
 import { cn } from "@/lib/utils";
@@ -124,21 +133,33 @@ export function PayForPlan() {
 function PayContent({ options }: { options: PaymentOptionsResponse }) {
   const t = useTranslations("PayForPlan");
   const f = useFormat();
+  const l = useLocalized();
+  const now = useNow();
   const choices = availableChoices(options);
 
   if (options.openRequest) return <OpenRequestCard request={options.openRequest} />;
 
   // One membership at a time: nothing new can be paid while the current one (active, frozen or upcoming) runs.
   if (!options.canRequest) {
+    const startsAt = options.currentMembershipStartsAt;
+    const upcoming = startsAt !== null && now !== null && new Date(startsAt) > now;
+    const endText = options.currentMembershipEndsAt ? f.date(options.currentMembershipEndsAt) : "–";
     return (
-      <Alert>
+      <Alert data-testid="one-membership-note">
         <CalendarClock />
-        <AlertTitle>{t("active.title")}</AlertTitle>
+        <AlertTitle>{upcoming ? t("active.upcomingTitle") : t("active.title")}</AlertTitle>
         <AlertDescription>
           <p>
-            {t("active.body", {
-              date: options.currentMembershipEndsAt ? f.date(options.currentMembershipEndsAt) : "–",
-            })}
+            {upcoming
+              ? t("active.upcomingBody", {
+                  plan: isolate(
+                    l(options.currentPlanName ?? "", options.currentPlanNameAr) ||
+                      (options.currentPlanName ?? ""),
+                  ),
+                  date: f.date(startsAt),
+                  end: endText,
+                })
+              : t("active.body", { date: endText })}
           </p>
           <Button variant="outline" size="sm" className="mt-2" asChild>
             <Link href="/me">{t("active.back")}</Link>
@@ -169,9 +190,13 @@ function PayContent({ options }: { options: PaymentOptionsResponse }) {
 
 function PayForm({ options, choices }: { options: PaymentOptionsResponse; choices: PayChoice[] }) {
   const t = useTranslations("PayForPlan");
+  const tStart = useTranslations("StartDate");
+  const tStartErrors = useTranslations("StartDate.errors");
   const searchParams = useSearchParams();
+  const range = useStartDateWindow();
   const [pickedPlan, setPickedPlan] = useState<number | null>(null);
   const [pickedChoice, setPickedChoice] = useState<PayChoice | null>(null);
+  const [startDate, setStartDate] = useState(range.today);
 
   // ?plan=<id> (from the public plan cards) preselects a plan; one plan only is picked for them.
   const fromUrl = Number(searchParams.get("plan"));
@@ -179,6 +204,18 @@ function PayForm({ options, choices }: { options: PaymentOptionsResponse; choice
   const planId = pickedPlan ?? urlPlan ?? (options.plans.length === 1 ? options.plans[0].id : null);
   const plan = options.plans.find((p) => p.id === planId) ?? null;
   const choice = pickedChoice && choices.includes(pickedChoice) ? pickedChoice : choices[0];
+
+  const problem = startDateProblem(startDate, range);
+  const startError = problem
+    ? problem === "tooLate"
+      ? tStartErrors("tooLate", { count: range.maxDays })
+      : tStartErrors(problem)
+    : undefined;
+  const start: PickedStart = {
+    value: startDate,
+    valid: problem === null,
+    forApi: startDateForApi(startDate, range.today),
+  };
 
   return (
     <div className="space-y-6">
@@ -193,9 +230,24 @@ function PayForm({ options, choices }: { options: PaymentOptionsResponse; choice
         </CardHeader>
         {plan && (
           <CardContent className="space-y-6">
+            <FormField
+              id="pay-start"
+              label={tStart("label")}
+              error={startError}
+              description={tStart("memberHint")}
+            >
+              <StartDatePicker
+                id="pay-start"
+                value={startDate}
+                onChange={setStartDate}
+                range={range}
+                durationDays={plan.durationDays}
+                error={startError}
+              />
+            </FormField>
             <MethodPicker choices={choices} selected={choice} onSelect={setPickedChoice} />
             {choice === "Online" ? (
-              <OnlinePanel plan={plan} />
+              <OnlinePanel plan={plan} start={start} />
             ) : (
               <ManualPanel
                 // A fresh form per plan and method, so a half-typed reference never goes to the wrong one.
@@ -203,6 +255,7 @@ function PayForm({ options, choices }: { options: PaymentOptionsResponse; choice
                 options={options}
                 plan={plan}
                 method={choice}
+                start={start}
               />
             )}
           </CardContent>
@@ -211,6 +264,9 @@ function PayForm({ options, choices }: { options: PaymentOptionsResponse; choice
     </div>
   );
 }
+
+/** The start date picked on the page: the raw value, whether it is allowed, and what the API gets. */
+type PickedStart = { value: string; valid: boolean; forApi: string | null };
 
 // ---------- Step 1: the plan ----------
 
@@ -391,10 +447,12 @@ function ManualPanel({
   options,
   plan,
   method,
+  start,
 }: {
   options: PaymentOptionsResponse;
   plan: PayablePlan;
   method: ManualPaymentMethod;
+  start: PickedStart;
 }) {
   const t = useTranslations("PayForPlan");
   const locale = useLocale();
@@ -439,14 +497,22 @@ function ManualPanel({
         )}
       </div>
 
-      <ManualRequestForm plan={plan} method={method} />
+      <ManualRequestForm plan={plan} method={method} start={start} />
     </div>
   );
 }
 
 type PickedProof = { file: File; url: string };
 
-function ManualRequestForm({ plan, method }: { plan: PayablePlan; method: ManualPaymentMethod }) {
+function ManualRequestForm({
+  plan,
+  method,
+  start,
+}: {
+  plan: PayablePlan;
+  method: ManualPaymentMethod;
+  start: PickedStart;
+}) {
   const t = useTranslations("PayForPlan");
   const tForm = useTranslations("PayForPlan.form");
   const f = useFormat();
@@ -485,15 +551,27 @@ function ManualRequestForm({ plan, method }: { plan: PayablePlan; method: Manual
   };
 
   const onSubmit = async (values: PaymentRequestValues) => {
+    // The picker above already shows what is wrong with the date.
+    if (!start.valid) {
+      document.getElementById("pay-start")?.focus();
+      return;
+    }
     try {
-      await create.mutateAsync({
+      const saved = await create.mutateAsync({
         planId: plan.id,
         method,
         reference: values.reference,
         note: values.note || null,
         proof: proof?.file ?? null,
+        startDate: start.forApi,
       });
-      toast.success(tForm("sent"), { description: tForm("sentBody") });
+      toast.success(tForm("sent"), {
+        description: saved.requestedStartDate
+          ? tForm("sentBodyUpcoming", {
+              date: f.plainDate(saved.startsOn ?? saved.requestedStartDate),
+            })
+          : tForm("sentBody"),
+      });
       router.push("/me/payment-requests");
     } catch (error) {
       const known = memberErrorKey(error);
@@ -622,19 +700,27 @@ function ManualRequestForm({ plan, method }: { plan: PayablePlan; method: Manual
   );
 }
 
-function OnlinePanel({ plan }: { plan: PayablePlan }) {
+function OnlinePanel({ plan, start }: { plan: PayablePlan; start: PickedStart }) {
   const t = useTranslations("PayForPlan");
   const locale = useLocale();
   const f = useFormat();
   const queryClient = useQueryClient();
-  const start = useStartOnlinePayment();
+  const checkout = useStartOnlinePayment();
   const [redirecting, setRedirecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const onPay = async () => {
     setError(null);
+    if (!start.valid) {
+      document.getElementById("pay-start")?.focus();
+      return;
+    }
     try {
-      const result = await start.mutateAsync({ planId: plan.id, lang: preferredLanguage(locale) });
+      const result = await checkout.mutateAsync({
+        planId: plan.id,
+        startDate: start.forApi,
+        lang: preferredLanguage(locale),
+      });
       // The checkout page comes from our API; still only follow a real http(s) link.
       const url = safeHttpUrl(new URL(result.checkoutUrl, window.location.origin).href);
       if (!url) throw new Error("Invalid checkout URL");
@@ -651,7 +737,7 @@ function OnlinePanel({ plan }: { plan: PayablePlan }) {
     }
   };
 
-  const busy = start.isPending || redirecting;
+  const busy = checkout.isPending || redirecting;
 
   return (
     <div className="space-y-4 border-t pt-6">
@@ -662,6 +748,11 @@ function OnlinePanel({ plan }: { plan: PayablePlan }) {
         <div className="space-y-1">
           <p className="font-semibold">{t("online.title")}</p>
           <p className="text-sm text-muted-foreground">{t("online.body")}</p>
+          {start.valid && start.forApi && (
+            <p className="text-sm font-medium">
+              {t("online.startsOn", { date: f.plainDate(start.forApi) })}
+            </p>
+          )}
         </div>
       </div>
       <FormError message={error ?? undefined} />
@@ -733,6 +824,9 @@ function OpenRequestCard({ request }: { request: PaymentRequestResponse }) {
             </Detail>
           )}
           <Detail label={t("sentOn")}>{f.dateTime(request.createdAt)}</Detail>
+          <Detail label={t("startsOn")}>
+            <RequestStart request={request} audience="member" className="text-sm text-foreground" />
+          </Detail>
         </dl>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild>
