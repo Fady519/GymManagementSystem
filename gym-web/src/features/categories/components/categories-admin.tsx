@@ -171,6 +171,8 @@ export function CategoriesAdmin() {
         open={confirmDelete.open}
         onOpenChange={confirmDelete.setOpen}
         title={t("delete.title", { name: isolate(toDelete ? categoryName(toDelete, locale) : "") })}
+        // The API refuses while trainers are assigned: say why and offer only "Close".
+        blocked={Boolean(toDelete && toDelete.trainersCount > 0)}
         description={
           toDelete && toDelete.trainersCount > 0
             ? t.rich("delete.hasTrainers", {

@@ -27,6 +27,11 @@ type ConfirmDialogProps = {
   /** True while the request runs: the buttons are disabled and the dialog can't be closed. */
   pending: boolean;
   onConfirm: () => void;
+  /**
+   * The action can't be done now (the description says why): only a "Close" button is shown,
+   * instead of letting the user confirm something the server will refuse.
+   */
+  blocked?: boolean;
 };
 
 /**
@@ -46,6 +51,7 @@ export function ConfirmDialog({
   destructive = false,
   pending,
   onConfirm,
+  blocked = false,
 }: ConfirmDialogProps) {
   const t = useTranslations("Common");
   return (
@@ -56,16 +62,20 @@ export function ConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>{cancelLabel ?? t("cancel")}</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>
+            {blocked ? t("close") : (cancelLabel ?? t("cancel"))}
+          </AlertDialogCancel>
           {/* A plain Button (not AlertDialogAction) so the dialog doesn't close before the request finishes. */}
-          <Button
-            variant={destructive ? "destructive" : "default"}
-            onClick={onConfirm}
-            disabled={pending}
-          >
-            {pending && <Loader2 className="animate-spin" />}
-            {confirmLabel}
-          </Button>
+          {!blocked && (
+            <Button
+              variant={destructive ? "destructive" : "default"}
+              onClick={onConfirm}
+              disabled={pending}
+            >
+              {pending && <Loader2 className="animate-spin" />}
+              {confirmLabel}
+            </Button>
+          )}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
