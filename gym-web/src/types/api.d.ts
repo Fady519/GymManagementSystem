@@ -759,6 +759,15 @@ export interface paths {
                         "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
                 /** @description Too many attempts. Wait a minute and try again. */
                 429: {
                     headers: {
@@ -9469,6 +9478,7 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string | null;
+            accountActivated: boolean;
         };
         /** @enum {string} */
         MemberSortBy: "CreatedAt" | "Name";
@@ -10126,6 +10136,7 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string | null;
+            accountActivated: boolean;
         };
         TrainerResponsePagedResult: {
             items: components["schemas"]["TrainerResponse"][];

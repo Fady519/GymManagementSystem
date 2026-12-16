@@ -55,14 +55,26 @@ namespace GymManagementBLL.BusinessServices.Implementation
                     t.UserId != null, t.CreatedAt, t.UpdatedAt))
                 .ToPagedResultAsync(query.Page, query.PageSize, ct);
 
-            var items = page.Items.Select(i => i with { PhotoUrl = PhotoUrl(i.PhotoUrl) }).ToList();
+            var userIds = await trainers.Where(t => t.UserId != null).Select(t => new { t.Id, UserId = t.UserId!.Value }).ToListAsync(ct);
+            var activated = await _userService.GetActivatedAsync(userIds.Select(u => u.UserId), ct);
+            var activatedTrainers = userIds.Where(u => activated.Contains(u.UserId)).Select(u => u.Id).ToHashSet();
+
+            var items = page.Items.Select(i => i with
+            {
+                PhotoUrl = PhotoUrl(i.PhotoUrl),
+                AccountActivated = activatedTrainers.Contains(i.Id),
+            }).ToList();
             return page with { Items = items };
         }
 
         public async Task<Result<TrainerResponse>> GetByIdAsync(int id, CancellationToken ct = default)
         {
             var trainer = await LoadAsync(id, ct);
-            return trainer is null ? TrainerErrors.NotFound(id) : ToResponse(trainer);
+            if (trainer is null)
+                return TrainerErrors.NotFound(id);
+
+            var activated = trainer.UserId is int userId && (await _userService.GetActivatedAsync([userId], ct)).Contains(userId);
+            return ToResponse(trainer) with { AccountActivated = activated };
         }
 
         public async Task<Result<TrainerWithAccountResponse>> CreateAsync(SaveTrainerRequest request, CancellationToken ct = default)

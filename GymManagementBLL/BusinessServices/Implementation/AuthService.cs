@@ -149,7 +149,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             return await IssueTokensAsync(user, ct);
         }
 
-        public async Task<Result<AuthResult>> RefreshAsync(string? refreshToken, CancellationToken ct = default)
+        public async Task<Result<AuthResult>> RefreshAsync(string? refreshToken, CancellationToken ct = default, int? expectedUserId = null)
         {
             if (string.IsNullOrWhiteSpace(refreshToken))
                 return AuthErrors.InvalidRefreshToken;
@@ -161,6 +161,11 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             if (stored is null)
                 return AuthErrors.InvalidRefreshToken;
+
+            // The tab asking is still showing another account: the cookie now belongs to whoever signed in last in
+            // this browser. Change nothing (no rotation, no reuse alarm) and tell the tab to reload as the new user.
+            if (expectedUserId is not null && stored.UserId != expectedUserId)
+                return AuthErrors.SessionChanged;
 
             // Reuse detection: a refresh token works only once. If an already-used token comes back,
             // someone may have stolen it, so we sign out every session of this user.

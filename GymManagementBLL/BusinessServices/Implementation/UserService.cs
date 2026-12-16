@@ -18,6 +18,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
         private readonly IAuthService _authService;
         private readonly IAppEmailService _emails;
         private readonly IClock _clock;
+        private readonly IRequestLanguage _requestLanguage;
 
         public UserService(
             UserManager<ApplicationUser> userManager,
@@ -25,8 +26,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
             IUnitOfWork unitOfWork,
             IAuthService authService,
             IAppEmailService emails,
-            IClock clock)
+            IClock clock,
+            IRequestLanguage requestLanguage)
         {
+            _requestLanguage = requestLanguage;
             _userManager = userManager;
             _roleManager = roleManager;
             _unitOfWork = unitOfWork;
@@ -141,6 +144,18 @@ namespace GymManagementBLL.BusinessServices.Implementation
             return ToResponse(user, roles);
         }
 
+        public async Task<IReadOnlySet<int>> GetActivatedAsync(IEnumerable<int> userIds, CancellationToken ct = default)
+        {
+            var ids = userIds.Distinct().ToList();
+            if (ids.Count == 0)
+                return new HashSet<int>();
+
+            return (await _userManager.Users.AsNoTracking()
+                .Where(u => ids.Contains(u.Id) && u.PasswordHash != null)
+                .Select(u => u.Id)
+                .ToListAsync(ct)).ToHashSet();
+        }
+
         public async Task<Result<int>> CreateAccountAsync(string email, string fullName, string role, CancellationToken ct = default)
         {
             email = email.Trim().ToLowerInvariant();
@@ -157,6 +172,9 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 FullName = fullName.Trim(),
                 MustChangePassword = false,
                 CreatedAt = _clock.UtcNow,
+                // The invitee has no language yet: their invite (and later emails) use the language of the
+                // staff member's page. They can change it later (login / account settings).
+                PreferredLanguage = _requestLanguage.Current ?? "en",
             };
 
             var created = await _userManager.CreateAsync(user);
@@ -180,6 +198,13 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             if (!user.IsActive)
                 return AuthErrors.AccountDisabled;
+
+            // Never logged in yet, so no language of their own: follow the page the invite is sent from.
+            if (_requestLanguage.Current is { } language && user.PreferredLanguage != language)
+            {
+                user.PreferredLanguage = language;
+                await _userManager.UpdateAsync(user);
+            }
 
             var roles = await _userManager.GetRolesAsync(user);
             return await _emails.SendInviteAsync(user, roles.FirstOrDefault() ?? "", ct);

@@ -98,6 +98,54 @@ namespace GymManagement.Tests.Security
             Assert.Equal(HttpStatusCode.OK, (await factory.CreateHttpsClient().SendAsync(fromSite)).StatusCode);
         }
 
+        [Fact]
+        public async Task Refresh_FromATabStillShowingTheOldAccount_ChangesNothing()
+        {
+            // Two accounts signed in one after the other in the same browser: the cookie is now B's.
+            var emailA = await factory.CreateUserAsync(AppRoles.Admin);
+            var emailB = await factory.CreateUserAsync(AppRoles.Member);
+            var loginA = await factory.LoginAsync(emailA);
+            var userIdA = ReadJwtPayload(loginA.AccessToken).GetProperty(AppClaims.UserId).GetString();
+            var loginB = await factory.CreateHttpsClient().PostAsJsonAsync("/api/auth/login", new LoginRequest(emailB, ApiFactory.DefaultPassword));
+            var cookieB = GetRefreshCookie(loginB)!;
+
+            // The old admin tab refreshes, saying who it thinks it is: refused, and B's cookie isn't touched or revoked.
+            var stale = new HttpRequestMessage(HttpMethod.Post, "/api/auth/refresh");
+            stale.Headers.Add("Cookie", cookieB);
+            stale.Headers.Add("X-Session-User", userIdA);
+            var refused = await factory.CreateHttpsClient().SendAsync(stale);
+            await AssertProblemAsync(refused, HttpStatusCode.Conflict, "Auth.SessionChanged");
+            Assert.False(refused.Headers.Contains("Set-Cookie"));
+
+            // B's own tab still refreshes fine with the same cookie.
+            var fresh = new HttpRequestMessage(HttpMethod.Post, "/api/auth/refresh");
+            fresh.Headers.Add("Cookie", cookieB);
+            var ok = await factory.CreateHttpsClient().SendAsync(fresh);
+            Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+            Assert.Equal(emailB, (await ok.ReadAsAsync<AuthResponse>()).User.Email);
+        }
+
+        #endregion
+
+        #region Invite language
+
+        [Fact]
+        public async Task Invite_UsesTheLanguageOfTheAdminsPage_ForANewAccount()
+        {
+            var superAdmin = await factory.CreateClientForRoleAsync(AppRoles.SuperAdmin);
+            var email = TestData.UniqueEmail();
+            var request = new HttpRequestMessage(HttpMethod.Post, "/api/users/admins")
+            {
+                Content = JsonContent.Create(new GymManagementBLL.DTOs.Users.CreateAdminRequest("Arabic Admin", email)),
+            };
+            request.Headers.Add("X-UI-Language", "ar");
+            Assert.Equal(HttpStatusCode.Created, (await superAdmin.SendAsync(request)).StatusCode);
+
+            var invite = factory.Emails.LastSentTo(email);
+            Assert.Contains("dir=\"rtl\"", invite.HtmlBody);
+            Assert.Contains("/ar/set-password", invite.HtmlBody);
+        }
+
         #endregion
 
         #region Uploads

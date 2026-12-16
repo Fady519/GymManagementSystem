@@ -11,7 +11,12 @@ namespace GymManagementBLL.BusinessServices.Interfaces
         Task<Result<AuthResult>> LoginAsync(LoginRequest request, CancellationToken ct = default);
 
         /// <summary>Exchanges a valid refresh token for a new access token + a NEW refresh token (rotation).</summary>
-        Task<Result<AuthResult>> RefreshAsync(string? refreshToken, CancellationToken ct = default);
+        /// <param name="expectedUserId">
+        /// The user the calling browser tab believes it is signed in as (X-Session-User header), or null. When the cookie
+        /// now belongs to someone else (another account signed in in this browser), nothing is rotated or revoked and
+        /// Auth.SessionChanged is returned, so a stale tab can never take over or overwrite the new session.
+        /// </param>
+        Task<Result<AuthResult>> RefreshAsync(string? refreshToken, CancellationToken ct = default, int? expectedUserId = null);
 
         /// <summary>Revokes the given refresh token (if it exists). Always succeeds.</summary>
         Task LogoutAsync(string? refreshToken, CancellationToken ct = default);

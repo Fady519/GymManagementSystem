@@ -1,6 +1,7 @@
 using GymManagementAPI.Infrastructure;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.DTOs.Auth;
+using GymManagementBLL.Errors;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -57,12 +58,18 @@ namespace GymManagementAPI.Controllers
         [EnableRateLimiting(AppPolicies.RefreshRateLimit)]
         [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
         public async Task<ActionResult<AuthResponse>> Refresh(CancellationToken ct)
         {
-            var result = await authService.RefreshAsync(Request.Cookies[RefreshCookieName], ct);
+            // X-Session-User: the user id this tab is signed in as. If the cookie now belongs to another account
+            // (signed in in another tab), the cookie is left alone and 409 Auth.SessionChanged tells the tab to reload.
+            int? expectedUserId = int.TryParse(Request.Headers["X-Session-User"].ToString(), out var id) ? id : null;
+
+            var result = await authService.RefreshAsync(Request.Cookies[RefreshCookieName], ct, expectedUserId);
             if (result.IsFailure)
             {
-                DeleteRefreshCookie();
+                if (result.Error != AuthErrors.SessionChanged)
+                    DeleteRefreshCookie();
                 return Problem(result.Error);
             }
 

@@ -39,7 +39,9 @@ namespace GymManagementBLL.DTOs.Members
         MemberMembershipState MembershipState,
         bool HasAccount,
         DateTime CreatedAt,
-        DateTime? UpdatedAt);
+        DateTime? UpdatedAt,
+        // The login account can be used (a password was chosen or set): no invite needed anymore.
+        bool AccountActivated = false);
 
     public sealed record CreateMemberRequest(
         string Name,

@@ -23,7 +23,9 @@ namespace GymManagementBLL.DTOs.Trainers
         string? BioAr,
         bool HasAccount,
         DateTime CreatedAt,
-        DateTime? UpdatedAt);
+        DateTime? UpdatedAt,
+        // The login account can be used (a password was chosen or set): no invite needed anymore.
+        bool AccountActivated = false);
 
     /// <summary>Used for create and update.</summary>
     /// <param name="BioEn">Optional short public bio in English (max 300 characters).</param>

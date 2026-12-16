@@ -896,6 +896,16 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Too many attempts. Wait a minute and try again.",
             "content": {
@@ -12211,6 +12221,9 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "accountActivated": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -14005,6 +14018,9 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "accountActivated": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

@@ -72,6 +72,10 @@ namespace GymManagementAPI.Extensions
             services.AddScoped<IMembershipReminderService, MembershipReminderService>();
             services.AddScoped<IPaymentRequestService, PaymentRequestService>();
 
+            // The page language of the current request (X-UI-Language), for people with no language of their own yet.
+            services.AddHttpContextAccessor();
+            services.AddScoped<IRequestLanguage, HttpRequestLanguage>();
+
             // Online payments ("Payments:Gateway:Provider"): None (default, off), Fake (demo) or Paymob.
             services.AddOptions<PaymentGatewayOptions>().BindConfiguration(PaymentGatewayOptions.SectionName);
             services.AddOptions<PaymobOptions>().BindConfiguration(PaymobOptions.SectionName);

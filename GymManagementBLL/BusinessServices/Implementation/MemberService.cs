@@ -112,7 +112,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
             if (member is null)
                 return MemberErrors.NotFound(id);
 
-            return member.ToResponse(PhotoUrl(member.Photo), await GetStateAsync(id, ct));
+            var activated = member.UserId is int userId && (await _userService.GetActivatedAsync([userId], ct)).Contains(userId);
+            return member.ToResponse(PhotoUrl(member.Photo), await GetStateAsync(id, ct)) with { AccountActivated = activated };
         }
 
         public async Task<Result<MemberResponse>> CreateAsync(CreateMemberRequest request, CancellationToken ct = default)

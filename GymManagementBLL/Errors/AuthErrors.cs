@@ -22,6 +22,10 @@ namespace GymManagementBLL.Errors
         public static readonly Error RefreshTokenReused =
             Error.Unauthorized("Auth.RefreshTokenReused", "This session was already used. All sessions were signed out for safety. Please log in again.");
 
+        /// <summary>Another account signed in in this browser since this tab loaded: the tab must reload (not an error to show).</summary>
+        public static readonly Error SessionChanged =
+            Error.Conflict("Auth.SessionChanged", "Another account signed in in this browser. Reload the page to continue.");
+
         public static readonly Error UserNotFound =
             Error.Unauthorized("Auth.UserNotFound", "The account no longer exists.");
 

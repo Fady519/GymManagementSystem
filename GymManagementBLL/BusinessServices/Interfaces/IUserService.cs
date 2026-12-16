@@ -43,5 +43,8 @@ namespace GymManagementBLL.BusinessServices.Interfaces
 
         /// <summary>Disables the account and signs it out everywhere (used when a member/trainer is deleted).</summary>
         Task DeactivateAccountAsync(int userId, CancellationToken ct = default);
+
+        /// <summary>Which of these accounts can already log in (they have a password, chosen or temporary).</summary>
+        Task<IReadOnlySet<int>> GetActivatedAsync(IEnumerable<int> userIds, CancellationToken ct = default);
     }
 }
