@@ -52,6 +52,9 @@ namespace GymManagementDAL.Entities
         /// <summary>Members get an expiry reminder email this many days before their membership ends.</summary>
         public int ExpiryReminderDays { get; set; } = 3;
 
+        /// <summary>A new membership may start up to this many days after today (0 = it always starts today).</summary>
+        public int MaxStartDelayDays { get; set; } = 30;
+
         // ---- Self-service payments: where members send money (each method can be switched off) ----
 
         public bool InstaPayEnabled { get; set; }

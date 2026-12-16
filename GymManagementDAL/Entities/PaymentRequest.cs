@@ -36,6 +36,12 @@ namespace GymManagementDAL.Entities
         /// <summary>A note from the member to the gym.</summary>
         public string? MemberNote { get; set; }
 
+        /// <summary>
+        /// The gym-local date the member wants the membership to start (null = as soon as it is approved).
+        /// On approval the membership starts on the later of this date and the approval day.
+        /// </summary>
+        public DateOnly? RequestedStartDate { get; set; }
+
         /// <summary>File name of the screenshot in the PRIVATE uploads folder (never public).</summary>
         public string? ProofFile { get; set; }
 

@@ -391,6 +391,11 @@ namespace GymManagementDAL.Data.Migrations
                         .HasColumnType("int")
                         .HasDefaultValue(240);
 
+                    b.Property<int>("MaxStartDelayDays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(30);
+
                     b.Property<int>("MaxTotalFreezeDays")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -464,6 +469,8 @@ namespace GymManagementDAL.Data.Migrations
 
                             t.HasCheckConstraint("CK_GymSettings_FreezeDays", "MinFreezeDays >= 1 AND MaxFreezeDays >= MinFreezeDays AND MaxTotalFreezeDays >= MaxFreezeDays");
 
+                            t.HasCheckConstraint("CK_GymSettings_MaxStartDelayDays", "MaxStartDelayDays BETWEEN 0 AND 365");
+
                             t.HasCheckConstraint("CK_GymSettings_SessionCapacity", "MaxSessionCapacity BETWEEN 1 AND 25");
 
                             t.HasCheckConstraint("CK_GymSettings_SessionMinutes", "MinSessionMinutes >= 5 AND MaxSessionMinutes >= MinSessionMinutes");
@@ -487,6 +494,7 @@ namespace GymManagementDAL.Data.Migrations
                             MaxFreezeDays = 30,
                             MaxSessionCapacity = 25,
                             MaxSessionMinutes = 240,
+                            MaxStartDelayDays = 30,
                             MaxTotalFreezeDays = 30,
                             MinFreezeDays = 3,
                             MinSessionMinutes = 30,
@@ -1158,6 +1166,9 @@ namespace GymManagementDAL.Data.Migrations
                         .HasMaxLength(500)
                         .IsUnicode(true)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateOnly?>("RequestedStartDate")
+                        .HasColumnType("date");
 
                     b.Property<string>("ReviewNote")
                         .HasMaxLength(500)

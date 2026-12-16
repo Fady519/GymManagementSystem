@@ -19,6 +19,7 @@ namespace GymManagementDAL.Data.Configurations
                 t.HasCheckConstraint("CK_GymSettings_SessionMinutes", "MinSessionMinutes >= 5 AND MaxSessionMinutes >= MinSessionMinutes");
                 t.HasCheckConstraint("CK_GymSettings_CancellationHours", "CancellationDeadlineHours BETWEEN 0 AND 72");
                 t.HasCheckConstraint("CK_GymSettings_ExpiryReminderDays", "ExpiryReminderDays BETWEEN 0 AND 30");
+                t.HasCheckConstraint("CK_GymSettings_MaxStartDelayDays", "MaxStartDelayDays BETWEEN 0 AND 365");
                 t.HasCheckConstraint("CK_GymSettings_FreezeDays",
                     "MinFreezeDays >= 1 AND MaxFreezeDays >= MinFreezeDays AND MaxTotalFreezeDays >= MaxFreezeDays");
                 t.HasCheckConstraint("CK_GymSettings_BrandColor",
@@ -52,6 +53,7 @@ namespace GymManagementDAL.Data.Configurations
             builder.Property(x => x.HeroImageFile).HasMaxLength(200);
             builder.Property(x => x.MapEmbedUrl).HasMaxLength(1000).IsUnicode(false);
             builder.Property(x => x.ExpiryReminderDays).HasDefaultValue(3);
+            builder.Property(x => x.MaxStartDelayDays).HasDefaultValue(30);
 
             // Self-service payment instructions (all methods off until the admin fills them in).
             builder.Property(x => x.InstaPayEnabled).HasDefaultValue(false);
@@ -95,6 +97,7 @@ namespace GymManagementDAL.Data.Configurations
                 MaxFreezeDays = 30,
                 MaxTotalFreezeDays = 30,
                 ExpiryReminderDays = 3,
+                MaxStartDelayDays = 30,
                 CreatedAt = new DateTime(2026, 10, 8, 0, 0, 0, DateTimeKind.Utc),
             });
         }
