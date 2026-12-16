@@ -6,7 +6,7 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 // Where the ASP.NET Core API runs. Only the Next.js server uses it (for the rewrites below),
 // so the browser always talks to one origin and no CORS setup is needed.
-const apiUrl = process.env.API_URL ?? "https://localhost:7080";
+const apiUrl = (process.env.API_URL || process.env.NEXT_PUBLIC_API_DIRECT_URL || "https://localhost:7080").trim().replace(/\/+$/, "");
 
 const isProd = process.env.NODE_ENV === "production";
 
