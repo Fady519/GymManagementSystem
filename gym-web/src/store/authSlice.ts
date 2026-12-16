@@ -8,8 +8,12 @@ import type { AuthResponse, CurrentUserResponse } from "@/types";
  */
 export type AuthStatus = "unknown" | "authenticated" | "anonymous";
 
-/** Why the session ended. The app shell uses it to pick the right message on the login page. */
-export type SessionEndReason = "logout" | "expired";
+/**
+ * Why the session ended. The app shell uses it to pick the right message on the login page.
+ * "switched": another tab signed in as someone else (or signed out); this tab is being reloaded into
+ * the browser's current session, so the app shell must not redirect on its own meanwhile.
+ */
+export type SessionEndReason = "logout" | "expired" | "switched";
 
 type AuthState = {
   status: AuthStatus;

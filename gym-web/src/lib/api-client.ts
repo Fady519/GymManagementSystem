@@ -1,5 +1,12 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { toApiError, type ApiError } from "@/lib/api-error";
+import {
+  isStaleFor,
+  markIdentityConfirmed,
+  readSessionRecord,
+  reportSessionSwitch,
+  SessionSwitchedError,
+} from "@/lib/auth-sync";
 import { areaOf } from "@/lib/roles";
 import { clearSessionHint, setSessionHint } from "@/lib/session-hint";
 import { sessionEnded, sessionStarted } from "@/store/authSlice";
@@ -30,12 +37,49 @@ export function getInjectedStore(): AppStore | null {
   return appStore;
 }
 
-// Adds "Authorization: Bearer <token>" when the user is logged in.
+/**
+ * The language of the page ("en" or "ar"), from <html lang> (the [locale] layout sets it).
+ * Sent as X-UI-Language on every call: the API uses it e.g. for the language of the invite email of
+ * an account the admin creates (it follows the admin's page language).
+ */
+function uiLanguage(): string | null {
+  if (typeof document === "undefined") return null;
+  const lang = document.documentElement.lang;
+  return lang.startsWith("ar") ? "ar" : lang.startsWith("en") ? "en" : null;
+}
+
+/**
+ * Calls that sign someone in (or need nobody signed in). They may run while this tab still holds an
+ * older identity, so the stale-identity check below must not block them.
+ */
+const SESSION_SWITCH_URLS = [
+  "/api/auth/login",
+  "/api/auth/register",
+  "/api/auth/forgot-password",
+  "/api/auth/reset-password",
+  "/api/auth/accept-invite",
+];
+
+// Adds "Authorization: Bearer <token>" when the user is logged in, and the page language.
 apiClient.interceptors.request.use((config) => {
-  const token = appStore?.getState().auth.accessToken;
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  const auth = appStore?.getState().auth;
+
+  // Another tab signed in as someone else (or signed out) since this tab last confirmed who it is:
+  // never send a request as the previous user (it could still succeed: the access token lives 15 min).
+  // This also covers a tab that was asleep and missed the broadcast.
+  if (auth?.user && !SESSION_SWITCH_URLS.includes(config.url ?? "")) {
+    const record = readSessionRecord();
+    if (record && isStaleFor(record, auth.user.id)) {
+      reportSessionSwitch(record);
+      throw new SessionSwitchedError();
+    }
   }
+
+  if (auth?.accessToken) {
+    config.headers.Authorization = `Bearer ${auth.accessToken}`;
+  }
+  const language = uiLanguage();
+  if (language) config.headers["X-UI-Language"] = language;
   return config;
 });
 
@@ -73,6 +117,23 @@ async function withAuthLock<T>(task: () => Promise<T>): Promise<T> {
     return await navigator.locks.request(AUTH_LOCK, task);
   }
   return task();
+}
+
+/**
+ * Forgets the current session generation at once: every refresh (or response) already on its way is
+ * ignored when it answers. Used when another tab changed the session (see features/auth/session.ts).
+ */
+export function invalidateSession() {
+  sessionGeneration += 1;
+}
+
+/**
+ * A refresh that is NOT the one already running: waits for that one (it may belong to an identity
+ * that was just dropped, and would answer null), then asks again with the current cookie.
+ */
+export async function refreshSessionAgain(): Promise<AuthResponse | null> {
+  await refreshInFlight?.catch(() => null);
+  return refreshSession();
 }
 
 /**
@@ -114,10 +175,21 @@ async function runRefresh(): Promise<AuthResponse | null> {
 async function callRefreshEndpoint(): Promise<AuthResponse | null> {
   // Taken inside the lock: a refresh queued behind a login runs with the NEW cookie, so it is valid.
   const generation = sessionGeneration;
+  // The user this tab is signed in as (none on a fresh page load). The API refuses (409) to refresh
+  // when the cookie now belongs to someone else, instead of quietly turning this tab into that user.
+  const heldUser = appStore?.getState().auth.user ?? null;
+  const headers: Record<string, string> = {};
+  if (heldUser) headers["X-Session-User"] = String(heldUser.id);
+  const language = uiLanguage();
+  if (language) headers["X-UI-Language"] = language;
   try {
-    const response = await refreshClient.post<AuthResponse>("/api/auth/refresh");
+    const response = await refreshClient.post<AuthResponse>("/api/auth/refresh", undefined, {
+      headers,
+    });
     // Someone signed in or out meanwhile: this answer is about the previous session.
     if (generation !== sessionGeneration) return null;
+    // The API just told us whose cookie this is: changes recorded before now are already reflected.
+    markIdentityConfirmed();
     // Update the hint first, so proxy.ts already knows the right area if we navigate next.
     setSessionHint(areaOf(response.data.user.roles));
     appStore?.dispatch(sessionStarted(response.data));
@@ -125,6 +197,13 @@ async function callRefreshEndpoint(): Promise<AuthResponse | null> {
   } catch (error) {
     if (generation !== sessionGeneration) return null;
     const apiError = toApiError(error as AxiosError<never>);
+    // Another account signed in in this browser (another tab): the cookie is theirs now and was left
+    // untouched. Drop this tab's session and follow the browser's current one.
+    if (apiError.status === 409 && apiError.code === "Auth.SessionChanged") {
+      reportSessionSwitch("conflict");
+      return null;
+    }
+
     // 401 = the refresh cookie is missing, expired or revoked: the session is really over.
     // Other errors (server down, 429 rate limit) keep the hint, so a later reload can try again.
     if (apiError.status === 401) {
@@ -156,6 +235,8 @@ type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
+    // Not sent at all: this tab's identity is stale and the switch handler is taking over.
+    if (error instanceof SessionSwitchedError) return Promise.reject(error);
     const original = error.config as RetriableConfig | undefined;
     const hadToken = Boolean(appStore?.getState().auth.accessToken);
 

@@ -10,6 +10,7 @@ import { Direction } from "radix-ui";
 import { Toaster } from "@/components/ui/sonner";
 import { directionOf } from "@/i18n/routing";
 import { AuthBootstrap } from "@/features/auth/components/auth-bootstrap";
+import { AuthSync } from "@/features/auth/components/auth-sync";
 import { injectStore } from "@/lib/api-client";
 import { getQueryClient } from "@/lib/query-client";
 import { getStore } from "@/store/store";
@@ -17,7 +18,8 @@ import { getStore } from "@/store/store";
 /**
  * Everything the client side of the app needs, in one place:
  * Redux (auth + UI state), TanStack Query (server data), the light/dark theme and toasts.
- * AuthBootstrap restores the logged-in session when the page loads.
+ * AuthBootstrap restores the logged-in session when the page loads; AuthSync keeps it in step with the
+ * other tabs of the browser (a sign-in or sign-out in one tab is followed by all of them).
  */
 export function Providers({ children }: { children: React.ReactNode }) {
   // One store and one query client per browser tab (see getStore for why it can't be one per Providers).
@@ -51,6 +53,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
               dir={directionOf(locale)}
               containerAriaLabel={tCommon("notifications")}
             />
+            {/* After the Toaster, so the notice it may show right away isn't lost. */}
+            <AuthSync />
           </ThemeProvider>
           <ReactQueryDevtools initialIsOpen={false} />
         </QueryClientProvider>

@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { signOut } from "@/features/auth/session";
+import { announceSession } from "@/lib/auth-sync";
 import { areaOf } from "@/lib/roles";
 import { setSessionHint } from "@/lib/session-hint";
 import { sessionStarted } from "@/store/authSlice";
@@ -27,6 +28,8 @@ export function useStartSession() {
     (auth: AuthResponse) => {
       setSessionHint(areaOf(auth.user.roles));
       dispatch(sessionStarted(auth));
+      // Same user: other tabs see their own id and change nothing (their next refresh uses the new cookie).
+      announceSession("signed-in", auth.user.id, areaOf(auth.user.roles));
     },
     [dispatch],
   );

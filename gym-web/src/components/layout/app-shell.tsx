@@ -37,6 +37,8 @@ function useRedirectTarget(): string | null {
   if (status === "unknown") return null;
 
   if (status === "anonymous" || !user || !area) {
+    // Another tab changed the session: AuthSync is already loading the right page (full reload).
+    if (endReason === "switched") return null;
     if (endReason === "logout") return "/login";
     // Keep the query too (e.g. /me/pay?plan=3), so login brings them back to the same choice.
     const query = searchParams.toString();
