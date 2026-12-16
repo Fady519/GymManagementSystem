@@ -21,7 +21,9 @@ namespace GymManagementBLL.DTOs.Documents
         string? PlanName,
         string? PlanNameAr,
         DateTime? MembershipEndDate,
-        string CheckInCode);
+        string CheckInCode,
+        // Start of that membership (UTC): an Upcoming card prints "Starts on".
+        DateTime? MembershipStartDate = null);
 
     /// <summary>
     /// A printable receipt for one payment. ReceiptNumber is "R-000123" (from the payment id, so it never changes).

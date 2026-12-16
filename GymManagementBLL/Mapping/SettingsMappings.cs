@@ -21,7 +21,8 @@ namespace GymManagementBLL.Mapping
             s.MinFreezeDays,
             s.MaxFreezeDays,
             s.MaxTotalFreezeDays,
-            s.ExpiryReminderDays);
+            s.ExpiryReminderDays,
+            s.MaxStartDelayDays);
 
         public static GymSettingsResponse ToResponse(this GymSettings settings, string timeZoneId,
             IEnumerable<OpeningHours> days, IEnumerable<SpecialHours> special, Func<string, string> brandingUrl)

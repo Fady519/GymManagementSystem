@@ -75,6 +75,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
                                             && !(x.Status == MembershipStatus.Frozen && x.FrozenUntil > now)) &&
                     m.Memberships.Any(x => x.Status == MembershipStatus.Frozen && x.FrozenUntil > now && x.EndDate > now)),
 
+                MemberMembershipState.Upcoming => members.Where(m =>
+                    !m.Memberships.Any(x => x.Status != MembershipStatus.Cancelled && x.StartDate <= now && x.EndDate > now) &&
+                    m.Memberships.Any(x => x.Status != MembershipStatus.Cancelled && x.StartDate > now)),
+
                 MemberMembershipState.Expired => members.Where(m =>
                     !m.Memberships.Any(x => x.Status != MembershipStatus.Cancelled && x.EndDate > now) &&
                     m.Memberships.Any(x => x.Status != MembershipStatus.Cancelled)),
@@ -101,9 +105,11 @@ namespace GymManagementBLL.BusinessServices.Implementation
                     m.Memberships.Any(x => x.Status != MembershipStatus.Cancelled && x.StartDate <= now && x.EndDate > now
                                            && !(x.Status == MembershipStatus.Frozen && x.FrozenUntil > now)) ? MemberMembershipState.Active
                     : m.Memberships.Any(x => x.Status == MembershipStatus.Frozen && x.FrozenUntil > now && x.EndDate > now) ? MemberMembershipState.Frozen
+                    : m.Memberships.Any(x => x.Status != MembershipStatus.Cancelled && x.StartDate > now) ? MemberMembershipState.Upcoming
                     : m.Memberships.Any(x => x.Status != MembershipStatus.Cancelled) ? MemberMembershipState.Expired
                     : MemberMembershipState.None,
-                    m.CreatedAt));
+                    m.CreatedAt,
+                    m.Memberships.Where(x => x.Status != MembershipStatus.Cancelled && x.StartDate > now).Min(x => (DateTime?)x.StartDate)));
         }
 
         public async Task<Result<MemberResponse>> GetByIdAsync(int id, CancellationToken ct = default)
@@ -116,7 +122,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 return MemberErrors.NotFound(id);
 
             var activated = member.UserId is int userId && (await _userService.GetActivatedAsync([userId], ct)).Contains(userId);
-            return member.ToResponse(PhotoUrl(member.Photo), await GetStateAsync(id, ct)) with { AccountActivated = activated };
+            var (state, upcomingStartsAt) = await GetStateAsync(id, ct);
+            return member.ToResponse(PhotoUrl(member.Photo), state) with { AccountActivated = activated, UpcomingStartsAt = upcomingStartsAt };
         }
 
         public async Task<Result<MemberResponse>> CreateAsync(CreateMemberRequest request, CancellationToken ct = default)
@@ -368,7 +375,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
         private string? PhotoUrl(string? fileName)
             => fileName is null ? null : _fileStorage.GetPublicUrl(PhotoFolder, fileName);
 
-        private async Task<MemberMembershipState> GetStateAsync(int memberId, CancellationToken ct)
+        private async Task<(MemberMembershipState State, DateTime? UpcomingStartsAt)> GetStateAsync(int memberId, CancellationToken ct)
         {
             var now = _clock.UtcNow;
             var memberships = await _unitOfWork.GetRepository<Membership>()
@@ -377,13 +384,18 @@ namespace GymManagementBLL.BusinessServices.Implementation
             // In C# (not SQL) here: the member's memberships are already loaded.
             bool IsFrozenNow(Membership x) => x.Status == MembershipStatus.Frozen && x.FrozenUntil > now;
 
+            var upcoming = memberships.Where(x => x.StartDate > now).Min(x => (DateTime?)x.StartDate);
+
             if (memberships.Any(x => x.StartDate <= now && x.EndDate > now && !IsFrozenNow(x)))
-                return MemberMembershipState.Active;
+                return (MemberMembershipState.Active, upcoming);
 
             if (memberships.Any(x => x.EndDate > now && IsFrozenNow(x)))
-                return MemberMembershipState.Frozen;
+                return (MemberMembershipState.Frozen, upcoming);
 
-            return memberships.Count > 0 ? MemberMembershipState.Expired : MemberMembershipState.None;
+            if (upcoming is not null)
+                return (MemberMembershipState.Upcoming, upcoming);
+
+            return (memberships.Count > 0 ? MemberMembershipState.Expired : MemberMembershipState.None, null);
         }
 
         /// <param name="memberId">null when creating; the member's own id when updating.</param>

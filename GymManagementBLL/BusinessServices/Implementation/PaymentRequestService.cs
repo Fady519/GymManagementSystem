@@ -23,7 +23,9 @@ namespace GymManagementBLL.BusinessServices.Implementation
         MemberRecipients recipients,
         ILogger<PaymentRequestService> logger,
         IStaffNotifier staff,
-        IAuditTrail audit) : IPaymentRequestService
+        IAuditTrail audit,
+        IGymSettingsCache gymSettings,
+        GymTimeZone gymTime) : IPaymentRequestService
     {
         /// <summary>Folder inside the PRIVATE uploads root (never served as static files).</summary>
         public const string ProofFolder = "payment-proofs";
@@ -44,10 +46,21 @@ namespace GymManagementBLL.BusinessServices.Implementation
             r.Id, r.MemberId, r.Member.Name, r.Member.Phone, r.PlanId, r.PlanName, r.PlanNameAr, r.Amount, r.Method, r.Status,
             r.Reference, r.MemberNote, r.ProofFile != null, r.CreatedAt,
             r.ReviewedByUser != null ? r.ReviewedByUser.FullName : null, r.ReviewedAt, r.RejectionReason, r.ReviewNote,
-            r.MembershipId, r.PaymentId, r.GatewayProvider);
+            r.MembershipId, r.PaymentId, r.GatewayProvider,
+            r.RequestedStartDate, r.Membership != null ? r.Membership.StartDate : null, null);
+
+        /// <summary>Adds the gym-local start day (needs the gym's time zone, so it is computed after the query).</summary>
+        private PaymentRequestResponse Finish(PaymentRequestResponse response) => response with
+        {
+            StartsOn = response.MembershipStartsAt is { } start ? gymTime.LocalDate(start)
+                : OpenStatuses.Contains(response.Status) ? MembershipStart.StartsOn(response.RequestedStartDate, clock.UtcNow, gymTime)
+                : null,
+        };
+
+        private PaymentRequestResponse? FinishOrNull(PaymentRequestResponse? response) => response is null ? null : Finish(response);
 
         private async Task<PaymentRequestResponse> FindResponseAsync(int id, CancellationToken ct)
-            => await Requests().Where(r => r.Id == id).Select(ToResponse).FirstAsync(ct);
+            => Finish(await Requests().Where(r => r.Id == id).Select(ToResponse).FirstAsync(ct));
 
         #region Member
 
@@ -67,6 +80,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 .OrderByDescending(r => r.Id)
                 .Select(ToResponse)
                 .FirstOrDefaultAsync(ct);
+            open = FinishOrNull(open);
 
             var timing = await MembershipPurchase.TimingAsync(unitOfWork, memberId, now, ct);
 
@@ -77,22 +91,25 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 settings.BankDetailsEn, settings.BankDetailsAr,
                 settings.PaymentNotesEn, settings.PaymentNotesAr,
                 gateway.IsEnabled,
-                plans, open, timing.CurrentEndsAt, timing.CanBuy);
+                plans, open, timing.CurrentEndsAt, timing.CanBuy,
+                timing.CurrentStartsAt, timing.CurrentPlanName, timing.CurrentPlanNameAr);
         }
 
         public async Task<IReadOnlyList<PaymentRequestResponse>> GetMineAsync(int memberId, CancellationToken ct = default)
-            => await Requests()
+            => (await Requests()
                 .Where(r => r.MemberId == memberId)
                 .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
                 .Take(50)
                 .Select(ToResponse)
-                .ToListAsync(ct);
+                .ToListAsync(ct))
+                .Select(Finish)
+                .ToList();
 
         public async Task<Result<PaymentRequestResponse>> GetMineByIdAsync(int memberId, int id, CancellationToken ct = default)
         {
             // Someone else's request answers exactly like a missing one (no hint that the id exists).
             var request = await Requests().Where(r => r.Id == id && r.MemberId == memberId).Select(ToResponse).FirstOrDefaultAsync(ct);
-            return request is null ? PaymentRequestErrors.NotFound(id) : request;
+            return request is null ? PaymentRequestErrors.NotFound(id) : Finish(request);
         }
 
         public async Task<Result<PaymentRequestResponse>> GetMineByReferenceAsync(int memberId, string reference, CancellationToken ct = default)
@@ -101,7 +118,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 .Where(r => r.GatewayReference == reference && r.MemberId == memberId)
                 .Select(ToResponse)
                 .FirstOrDefaultAsync(ct);
-            return request is null ? PaymentRequestErrors.NotFound(0) : request;
+            return request is null ? PaymentRequestErrors.NotFound(0) : Finish(request);
         }
 
         public async Task<Result<PaymentRequestResponse>> CreateAsync(int memberId, CreatePaymentRequestRequest request,
@@ -112,6 +129,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
             var settings = await unitOfWork.GetRepository<GymSettings>().Query().FirstAsync(ct);
             if (!IsManualMethodEnabled(settings, request.Method))
                 return PaymentRequestErrors.MethodNotAvailable;
+
+            var startCheck = MembershipStart.Validate(request.StartDate, now, gymTime, (await gymSettings.GetAsync(ct)).Rules.MaxStartDelayDays);
+            if (startCheck.IsFailure)
+                return startCheck.Error;
 
             var check = await CheckCanRequestAsync(memberId, request.PlanId, now, ct);
             if (check.IsFailure)
@@ -142,6 +163,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 Reference = request.Reference.Trim(),
                 MemberNote = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
                 ProofFile = proofFile,
+                RequestedStartDate = request.StartDate,
             };
 
             unitOfWork.GetRepository<PaymentRequest>().Add(entity);
@@ -158,6 +180,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 return PaymentRequestErrors.OnlineNotAvailable;
 
             var now = clock.UtcNow;
+
+            var startCheck = MembershipStart.Validate(request.StartDate, now, gymTime, (await gymSettings.GetAsync(ct)).Rules.MaxStartDelayDays);
+            if (startCheck.IsFailure)
+                return startCheck.Error;
 
             // An abandoned checkout (the member closed the payment page) doesn't block a new one.
             var abandoned = await Requests(asTracking: true)
@@ -182,6 +208,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 Amount = plan.Price,
                 Method = PaymentMethod.Online,
                 Status = PaymentRequestStatus.AwaitingPayment,
+                // Kept here, on the server: the webhook starts the membership from this value, never from the client.
+                RequestedStartDate = request.StartDate,
                 GatewayProvider = gateway.Name,
                 // Random and unguessable: it identifies the request in the gateway's webhook.
                 GatewayReference = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant(),
@@ -268,10 +296,11 @@ namespace GymManagementBLL.BusinessServices.Implementation
                                                || (r.Reference != null && r.Reference.Contains(search)));
             }
 
-            return await requests
+            var page = await requests
                 .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
                 .Select(ToResponse)
                 .ToPagedResultAsync(query.Page, query.PageSize, ct);
+            return new PagedResult<PaymentRequestResponse>(page.Items.Select(Finish).ToList(), page.Page, page.PageSize, page.TotalCount);
         }
 
         public async Task<PaymentRequestCountsResponse> GetCountsAsync(CancellationToken ct = default)
@@ -290,7 +319,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
         public async Task<Result<PaymentRequestResponse>> GetByIdAsync(int id, CancellationToken ct = default)
         {
             var request = await Requests().Where(r => r.Id == id).Select(ToResponse).FirstOrDefaultAsync(ct);
-            return request is null ? PaymentRequestErrors.NotFound(id) : request;
+            return request is null ? PaymentRequestErrors.NotFound(id) : Finish(request);
         }
 
         public async Task<Result<PaymentRequestResponse>> ApproveAsync(int id, ApprovePaymentRequestRequest request, int staffUserId,
@@ -462,6 +491,9 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 entity.ReviewNote = "Paid online while another membership was still running: refund this payment in the gateway dashboard.";
                 return await SaveReviewAsync(ct);
             }
+
+            // Starts on the day the member chose, or now when that day is today or already past (approved late).
+            timing = timing with { Start = MembershipStart.Resolve(entity.RequestedStartDate, now, gymTime) };
 
             var membership = MembershipPurchase.Add(unitOfWork, entity.MemberId, entity.Plan, timing, entity.Amount, method,
                 reference, note, staffUserId, now); // only the staff's own note goes on the receipt

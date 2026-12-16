@@ -12,7 +12,10 @@ namespace GymManagementBLL.DTOs.Members
         None = 0,
         Active = 1,
         Frozen = 2,
-        Expired = 3
+        Expired = 3,
+
+        /// <summary>Nothing running now, but a membership that starts on a later date (see UpcomingStartsAt).</summary>
+        Upcoming = 4
     }
 
     /// <summary>One row of the members table (light: no address / health data).</summary>
@@ -24,7 +27,9 @@ namespace GymManagementBLL.DTOs.Members
         Gender Gender,
         string? PhotoUrl,
         MemberMembershipState MembershipState,
-        DateTime CreatedAt);
+        DateTime CreatedAt,
+        // When the next membership starts (UTC), if one starts later; null otherwise.
+        DateTime? UpcomingStartsAt = null);
 
     public sealed record MemberResponse(
         int Id,
@@ -41,7 +46,9 @@ namespace GymManagementBLL.DTOs.Members
         DateTime CreatedAt,
         DateTime? UpdatedAt,
         // The login account can be used (a password was chosen or set): no invite needed anymore.
-        bool AccountActivated = false);
+        bool AccountActivated = false,
+        // When the next membership starts (UTC), if one starts later; null otherwise.
+        DateTime? UpcomingStartsAt = null);
 
     public sealed record CreateMemberRequest(
         string Name,

@@ -55,7 +55,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
                     ? MemberMembershipState.Expired : MemberMembershipState.None)
                 : current.Status == MembershipStatus.Frozen && current.FrozenUntil > now ? MemberMembershipState.Frozen
                 : current.StartDate <= now ? MemberMembershipState.Active
-                : MemberMembershipState.None;
+                : MemberMembershipState.Upcoming;
 
             return new MembershipCardResponse(
                 await HeaderAsync(ct),
@@ -67,7 +67,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 current?.PlanName,
                 current?.PlanNameAr,
                 current?.EndDate,
-                member.CheckInToken);
+                member.CheckInToken,
+                current?.StartDate);
         }
 
         public async Task<Result<ReceiptResponse>> GetReceiptAsync(int paymentId, int? onlyForMemberId = null, CancellationToken ct = default)

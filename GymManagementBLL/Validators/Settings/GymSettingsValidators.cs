@@ -230,6 +230,7 @@ namespace GymManagementBLL.Validators.Settings
                 .GreaterThanOrEqualTo(x => x.MinFreezeDays)
                 .WithMessage("The longest freeze can't be shorter than the shortest one.");
             RuleFor(x => x.ExpiryReminderDays).InclusiveBetween(0, 30);
+            RuleFor(x => x.MaxStartDelayDays).InclusiveBetween(0, 365);
             RuleFor(x => x.MaxTotalFreezeDays).InclusiveBetween(1, 180)
                 .GreaterThanOrEqualTo(x => x.MaxFreezeDays)
                 .WithMessage("The total freeze limit can't be smaller than one freeze.");

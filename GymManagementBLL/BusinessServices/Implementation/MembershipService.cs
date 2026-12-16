@@ -28,10 +28,12 @@ namespace GymManagementBLL.BusinessServices.Implementation
         private readonly MembershipRulesOptions _rules;
         private readonly IGymSettingsCache _settings;
         private readonly IAuditTrail _audit;
+        private readonly GymTimeZone _gymTime;
 
         public MembershipService(IUnitOfWork unitOfWork, IClock clock, IOptions<MembershipRulesOptions> rules,
-            IGymSettingsCache settings, IAuditTrail audit)
+            IGymSettingsCache settings, IAuditTrail audit, GymTimeZone gymTime)
         {
+            _gymTime = gymTime;
             _audit = audit;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -154,7 +156,12 @@ namespace GymManagementBLL.BusinessServices.Implementation
             if (await HasRunningMembershipAsync(request.MemberId, now, ct))
                 return MembershipErrors.AlreadyHasMembership;
 
-            var membership = NewMembership(request.MemberId, plan, start: now);
+            var startCheck = MembershipStart.Validate(request.StartDate, now, _gymTime, (await _settings.GetAsync(ct)).Rules.MaxStartDelayDays);
+            if (startCheck.IsFailure)
+                return startCheck.Error;
+
+            // Now, or 00:00 (gym time) of the chosen later day; the end is always start + the plan's days.
+            var membership = NewMembership(request.MemberId, plan, start: MembershipStart.Resolve(request.StartDate, now, _gymTime));
             membership.Payments.Add(NewPayment(plan.Price, request.PaymentMethod, PaymentType.Purchase, staffUserId, request.Notes, now, request.Reference));
 
             // C1 fix: the membership and its payment are saved by ONE SaveChanges call.
@@ -187,14 +194,18 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 return MembershipErrors.PlanInactive;
 
             // One membership at a time: no renewal waiting after a running one. Renew once it has ended;
-            // the new membership then starts today (unless another one is running).
+            // the new membership then starts today or on a chosen later day (unless another one is running).
             if (current.EndDate > now)
                 return MembershipErrors.StillRunning;
 
             if (await HasRunningMembershipAsync(current.MemberId, now, ct))
                 return MembershipErrors.AlreadyHasMembership;
 
-            var start = now;
+            var startCheck = MembershipStart.Validate(request.StartDate, now, _gymTime, (await _settings.GetAsync(ct)).Rules.MaxStartDelayDays);
+            if (startCheck.IsFailure)
+                return startCheck.Error;
+
+            var start = MembershipStart.Resolve(request.StartDate, now, _gymTime);
 
             var renewal = NewMembership(current.MemberId, plan, start);
             renewal.Payments.Add(NewPayment(plan.Price, request.PaymentMethod, PaymentType.Renewal, staffUserId, request.Notes, now, request.Reference));

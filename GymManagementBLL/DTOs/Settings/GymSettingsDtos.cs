@@ -105,6 +105,7 @@ namespace GymManagementBLL.DTOs.Settings
     /// Sessions: capacity and length limits. Bookings: members can cancel until CancellationDeadlineHours
     /// before the start. Memberships: one freeze lasts MinFreezeDays..MaxFreezeDays, all freezes together
     /// at most MaxTotalFreezeDays. Emails: members get a reminder ExpiryReminderDays before their membership ends (0 = off).
+    /// New memberships may start today or up to MaxStartDelayDays later (0 = always today).
     /// </summary>
     public sealed record BusinessRulesDto(
         int MaxSessionCapacity,
@@ -114,5 +115,6 @@ namespace GymManagementBLL.DTOs.Settings
         int MinFreezeDays,
         int MaxFreezeDays,
         int MaxTotalFreezeDays,
-        int ExpiryReminderDays = 3);
+        int ExpiryReminderDays = 3,
+        int MaxStartDelayDays = 30);
 }

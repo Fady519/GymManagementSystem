@@ -45,11 +45,13 @@ namespace GymManagementBLL.DTOs.Memberships
 
     /// <summary>A new membership starting now, paid at the reception.</summary>
     /// <param name="Reference">Optional transfer / transaction / POS receipt number (InstaPay, wallet, bank, card).</param>
+    /// <param name="StartDate">Optional gym-local start date (today .. today + MaxStartDelayDays); empty = now.</param>
     public sealed record CreateMembershipRequest(int MemberId, int PlanId, PaymentMethod PaymentMethod, string? Notes,
-        string? Reference = null);
+        string? Reference = null, DateOnly? StartDate = null);
 
     /// <summary>PlanId is optional: empty = the same plan again, or another plan (upgrade).</summary>
-    public sealed record RenewMembershipRequest(int? PlanId, PaymentMethod PaymentMethod, string? Notes, string? Reference = null);
+    public sealed record RenewMembershipRequest(int? PlanId, PaymentMethod PaymentMethod, string? Notes, string? Reference = null,
+        DateOnly? StartDate = null);
 
     /// <summary>RefundAmount is optional (0 or empty = no refund). RefundMethod is required when there is a refund.</summary>
     public sealed record CancelMembershipRequest(decimal? RefundAmount, PaymentMethod? RefundMethod, string? Reason,

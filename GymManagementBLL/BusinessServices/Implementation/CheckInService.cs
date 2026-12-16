@@ -105,7 +105,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 decision.Membership?.PlanNameAr,
                 decision.CoveredUntil,
                 daysLeft,
-                now);
+                now,
+                decision.StartsAt);
         }
 
         #endregion
@@ -153,7 +154,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             MembershipStatus Status, DateTime? FrozenUntil);
 
         private sealed record Decision(CheckInResult Result, CheckInDenyReason? Reason, string Message,
-            MembershipInfo? Membership = null, DateTime? CoveredUntil = null);
+            MembershipInfo? Membership = null, DateTime? CoveredUntil = null, DateTime? StartsAt = null);
 
         /// <summary>Allowed or denied, based on the member's (not cancelled) memberships. Pure logic, no database.</summary>
         private Decision Decide(IReadOnlyList<MembershipInfo> memberships, DateTime now)
@@ -175,7 +176,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             var upcoming = memberships.Where(m => m.StartDate > now).OrderBy(m => m.StartDate).FirstOrDefault();
             if (upcoming is not null)
-                return Denied(CheckInDenyReason.MembershipNotStarted, "The membership starts on " + LocalDate(upcoming.StartDate) + ".");
+                return new Decision(CheckInResult.Denied, CheckInDenyReason.MembershipNotStarted,
+                    "The membership starts on " + LocalDate(upcoming.StartDate) + ".", upcoming, StartsAt: upcoming.StartDate);
 
             if (memberships.Count > 0)
                 return Denied(CheckInDenyReason.MembershipExpired, "The membership has expired. Please renew at the reception.");

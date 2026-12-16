@@ -36,6 +36,13 @@ namespace GymManagementBLL.Errors
         public static readonly Error NotActive =
             Error.Conflict("Membership.NotActive", "Only a running membership that is not frozen can be frozen.");
 
+        public static readonly Error StartDateInPast =
+            Error.Validation("Membership.StartDateInPast", "A membership can't start in the past. Choose today or a later date.");
+
+        public static Error StartDateTooLate(int maxDays) =>
+            Error.Validation("Membership.StartDateTooLate",
+                $"A membership can start at most {maxDays} days from today.");
+
         public static readonly Error NotFrozen =
             Error.Conflict("Membership.NotFrozen", "This membership is not frozen.");
 

@@ -152,6 +152,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             settings.MaxFreezeDays = request.MaxFreezeDays;
             settings.MaxTotalFreezeDays = request.MaxTotalFreezeDays;
             settings.ExpiryReminderDays = request.ExpiryReminderDays;
+            settings.MaxStartDelayDays = request.MaxStartDelayDays;
 
             RecordSettings(AuditActions.SettingsRulesUpdated, "Business rules updated", before, AuditDiff.Snapshot(settings));
             return await SaveAsync(settings, ct);

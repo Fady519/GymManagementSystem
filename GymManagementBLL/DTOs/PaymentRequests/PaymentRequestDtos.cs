@@ -24,7 +24,14 @@ namespace GymManagementBLL.DTOs.PaymentRequests
         string? ReviewNote,
         int? MembershipId,
         int? PaymentId,
-        string? GatewayProvider);
+        string? GatewayProvider,
+        // The gym-local start date the member asked for (null = as soon as it is approved).
+        DateOnly? RequestedStartDate = null,
+        // Start of the membership created on approval (UTC), or null before that.
+        DateTime? MembershipStartsAt = null,
+        // Gym-local day the membership starts (approved), or would start if approved now (= later of the requested
+        // date and today; open requests). Null for rejected / cancelled / failed requests.
+        DateOnly? StartsOn = null);
 
     /// <summary>Counts for the inbox tabs and the sidebar badge.</summary>
     public sealed record PaymentRequestCountsResponse(int PendingReview, int AwaitingPayment);
@@ -47,10 +54,13 @@ namespace GymManagementBLL.DTOs.PaymentRequests
     public sealed record RejectPaymentRequestRequest(string Reason);
 
     /// <summary>A manual transfer the member already made (InstaPay, mobile wallet or bank transfer).</summary>
-    public sealed record CreatePaymentRequestRequest(int PlanId, PaymentMethod Method, string Reference, string? Note);
+    /// <param name="StartDate">Optional gym-local start date (today .. today + MaxStartDelayDays); empty = when approved.</param>
+    public sealed record CreatePaymentRequestRequest(int PlanId, PaymentMethod Method, string Reference, string? Note,
+        DateOnly? StartDate = null);
 
     /// <summary>Pay by card / wallet online through the payment gateway.</summary>
-    public sealed record StartOnlinePaymentRequest(int PlanId);
+    /// <param name="StartDate">Optional gym-local start date, kept on the request; the webhook uses the stored value.</param>
+    public sealed record StartOnlinePaymentRequest(int PlanId, DateOnly? StartDate = null);
 
     /// <summary>Where to go to pay online. The membership is created only when the gateway confirms the payment.</summary>
     public sealed record OnlineCheckoutResponse(int RequestId, string CheckoutUrl);
@@ -76,7 +86,11 @@ namespace GymManagementBLL.DTOs.PaymentRequests
         // When the member's current membership (active, frozen or upcoming) ends, or null when they have none.
         DateTime? CurrentMembershipEndsAt,
         // One membership at a time: false while a membership hasn't ended yet (a new plan can be paid after it ends).
-        bool CanRequest);
+        bool CanRequest,
+        // The current (or upcoming) membership's start (UTC) and plan, to explain why a new plan can't be bought yet.
+        DateTime? CurrentMembershipStartsAt = null,
+        string? CurrentPlanName = null,
+        string? CurrentPlanNameAr = null);
 
     /// <summary>Simulates the gateway's answer (Fake provider only, for demos and local development).</summary>
     public sealed record FakeGatewayPaymentRequest(string Reference, bool Success);

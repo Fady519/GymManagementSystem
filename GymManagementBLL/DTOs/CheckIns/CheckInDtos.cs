@@ -22,7 +22,9 @@ namespace GymManagementBLL.DTOs.CheckIns
         // UTC. The end of the covered time, including renewals that start right after the current membership.
         DateTime? CoveredUntil,
         int? DaysLeft,
-        DateTime CheckedInAt);
+        DateTime CheckedInAt,
+        // UTC. For MembershipNotStarted: when the upcoming membership starts (PlanName is that membership's plan).
+        DateTime? StartsAt = null);
 
     /// <summary>One row of the check-ins log.</summary>
     public sealed record CheckInResponse(

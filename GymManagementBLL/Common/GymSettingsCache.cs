@@ -120,7 +120,7 @@ namespace GymManagementBLL.Common
         private static IQueryable<GymSnapshot> Project(IQueryable<GymSettings> settings)
             => settings.Select(s => new GymSnapshot(s.GymName, s.BrandColor, new BusinessRulesDto(
                 s.MaxSessionCapacity, s.MinSessionMinutes, s.MaxSessionMinutes, s.CancellationDeadlineHours,
-                s.MinFreezeDays, s.MaxFreezeDays, s.MaxTotalFreezeDays, s.ExpiryReminderDays),
+                s.MinFreezeDays, s.MaxFreezeDays, s.MaxTotalFreezeDays, s.ExpiryReminderDays, s.MaxStartDelayDays),
                 s.LogoFile, s.Address, s.Phone, s.Email));
 
         private static InvalidOperationException MissingRow()
