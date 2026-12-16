@@ -86,7 +86,8 @@
       "trainer": "جدولي",
       "member": "اشتراكي"
     },
-    "backToWebsite": "العودة إلى الموقع"
+    "backToWebsite": "العودة إلى الموقع",
+    "sessionSwitched": "تم تسجيل خروجك لأن حسابًا آخر سجّل الدخول في هذا المتصفح."
   },
   "Format": {
     "days": "{count, plural, =0 {0 أيام} one {يوم واحد} two {يومان} few {{count, number, latn} أيام} many {{count, number, latn} يومًا} other {{count, number, latn} يوم}}",
@@ -1353,9 +1354,6 @@
       "signingOut": "جارٍ تسجيل الخروج من الحساب الحالي…",
       "invite": "تم تسجيل خروجك من حساب {name} حتى يمكن إعداد الحساب الجديد.",
       "reset": "تم تسجيل خروجك من حساب {name} حتى يمكن إعادة تعيين كلمة مرور هذا الحساب."
-    },
-    "sync": {
-      "otherAccount": "تم تسجيل خروجك لأن حسابًا آخر سجّل الدخول في هذا المتصفح."
     }
   },
   "Account": {

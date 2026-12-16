@@ -26,7 +26,8 @@ import { useAppSelector } from "@/store/store";
  * - after such a reload, shows "You were signed out because another account signed in".
  */
 export function AuthSync() {
-  const t = useTranslations("Auth.sync");
+  // AuthNav: one of the namespaces every page receives (Auth is only sent to the auth pages).
+  const t = useTranslations("AuthNav");
 
   useEffect(() => {
     setSessionSwitchHandler((change) => void followSessionSwitch(change));
@@ -69,7 +70,7 @@ export function AuthSync() {
     if (!notice) return;
     // No cleanup on purpose: the notice was already taken, so a second run can't show it again.
     window.setTimeout(() => {
-      toast.info(t(notice), { id: "auth-switch", duration: 10_000 });
+      toast.info(t("sessionSwitched"), { id: "auth-switch", duration: 10_000 });
     }, 100);
   }, [status, t]);
 
