@@ -43,6 +43,41 @@ flowchart LR
 | Information leakage | Generic 500 ProblemDetails (exceptions only in the logs), Swagger off in Production by default, no `Server` header, `no-store` on API responses, `no-referrer` from the API. |
 | Weak configuration | In Production the API refuses to start with a missing, short, repetitive or sample `Jwt:Key`, or with the Fake payment gateway (unless explicitly allowed for a public demo). |
 | Vulnerable dependencies | `dotnet list package --vulnerable --include-transitive` and `npm audit --omit=dev` were clean at the time of the review (December 2026). |
+| Staff abuse / repudiation | Sensitive staff actions are written to an append-only audit log in the same transaction as the action, readable only by the SuperAdmin (see below). |
+
+## Audit log
+
+Sensitive staff actions are recorded in the `AuditLogs` table and shown on `/dashboard/audit-log`
+(`GET /api/audit-logs`, `GET /api/audit-logs/actions`, `GET /api/audit-logs/export`).
+
+**What is recorded:** refunds and cancellations of memberships, freezes / unfreezes, plan price changes, plan
+create / edit / activate / deactivate / delete, every gym-settings section (gym details and website texts, opening
+hours, business rules, payment methods, logo / hero image), admin accounts created, accounts disabled / enabled,
+temporary passwords set (for admins, trainers and members), payment requests approved / rejected by staff, members and
+trainers deleted, and classes cancelled. Each row has the time (UTC, shown in the gym's time zone), the actor's
+account id plus a snapshot of their name and email, the client IP (the real client IP when
+`ReverseProxy:TrustForwardedHeaders` is on), the action, the record (type + id), a short summary and the
+**old → new values of only the fields that changed**.
+
+**Integrity:** the row is added to the same unit of work as the action and saved by the same `SaveChanges` (one
+database transaction), so an action can't be saved without its audit row and a refused or failed action writes none.
+(Two flows write the row right after the action because the record's id only exists after the insert: plan created,
+admin account created — the latter still inside the account's transaction.) The API has no endpoint that edits or
+deletes audit rows, and there is no foreign key to the account, so deleting or renaming a user never changes the log.
+
+**Secrets are never stored:** passwords (only "a temporary password was set" is logged), password hashes, security
+stamps, tokens, invite / reset links, API keys and HMAC secrets are masked as `***` by field name (in the diff
+helper and again when the row is written), whatever a caller passes. Values are capped at 1,000 characters.
+
+**Who can see it: SuperAdmin only** (`SuperAdminOnly` policy; Admins, Trainers and Members get 403, the website hides
+the page and redirects Admins like `/dashboard/users`). Reason: the audit log is the owner's oversight of what staff
+did, *including other admins*; least privilege says the people being monitored should neither browse each other's
+actions nor learn the details of how they are monitored. The Excel / CSV export uses the same formula-injection
+protection as the other exports.
+
+**Retention:** rows are kept indefinitely (they are small: a few hundred bytes each, indexed on time, actor, action
+and record). If a retention period is needed (e.g. for privacy rules), delete old rows with a scheduled SQL job, e.g.
+`DELETE FROM AuditLogs WHERE CreatedAt < DATEADD(year, -3, SYSUTCDATETIME())`, and keep a backup of what was removed.
 
 ## Security headers
 
