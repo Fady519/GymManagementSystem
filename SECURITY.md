@@ -195,3 +195,14 @@ query string is never trusted.
 | Low | Data Protection keys were not persisted on hosts without a user profile (invite links broke on restart). | `DataProtection:KeysPath`. |
 | Info | Registration reveals that an email is registered (409). | Accepted for usability; rate limited. |
 | Info | Lockout reveals that an account exists after 5 failures. | Accepted (standard Identity behaviour); rate limited per IP. |
+
+## Final pass (Phase 7, December 2026)
+
+| Severity | Finding | Fix |
+| --- | --- | --- |
+| Medium | Reports and Excel / CSV exports had no rate limit: one admin account (or a stolen token) could keep the database busy with large exports. | Per-user `expensive` limiter (`RateLimiting:ExpensivePermitLimit`, 20 / minute) on `/api/reports`, `/api/exports/*` and `/api/audit-logs/export`; 429 when exceeded (tested). |
+| Medium | Sensitive staff actions left no trace (refunds, cancellations, price and settings changes, account disable/enable, approvals, temporary passwords). | Audit log (see above), SuperAdmin only. |
+| Low | Response compression over HTTPS could make token responses measurable (BREACH-style). | Compression is never applied to `/api/auth/*`, the SignalR hub or uploads (tested). |
+| Low | A server-side response cache could leak signed-in data. | The output cache only stores anonymous `GET` responses of the public landing-page endpoints (requests with a token are never cached or served from it; tested) and every change evicts it. |
+| Info | Dependency audit: `dotnet list package --vulnerable --include-transitive` = none; `npm audit --omit=dev` = 1 moderate (`semver`, a build-time transitive dependency, no high / critical). | Nothing to fix at high / critical level. |
+| Info | Secrets in the branch history: the new commits were scanned for keys, passwords and private keys; only test fixtures and the local QA SuperAdmin used by the e2e specs were found (never valid in production). | None. |

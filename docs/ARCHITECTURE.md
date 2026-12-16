@@ -102,3 +102,22 @@ streamed by the API to staff and their owner (as today), or the API hands out sh
 > [!NOTE]
 > Switching `DataProtection__Store` on a running system starts a new key ring: invite / reset links sent before the
 > switch stop working (people can ask for a new link). Do it once, when the second instance is added.
+
+## Performance
+
+Measured with the reproducible load test in `tools/perf` (5,000 members, 18,000 payments, 50,000 check-ins):
+**150 → 867 requests/s, p95 735 → 117 ms, 0 errors** (details and per-endpoint numbers in `tools/perf/README.md`).
+
+- **Public output cache**: the anonymous landing-page endpoints (`/api/public/*`, plans, programs, schedule) are cached
+  for `Caching:PublicSeconds` (60 s) under the tag `public-site`; every successful change on settings, plans, sessions,
+  bookings, trainers, programs or accounts evicts the tag before the response is sent, so the website's own
+  `public-site` cache tag (refreshed from the settings page) never reads stale data. Signed-in requests are never cached.
+  With several instances the store is Redis when `Redis:ConnectionString` is set, otherwise per instance (bounded by the 60 s lifetime).
+- **Compression**: Brotli / gzip (fastest level) for JSON, except `/api/auth/*`, the hub and uploads.
+- **Database**: pooled DbContexts; retry on transient SQL errors (`Database:RetryCount`, default 5; never inside a
+  transaction the code opened); `Database:CommandTimeoutSeconds` (30). Covering indexes for the running-membership check,
+  revenue sums, check-ins per day and the members list sorts (migration `PerformanceIndexes`). Day / month grouping in the
+  gym's time zone is done on UTC quarter-hour buckets (cheap integer GROUP BY) instead of `AT TIME ZONE` per row.
+- **Lists** are paged on the server with `pageSize` capped at 100 everywhere.
+- **Expensive reads** (reports, exports) have a per-user rate limit (`RateLimiting:ExpensivePermitLimit`, 20 / minute).
+- **Background job**: the daily reminder run takes a SQL application lock, so it never overlaps across instances.
