@@ -210,7 +210,9 @@ function BookingsCard({ session }: { session: SessionResponse }) {
   const active = list.filter((b) => b.status !== "Cancelled");
   const cancelledCount = list.length - active.length;
   const attended = list.filter((b) => b.status === "Attended").length;
-  const visible = (showCancelled ? list : active).toSorted((a, b) =>
+  // A cancelled class lists the bookings it had (all cancelled with it: the members who were told).
+  const showAll = showCancelled || session.state === "Cancelled";
+  const visible = (showAll ? list : active).toSorted((a, b) =>
     a.memberName.localeCompare(b.memberName),
   );
   const canCancel = session.state === "Upcoming";
