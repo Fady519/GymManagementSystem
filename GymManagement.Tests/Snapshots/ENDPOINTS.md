@@ -3,7 +3,7 @@
 Generated from the running API by `EndpointSecurityTests`. Do not edit by hand.
 The tests fail if an endpoint is anonymous or open to every role by mistake.
 
-Total: 139 endpoints.
+Total: 145 endpoints.
 
 | Method | Route | Access | Roles | Rate limit |
 |---|---|---|---|---|
@@ -86,6 +86,10 @@ Total: 139 endpoints.
 | POST | `/api/memberships/{id:int}/freeze` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/memberships/{id:int}/renew` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/memberships/{id:int}/unfreeze` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/notifications` | AdminAccess | SuperAdmin, Admin |  |
+| POST | `/api/notifications/read-all` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/notifications/unread-count` | AdminAccess | SuperAdmin, Admin |  |
+| POST | `/api/notifications/{id:int}/read` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/payment-requests` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/payment-requests/counts` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/payment-requests/{id:int}` | AdminAccess | SuperAdmin, Admin |  |
@@ -146,3 +150,5 @@ Total: 139 endpoints.
 | PATCH | `/api/users/{id:int}/status` | SuperAdminOnly | SuperAdmin |  |
 | POST | `/api/users/{id:int}/temporary-password` | SuperAdminOnly | SuperAdmin |  |
 | ANY | `/health` | Anonymous |  |  |
+| ANY | `/hubs/notifications` | AdminAccess | SuperAdmin, Admin |  |
+| ANY | `/hubs/notifications/negotiate` | AdminAccess | SuperAdmin, Admin |  |

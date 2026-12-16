@@ -83,6 +83,15 @@ namespace GymManagement.Tests.Payments
             return await response.ReadAsAsync<PaymentRequestResponse>();
         }
 
+        /// <summary>How many staff notifications of this type were raised for the request.</summary>
+        private async Task<int> StaffNoticesAsync(GymManagementDAL.Entities.NotificationType type, int requestId)
+        {
+            var payloads = new List<string>();
+            await Factory.WithDbAsync(async db => payloads = await db.Notifications.Where(n => n.Type == type).Select(n => n.Payload).ToListAsync());
+            return payloads.Count(p => GymManagementBLL.BusinessServices.Implementation.NotificationService.ParsePayload(p)
+                .GetValueOrDefault("requestId") == requestId.ToString());
+        }
+
         #endregion
 
         #region Manual methods with a reference (reception)
@@ -286,6 +295,10 @@ namespace GymManagement.Tests.Payments
             Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync($"/api/me/payment-requests/{request.Id}/cancel", null)).StatusCode);
             var mine = await owner.GetFromJsonAsync<IReadOnlyList<PaymentRequestResponse>>("/api/me/payment-requests", Json);
             Assert.Equal(PaymentRequestStatus.Cancelled, mine!.Single(r => r.Id == request.Id).Status);
+
+            // Staff were told about the new request and about its cancellation (once each).
+            Assert.Equal(1, await StaffNoticesAsync(GymManagementDAL.Entities.NotificationType.PaymentRequestCreated, request.Id));
+            Assert.Equal(1, await StaffNoticesAsync(GymManagementDAL.Entities.NotificationType.PaymentRequestCancelled, request.Id));
         }
 
         [Fact]
@@ -390,6 +403,7 @@ namespace GymManagement.Tests.Payments
                 Assert.Equal(600, payment.Amount);
                 Assert.StartsWith("FAKE-", payment.Reference);
             });
+            Assert.Equal(1, await StaffNoticesAsync(GymManagementDAL.Entities.NotificationType.OnlinePaymentSucceeded, result.Id));
         }
 
         [Fact]
@@ -419,6 +433,7 @@ namespace GymManagement.Tests.Payments
                 new FakeGatewayPaymentRequest(reference, false), Json)).ReadAsAsync<PaymentRequestResponse>();
             Assert.Equal(PaymentRequestStatus.Failed, failed.Status);
             await Factory.WithDbAsync(async db => Assert.False(await db.Memberships.AnyAsync(m => m.MemberId == memberId)));
+            Assert.Equal(1, await StaffNoticesAsync(GymManagementDAL.Entities.NotificationType.OnlinePaymentFailed, failed.Id));
         }
 
         [Fact]
