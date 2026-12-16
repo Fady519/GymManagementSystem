@@ -26,7 +26,8 @@ builder.Services
     .AddPersistence()
     .AddBusinessServices()
     .AddAuth()
-    .AddApiServices();
+    .AddApiServices()
+    .AddPerformance();
 
 var app = builder.Build();
 
@@ -73,6 +74,7 @@ app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseSerilogRequestLogging();
+app.UseResponseCompressionExceptSecrets();   // Brotli / gzip JSON (not the auth endpoints: tokens)
 
 // "Hosting:HttpsRedirection" = false is for a host that has no HTTPS certificate yet:
 // redirecting to https there would break every request.
@@ -118,6 +120,7 @@ app.UseAuthentication();   // who are you? (reads the JWT)
 app.UseMiddleware<PasswordChangeRequiredMiddleware>();   // temporary password => only "change it" is allowed
 app.UseAuthorization();    // are you allowed? (roles / policies)
 app.UseRateLimiter();
+app.UseOutputCache();      // public landing-page data, see PublicCache
 
 app.MapControllers();
 app.MapHub<NotificationsHub>(NotificationsHub.Path).RequireCors(ServiceCollectionExtensions.HubCorsPolicy);
