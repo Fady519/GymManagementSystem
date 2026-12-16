@@ -1,7 +1,11 @@
 using GymManagementBLL.DTOs.Settings;
 using GymManagementDAL.Entities;
 using GymManagementDAL.UnitOfWorkPattern;
+using GymManagementBLL.Options;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace GymManagementBLL.Common
 {
@@ -13,7 +17,9 @@ namespace GymManagementBLL.Common
     /// <summary>
     /// Keeps the gym's name and business rules in memory, so validators and services don't read the
     /// GymSettings row on every request. GymSettingsService calls <see cref="Invalidate"/> after every
-    /// change, and the copy also expires after a few minutes (safety net if the row is edited by hand).
+    /// change, and the copy also expires after Caching:SettingsSeconds (default 60 s): the safety net if the row
+    /// is edited by hand, and the longest a second API instance without Redis keeps showing the old settings.
+    /// With Redis, Invalidate also tells every other instance to drop its copy (see IGymSettingsChangeBroadcaster).
     /// </summary>
     public interface IGymSettingsCache
     {
@@ -22,12 +28,32 @@ namespace GymManagementBLL.Common
 
         Task<GymSnapshot> GetAsync(CancellationToken ct = default);
 
+        /// <summary>The settings changed: drops this instance's copy and tells the other instances (if any).</summary>
         void Invalidate();
+
+        /// <summary>Drops this instance's copy only (another instance announced a change).</summary>
+        void InvalidateLocal();
     }
 
-    public sealed class GymSettingsCache(IServiceScopeFactory scopeFactory) : IGymSettingsCache
+    /// <summary>
+    /// Tells the other API instances that the gym settings changed (e.g. Redis pub/sub). Optional: with one
+    /// instance nothing is registered. Must not throw or block: a failed broadcast only means the other
+    /// instances refresh when their copy expires.
+    /// </summary>
+    public interface IGymSettingsChangeBroadcaster
     {
-        private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
+        void SettingsChanged();
+    }
+
+    public sealed class GymSettingsCache(
+        IServiceScopeFactory scopeFactory,
+        IOptions<CachingOptions>? options = null,
+        IEnumerable<IGymSettingsChangeBroadcaster>? broadcasters = null,
+        ILogger<GymSettingsCache>? logger = null) : IGymSettingsCache
+    {
+        private readonly TimeSpan _lifetime = TimeSpan.FromSeconds((options?.Value ?? new CachingOptions()).SettingsSeconds);
+        private readonly IGymSettingsChangeBroadcaster[] _broadcasters = broadcasters?.ToArray() ?? [];
+        private readonly ILogger _logger = (ILogger?)logger ?? NullLogger.Instance;
 
         private sealed record Entry(GymSnapshot Value, DateTime ExpiresAtUtc);
 
@@ -65,11 +91,29 @@ namespace GymManagementBLL.Common
             return Store(value);
         }
 
-        public void Invalidate() => _entry = null;
+        public void Invalidate()
+        {
+            InvalidateLocal();
+
+            foreach (var broadcaster in _broadcasters)
+            {
+                try
+                {
+                    broadcaster.SettingsChanged();
+                }
+                catch (Exception ex)
+                {
+                    // The save already succeeded; the other instances catch up when their copy expires.
+                    _logger.LogWarning(ex, "Could not tell the other instances that the gym settings changed");
+                }
+            }
+        }
+
+        public void InvalidateLocal() => _entry = null;
 
         private GymSnapshot Store(GymSnapshot value)
         {
-            _entry = new Entry(value, DateTime.UtcNow.Add(Lifetime));
+            _entry = new Entry(value, DateTime.UtcNow.Add(_lifetime));
             return value;
         }
 
