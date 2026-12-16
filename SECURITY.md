@@ -18,6 +18,9 @@ flowchart LR
 
 - The browser talks only to the Next.js site; `/api` and `/uploads` are proxied, so the API needs no CORS and
   refuses cross-origin calls by default.
+- One exception: the staff notifications hub (`/hubs/notifications`, SignalR) is reached directly on the API host,
+  because the Vercel proxy can't carry WebSockets. CORS is enabled for that path only, only for the trusted site
+  origins (`Email:FrontendBaseUrl` + `Security:AllowedOrigins`), and the hub requires the Admin/SuperAdmin policy.
 - The API trusts nothing from the client except a valid signed access token: roles, member id and trainer id come
   from the token, never from the URL or the body.
 
@@ -34,6 +37,7 @@ flowchart LR
 | Invite / reset links | Data Protection tokens bound to the user's security stamp and purpose: single-use (setting the password changes the stamp), reset links expire after `Email:ResetPasswordLinkMinutes` (60), invites after `Email:InviteLinkDays` (3). Links are never logged. |
 | Malicious uploads | Max 2 MB (photos, logo, hero) / 5 MB (payment proofs); the type comes from the file's bytes and structure (JPEG segments, PNG chunks, WEBP chunks), not the name or Content-Type; malformed files are rejected; EXIF (GPS, device), XMP, comments and text chunks are removed and anything after the end of the image is dropped (JPEG orientation kept); random file names; `/uploads` serves only `.jpg/.png/.webp` with `nosniff` and `CSP: default-src 'none'; sandbox` (never HTML/SVG). Payment screenshots live in a separate private folder and are streamed only to staff and their owner, with `Cache-Control: no-store`. |
 | XSS | React escaping; no `dangerouslySetInnerHTML` with user data (JSON-LD is escaped against `</script>`; the brand-colour style only accepts `#RRGGBB`); admin-entered links must be https (rendered through `safeHttpUrl`); the map embed must be an https Google Maps embed URL (no credentials, no custom port) and is shown in a sandboxed, `no-referrer`, click-to-load iframe; email templates HTML-encode every value. |
+| Live notifications | The hub needs a staff token (members and trainers get 403, anonymous 401). Browsers can't send headers on WebSockets, so the token is accepted from `?access_token=` **only** on `/hubs/*` (everywhere else a query-string token is ignored), and request logging writes the path without the query string. Notifications carry only names, plan, amount and a dashboard link; read state is per staff member. |
 | Spreadsheet formula injection | CSV cells starting with `= + - @`, tab or CR (also after leading spaces) get a leading apostrophe; Excel cells are always text and formula-like text gets Excel's quote-prefix style. |
 | Payment fraud | Prices are always computed on the server from the plan; the client never sends an amount. Approvals create the membership + payment in one transaction, guarded by a row version (no double approval). Gateway webhooks are verified with HMAC before anything is read, matched by our random reference, idempotent (unique transaction id) and the paid amount and currency must equal the requested amount, otherwise the request is marked failed and nothing is created. |
 | Information leakage | Generic 500 ProblemDetails (exceptions only in the logs), Swagger off in Production by default, no `Server` header, `no-store` on API responses, `no-referrer` from the API. |
