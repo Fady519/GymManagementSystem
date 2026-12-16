@@ -29,6 +29,7 @@ import { useCheckIn, useCheckIns } from "@/features/check-ins/queries";
 import { MemberAvatar } from "@/features/members/components/member-avatar";
 import { useFormat } from "@/hooks/use-format";
 import { ApiError } from "@/lib/api-error";
+import { isolate, isolateLtr } from "@/lib/bidi";
 import { useGymTime } from "@/hooks/use-gym-time";
 import { toastError } from "@/lib/notify";
 import { playCue } from "@/lib/sound";
@@ -326,7 +327,9 @@ export function CheckInDesk() {
                     setCode(event.target.value);
                     if (codeError) setCodeError(null);
                   }}
-                  placeholder={t("codePlaceholder", { example: EXAMPLE_CODE })}
+                  // Isolated: in Arabic the sentence reads right-to-left inside this LTR box, and the
+                  // code's first digit no longer sticks to the Arabic "e.g.".
+                  placeholder={isolate(t("codePlaceholder", { example: isolateLtr(EXAMPLE_CODE) }))}
                   autoComplete="off"
                   spellCheck={false}
                   maxLength={64}
