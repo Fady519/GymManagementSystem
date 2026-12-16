@@ -53,24 +53,32 @@ const reason = (t: MembershipErrorText) =>
 
 /**
  * Mirrors CreateMembershipRequestValidator.cs. Pass the "Memberships.errors" translator so the
- * messages are in the UI language.
+ * messages are in the UI language, and the start date rule (startDateSchema() with the gym's window).
  */
-export function sellSchema(t: MembershipErrorText) {
+export function sellSchema(
+  t: MembershipErrorText,
+  startDate: z.ZodType<string, string> = z.string(),
+) {
   return z.object({
     memberId: z
       .number({ error: t("member") })
       .int()
       .positive(t("member")),
     planId: z.string().min(1, t("plan")),
+    startDate,
     ...paymentFields(t),
   });
 }
 export type SellValues = z.infer<ReturnType<typeof sellSchema>>;
 
 /** Mirrors RenewMembershipRequestValidator.cs */
-export function renewSchema(t: MembershipErrorText) {
+export function renewSchema(
+  t: MembershipErrorText,
+  startDate: z.ZodType<string, string> = z.string(),
+) {
   return z.object({
     planId: z.string().min(1, t("plan")),
+    startDate,
     ...paymentFields(t),
   });
 }

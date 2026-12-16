@@ -44,7 +44,18 @@ import {
   type RenewValues,
 } from "@/features/memberships/schemas";
 import { useFormat } from "@/hooks/use-format";
+import { useGymTime } from "@/hooks/use-gym-time";
 import { usePlans } from "@/features/plans/queries";
+import { StartDatePicker } from "@/features/memberships/components/start-date-picker";
+import {
+  START_DATE_CODES,
+  daysBetween,
+  endDateOf,
+  startDateForApi,
+  startDateProblem,
+  startDateSchema,
+  useStartDateWindow,
+} from "@/features/memberships/start-date";
 import { applyServerErrors } from "@/lib/form-errors";
 import { firstName } from "@/lib/format";
 import { toastError } from "@/lib/notify";
@@ -112,10 +123,13 @@ function RenewFormFields({
   const tForm = useTranslations("Memberships.form");
   const tErrors = useTranslations("Memberships.errors");
   const tCommon = useTranslations("Common");
+  const tStart = useTranslations("StartDate");
+  const tStartErrors = useTranslations("StartDate.errors");
   const f = useFormat();
+  const gt = useGymTime();
+  const range = useStartDateWindow();
   const renew = useRenewMembership();
   const [plan, setPlan] = useState<PlanResponse | null>(initialPlan);
-  const [openedAt] = useState(() => Date.now());
   const {
     control,
     handleSubmit,
@@ -123,13 +137,20 @@ function RenewFormFields({
     setError,
     formState: { errors },
   } = useForm<RenewValues>({
-    resolver: zodResolver(renewSchema(tErrors)),
-    defaultValues: { planId: initialPlan ? String(initialPlan.id) : "", reference: "", notes: "" },
+    resolver: zodResolver(renewSchema(tErrors, startDateSchema(tStartErrors, range))),
+    defaultValues: {
+      planId: initialPlan ? String(initialPlan.id) : "",
+      startDate: range.today,
+      reference: "",
+      notes: "",
+    },
   });
   const paymentMethod = useWatch({ control, name: "paymentMethod" });
+  const startDate = useWatch({ control, name: "startDate" });
 
-  // One membership at a time: only an ended membership is renewed, and the new one starts now.
-  const start = openedAt;
+  // One membership at a time: only an ended membership is renewed; the new one starts today or on
+  // the picked day (up to MaxStartDelayDays ahead).
+  const start = startDateProblem(startDate, range) === null ? startDate : range.today;
 
   const onSubmit = async (values: RenewValues) => {
     try {
@@ -140,21 +161,40 @@ function RenewFormFields({
           paymentMethod: values.paymentMethod,
           reference: values.paymentMethod !== "Cash" ? values.reference || null : null,
           notes: values.notes || null,
+          startDate: startDateForApi(values.startDate, range.today),
         },
       });
+      const texts = {
+        name: isolate(saved.memberName),
+        plan: isolate(l(saved.planName, saved.planNameAr)),
+        start: f.date(saved.startDate),
+        end: f.date(saved.endDate),
+      };
       toast.success(t("done"), {
-        description: t("doneBody", {
-          name: isolate(saved.memberName),
-          plan: isolate(l(saved.planName, saved.planNameAr)),
-          start: f.date(saved.startDate),
-          end: f.date(saved.endDate),
-        }),
+        description:
+          saved.state === "Upcoming"
+            ? t("doneBodyUpcoming", {
+                ...texts,
+                when: tStart("inDays", {
+                  count: daysBetween(range.today, gt.dayKey(saved.startDate)),
+                }),
+              })
+            : t("doneBody", texts),
       });
       onDone();
     } catch (error) {
-      applyServerErrors(error, setError, ["planId", "paymentMethod", "reference", "notes"], {
-        codes: { "Membership.PlanInactive": "planId", "Membership.PlanNotFound": "planId" },
-      });
+      applyServerErrors(
+        error,
+        setError,
+        ["planId", "startDate", "paymentMethod", "reference", "notes"],
+        {
+          codes: {
+            "Membership.PlanInactive": "planId",
+            "Membership.PlanNotFound": "planId",
+            ...Object.fromEntries(START_DATE_CODES.map((code) => [code, "startDate" as const])),
+          },
+        },
+      );
     }
   };
 
@@ -175,6 +215,27 @@ function RenewFormFields({
                 field.onChange(planId);
                 setPlan(picked);
               }}
+            />
+          )}
+        />
+      </FormField>
+      <FormField
+        id="renew-start"
+        label={tStart("label")}
+        error={errors.startDate?.message}
+        description={tStart("hint", { count: range.maxDays })}
+      >
+        <Controller
+          control={control}
+          name="startDate"
+          render={({ field }) => (
+            <StartDatePicker
+              id="renew-start"
+              value={field.value}
+              onChange={field.onChange}
+              range={range}
+              durationDays={plan?.durationDays}
+              error={errors.startDate?.message}
             />
           )}
         />
@@ -221,9 +282,9 @@ function RenewFormFields({
       {plan && (
         <p className="rounded-lg bg-muted/60 p-3 text-sm">
           <span className="font-semibold">{f.money(plan.price)}</span> ·{" "}
-          {t("previewToday", {
-            start: f.date(new Date(start)),
-            end: f.date(addDaysTo(start, plan.durationDays)),
+          {t(start === range.today ? "previewToday" : "previewRange", {
+            start: f.plainDate(start),
+            end: f.plainDate(endDateOf(start, plan.durationDays)),
           })}
         </p>
       )}
@@ -252,7 +313,7 @@ export function RenewMembershipDialog({ open, onOpenChange, membership }: Dialog
             <DialogHeader>
               <DialogTitle>{t("title", { name: isolate(membership.memberName) })}</DialogTitle>
               <DialogDescription>
-                {t("description", {
+                {t("descriptionPick", {
                   plan: isolate(l(membership.planName, membership.planNameAr)),
                   end: f.date(membership.endDate),
                 })}

@@ -19,21 +19,31 @@ import {
 } from "@/features/memberships/components/membership-pickers";
 import { useCreateMembership } from "@/features/memberships/queries";
 import { sellSchema, REFERENCE_MAX, type SellValues } from "@/features/memberships/schemas";
+import { StartDatePicker } from "@/features/memberships/components/start-date-picker";
+import {
+  START_DATE_CODES,
+  daysBetween,
+  endDateOf,
+  startDateForApi,
+  startDateProblem,
+  startDateSchema,
+  useStartDateWindow,
+} from "@/features/memberships/start-date";
 import { useFormat } from "@/hooks/use-format";
+import { useGymTime } from "@/hooks/use-gym-time";
 import { applyServerErrors } from "@/lib/form-errors";
 import { useLocalized } from "@/lib/localized";
 import type { PlanResponse } from "@/types";
 
 const FORM_ID = "sell-membership-form";
-const FIELDS = ["memberId", "planId", "paymentMethod", "reference", "notes"] as const;
+const FIELDS = ["memberId", "planId", "startDate", "paymentMethod", "reference", "notes"] as const;
 const CODE_TO_FIELD = {
   "Membership.AlreadyHasMembership": "memberId",
   "Membership.MemberNotFound": "memberId",
   "Membership.PlanNotFound": "planId",
   "Membership.PlanInactive": "planId",
+  ...Object.fromEntries(START_DATE_CODES.map((code) => [code, "startDate"])),
 } as const;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 type SellFormProps = {
   presetMember: PickedMember | null;
@@ -47,11 +57,13 @@ function SellForm({ presetMember, create, onSaved }: SellFormProps) {
   const tForm = useTranslations("Memberships.form");
   const tErrors = useTranslations("Memberships.errors");
   const tEnums = useTranslations("Enums.PaymentMethod");
+  const tStart = useTranslations("StartDate");
+  const tStartErrors = useTranslations("StartDate.errors");
   const f = useFormat();
+  const gt = useGymTime();
+  const range = useStartDateWindow();
   const [member, setMember] = useState<PickedMember | null>(presetMember);
   const [plan, setPlan] = useState<PlanResponse | null>(null);
-  // Read the clock once (not on every render) for the end-date preview.
-  const [openedAt] = useState(() => Date.now());
   const {
     handleSubmit,
     setError,
@@ -60,10 +72,17 @@ function SellForm({ presetMember, create, onSaved }: SellFormProps) {
     control,
     formState: { errors },
   } = useForm<SellValues>({
-    resolver: zodResolver(sellSchema(tErrors)),
-    defaultValues: { memberId: presetMember?.id ?? 0, planId: "", reference: "", notes: "" },
+    resolver: zodResolver(sellSchema(tErrors, startDateSchema(tStartErrors, range))),
+    defaultValues: {
+      memberId: presetMember?.id ?? 0,
+      planId: "",
+      startDate: range.today,
+      reference: "",
+      notes: "",
+    },
   });
   const paymentMethod = useWatch({ control, name: "paymentMethod" });
+  const startDate = useWatch({ control, name: "startDate" });
 
   const onSubmit = async (values: SellValues) => {
     try {
@@ -73,22 +92,42 @@ function SellForm({ presetMember, create, onSaved }: SellFormProps) {
         paymentMethod: values.paymentMethod,
         reference: values.paymentMethod !== "Cash" ? values.reference || null : null,
         notes: values.notes || null,
+        startDate: startDateForApi(values.startDate, range.today),
       });
-      toast.success(t("done", { name: isolate(saved.memberName) }), {
-        description: t("doneBody", {
-          plan: isolate(l(saved.planName, saved.planNameAr)),
-          end: f.date(saved.endDate),
-          amount: f.money(saved.pricePaid),
-          method: tEnums(values.paymentMethod),
-        }),
-      });
+      const plan = isolate(l(saved.planName, saved.planNameAr));
+      const method = tEnums(values.paymentMethod);
+      if (saved.state === "Upcoming") {
+        toast.success(t("doneUpcoming", { name: isolate(saved.memberName) }), {
+          description: t("doneBodyUpcoming", {
+            plan,
+            start: f.date(saved.startDate),
+            when: tStart("inDays", { count: daysBetween(range.today, gt.dayKey(saved.startDate)) }),
+            end: f.date(saved.endDate),
+            amount: f.money(saved.pricePaid),
+            method,
+          }),
+        });
+      } else {
+        toast.success(t("done", { name: isolate(saved.memberName) }), {
+          description: t("doneBody", {
+            plan,
+            end: f.date(saved.endDate),
+            amount: f.money(saved.pricePaid),
+            method,
+          }),
+        });
+      }
       onSaved();
     } catch (error) {
       applyServerErrors(error, setError, FIELDS, { codes: CODE_TO_FIELD });
     }
   };
 
-  const end = plan ? f.date(new Date(openedAt + plan.durationDays * DAY_MS)) : "";
+  // The preview follows the picked start (or today while the date box holds something invalid).
+  const start = startDateProblem(startDate, range) === null ? startDate : range.today;
+  const startsToday = start === range.today;
+  const end = plan ? f.plainDate(endDateOf(start, plan.durationDays)) : "";
+  const startText = f.plainDate(start);
 
   return (
     <form id={FORM_ID} onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-6">
@@ -119,6 +158,28 @@ function SellForm({ presetMember, create, onSaved }: SellFormProps) {
                 field.onChange(planId);
                 setPlan(picked);
               }}
+            />
+          )}
+        />
+      </FormField>
+
+      <FormField
+        id="sell-start"
+        label={tStart("label")}
+        error={errors.startDate?.message}
+        description={tStart("hint", { count: range.maxDays })}
+      >
+        <Controller
+          control={control}
+          name="startDate"
+          render={({ field }) => (
+            <StartDatePicker
+              id="sell-start"
+              value={field.value}
+              onChange={field.onChange}
+              range={range}
+              durationDays={plan?.durationDays}
+              error={errors.startDate?.message}
             />
           )}
         />
@@ -182,8 +243,16 @@ function SellForm({ presetMember, create, onSaved }: SellFormProps) {
             </p>
             <p className="text-muted-foreground">
               {member
-                ? t("previewPeriodMember", { end, name: isolate(member.name) })
-                : t("previewPeriod", { end })}
+                ? startsToday
+                  ? t("previewPeriodMember", { end, name: isolate(member.name) })
+                  : t("previewPeriodMemberFrom", {
+                      start: startText,
+                      end,
+                      name: isolate(member.name),
+                    })
+                : startsToday
+                  ? t("previewPeriod", { end })
+                  : t("previewPeriodFrom", { start: startText, end })}
             </p>
           </div>
         </div>
@@ -199,7 +268,7 @@ type SellMembershipSheetProps = {
   presetMember?: PickedMember | null;
 };
 
-/** Sell a plan to a member: starts now and records the payment. */
+/** Sell a plan to a member: starts today or on a picked day, and records the payment. */
 export function SellMembershipSheet({
   open,
   onOpenChange,
