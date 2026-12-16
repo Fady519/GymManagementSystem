@@ -376,7 +376,10 @@ function ReportTable<T>({
           {rows.map((row, i) => (
             <TableRow key={rowKey(row, i)} className={ROW}>
               {columns.map((column, c) => (
-                <TableCell key={column.label} className={cn(c === 0 && "font-medium", cellClass(column))}>
+                <TableCell
+                  key={column.label}
+                  className={cn(c === 0 && "font-medium", cellClass(column))}
+                >
                   {column.cell(row)}
                 </TableCell>
               ))}
@@ -399,7 +402,10 @@ function RevenueByPlanTable({ report }: { report: ReportResponse }) {
   const f = useFormat();
   const l = useLocalized();
   const columns: ReportColumn<PlanRow>[] = [
-    { label: t("plan"), cell: (row) => <bdi>{l(row.planName, row.planNameAr) || row.planName}</bdi> },
+    {
+      label: t("plan"),
+      cell: (row) => <bdi>{l(row.planName, row.planNameAr) || row.planName}</bdi>,
+    },
     { label: t("sold"), num: true, cell: (row) => f.number(row.sold) },
     { label: t("income"), num: true, cell: (row) => f.money(row.income) },
     { label: t("refunds"), num: true, cell: (row) => f.money(row.refunds) },
@@ -481,7 +487,11 @@ function TrainersTable({ report }: { report: ReportResponse }) {
       // A long list may continue on the next page; its rows are never split.
       className="print:block print:overflow-visible"
     >
-      <ReportTable columns={columns} rows={report.trainers} rowKey={(row) => String(row.trainerId)} />
+      <ReportTable
+        columns={columns}
+        rows={report.trainers}
+        rowKey={(row) => String(row.trainerId)}
+      />
     </TableCard>
   );
 }
@@ -511,7 +521,9 @@ export function ReportsAdmin() {
   // Plain "YYYY-MM-DD" days: noon gym time is that same calendar day, so f.date shows that day.
   const plainDate = (day: string) => f.date(gt.toUtc(day, "12:00"));
   const periodText = period
-    ? t("period", { from: plainDate(period.from), to: plainDate(period.to) })
+    ? period.from === period.to
+      ? plainDate(period.from) // One day: "1 Dec 2026", not "1 Dec 2026 – 1 Dec 2026".
+      : t("period", { from: plainDate(period.from), to: plainDate(period.to) })
     : null;
 
   const changeRange = (value: string) => {
