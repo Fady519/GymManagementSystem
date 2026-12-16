@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * The number of transfers waiting for review, next to "Payment requests" in the admin sidebar.
- * Refreshed every minute (see usePaymentRequestCounts). Nothing is shown at zero.
+ * Updated live by the staff notifications hub, with a slower poll as a safety net (see
+ * usePaymentRequestCounts). Nothing is shown at zero.
  */
 export function PaymentRequestsNavBadge({ active }: { active: boolean }) {
   const t = useTranslations("PaymentRequests");

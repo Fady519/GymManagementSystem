@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import {
   keepPreviousData,
   useMutation,
@@ -9,6 +10,7 @@ import { dashboardKeys } from "@/features/dashboard/queries";
 import { memberPortalKeys } from "@/features/member-portal/queries";
 import { memberKeys } from "@/features/members/queries";
 import { membershipKeys } from "@/features/memberships/queries";
+import { getHubStatus, subscribeHubStatus } from "@/features/notifications/hub";
 import {
   approvePaymentRequest,
   cancelMyPaymentRequest,
@@ -103,13 +105,22 @@ export function usePaymentRequests(params: PaymentRequestListParams) {
   });
 }
 
-/** The numbers on the sidebar badge and the inbox tabs, kept fresh every minute. */
+/**
+ * The numbers on the sidebar badge and the inbox tabs. Staff get live updates (the notifications hub
+ * refreshes them on every payment event), so polling is only the safety net: every 5 minutes while
+ * the live connection is up, every minute when it isn't.
+ */
 export function usePaymentRequestCounts(enabled = true) {
+  const live = useSyncExternalStore(
+    subscribeHubStatus,
+    () => getHubStatus() === "connected",
+    () => false,
+  );
   return useQuery({
     queryKey: paymentRequestKeys.counts(),
     queryFn: getPaymentRequestCounts,
     enabled,
-    refetchInterval: 60_000,
+    refetchInterval: live ? 300_000 : 60_000,
   });
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { logout } from "@/features/auth/api";
+import { stopStaffHub } from "@/features/notifications/hub";
 import { routing } from "@/i18n/routing";
 import {
   changeSession,
@@ -35,6 +36,8 @@ import type { AuthResponse, CurrentUserResponse } from "@/types";
 
 /** Forgets every cached response and stops the ones still loading (they belong to the old user). */
 async function forgetCachedData() {
+  // The live notifications connection belongs to the old user too (staff only; a no-op otherwise).
+  stopStaffHub();
   const queryClient = getQueryClient();
   await queryClient.cancelQueries();
   queryClient.clear();
@@ -84,6 +87,7 @@ export async function signOut(reason?: SessionEndReason): Promise<void> {
     }
     clearSessionHint();
     // Drop the token first, so nothing can refetch with it while the cache is being emptied.
+    stopStaffHub();
     store?.dispatch(sessionEnded(reason));
     store?.dispatch(sidebarClosed());
     announceSession("signed-out", null, null);
@@ -192,6 +196,7 @@ export async function followSessionSwitch(change: SessionSwitch): Promise<void> 
   if (record && !isStaleFor(record, auth.user.id)) return;
 
   invalidateSession();
+  stopStaffHub();
   store.dispatch(sessionEnded("switched"));
   store.dispatch(sidebarClosed());
   await forgetCachedData();

@@ -36,3 +36,32 @@ export function playCue(kind: "ok" | "error") {
     // No sound support: the screen still shows the result.
   }
 }
+
+/**
+ * A soft two-note chime for a new staff notification (quieter and rounder than the desk cues).
+ * Browsers only allow sound after the user has interacted with the page; until then it is silent.
+ */
+export function playChime() {
+  try {
+    audio ??= new AudioContext();
+    if (audio.state === "suspended") void audio.resume();
+    const now = audio.currentTime;
+    for (const [frequency, startsAt] of [
+      [660, 0],
+      [990, 0.12],
+    ] as const) {
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.0001, now + startsAt);
+      gain.gain.exponentialRampToValueAtTime(0.12, now + startsAt + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + startsAt + 0.3);
+      oscillator.connect(gain).connect(audio.destination);
+      oscillator.start(now + startsAt);
+      oscillator.stop(now + startsAt + 0.32);
+    }
+  } catch {
+    // No sound support: the toast and the badge still show it.
+  }
+}
