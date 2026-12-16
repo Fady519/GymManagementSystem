@@ -1,5 +1,8 @@
 using GymManagementBLL.BusinessServices.Implementation;
 using GymManagementBLL.Common;
+using GymManagementDAL.Data.Contexts;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 
 namespace GymManagementAPI.Infrastructure
@@ -49,20 +52,70 @@ namespace GymManagementAPI.Infrastructure
             }
         }
 
-        private async Task RunOnceAsync(CancellationToken ct)
+        /// <summary>SQL Server application lock held while a run is in progress (one runner across all instances).</summary>
+        internal const string LockResource = "gym:reminders";
+
+        /// <summary>
+        /// One run. With several API instances each one has this job, so the run holds a SQL Server application lock
+        /// (sp_getapplock, session owned, on its own connection, no waiting): the instance that gets it does the work,
+        /// the others skip this run. Within one instance runs are already sequential (one loop, awaited).
+        /// Returns false when another instance was running it (or it failed).
+        /// </summary>
+        internal async Task<bool> RunOnceAsync(CancellationToken ct)
         {
             try
             {
                 await using var scope = scopeFactory.CreateAsyncScope();
-                var reminders = scope.ServiceProvider.GetRequiredService<IMembershipReminderService>();
-                await reminders.SendDueRemindersAsync(ct);
-                await reminders.NotifyStaffOfMembershipsEndingTodayAsync(ct);
+                var connectionString = scope.ServiceProvider.GetRequiredService<GymDbContext>().Database.GetConnectionString();
+
+                await using var lockConnection = new SqlConnection(connectionString);
+                await lockConnection.OpenAsync(ct);
+                if (!await TryGetAppLockAsync(lockConnection, ct))
+                {
+                    logger.LogInformation("Membership reminders skipped: another instance is sending them");
+                    return false;
+                }
+
+                try
+                {
+                    var reminders = scope.ServiceProvider.GetRequiredService<IMembershipReminderService>();
+                    await reminders.SendDueRemindersAsync(ct);
+                    await reminders.NotifyStaffOfMembershipsEndingTodayAsync(ct);
+                    return true;
+                }
+                finally
+                {
+                    // Released explicitly: a pooled connection keeps its session (and a session lock) after Close.
+                    await ReleaseAppLockAsync(lockConnection);
+                }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 // Never crash the app because of reminders; try again tomorrow.
                 logger.LogError(ex, "The membership reminder job failed");
+                return false;
             }
+        }
+
+        private static async Task<bool> TryGetAppLockAsync(SqlConnection connection, CancellationToken ct)
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = """
+                DECLARE @result int;
+                EXEC @result = sp_getapplock @Resource = @resource, @LockMode = 'Exclusive', @LockOwner = 'Session', @LockTimeout = 0;
+                SELECT @result;
+                """;
+            command.Parameters.AddWithValue("@resource", LockResource);
+            // 0 = granted, 1 = granted after waiting; negative = not granted (another session holds it).
+            return Convert.ToInt32(await command.ExecuteScalarAsync(ct)) >= 0;
+        }
+
+        private static async Task ReleaseAppLockAsync(SqlConnection connection)
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = "EXEC sp_releaseapplock @Resource = @resource, @LockOwner = 'Session';";
+            command.Parameters.AddWithValue("@resource", LockResource);
+            await command.ExecuteNonQueryAsync(CancellationToken.None);
         }
 
         /// <summary>Time until the next RunAtHour:00 in the gym's time zone (handles summer time via TimeZoneInfo).</summary>
