@@ -31,14 +31,29 @@ namespace GymManagementAPI.Extensions
         {
             // The connection string is resolved lazily from IConfiguration so that
             // integration tests can override it.
-            services.AddDbContext<GymDbContext>((sp, options) =>
+            //
+            // Pooled DbContexts (GymDbContext has no injected services, so reusing instances is safe): less allocation
+            // per request. Database:RetryCount (default 5) retries transient SQL errors of the remote host with back-off,
+            // Database:CommandTimeoutSeconds (default 30) stops a runaway query.
+            services.AddDbContextPool<GymDbContext>((sp, options) =>
             {
-                var connectionString = sp.GetRequiredService<IConfiguration>().GetConnectionString("DefaultConnection")
+                var configuration = sp.GetRequiredService<IConfiguration>();
+                var connectionString = configuration.GetConnectionString("DefaultConnection")
                     ?? throw new InvalidOperationException(
                         "Connection string 'DefaultConnection' is not configured. " +
                         "Set it with: dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"<value>\"");
 
-                options.UseSqlServer(connectionString);
+                var retries = configuration.GetValue("Database:RetryCount", 5);
+                var timeout = configuration.GetValue("Database:CommandTimeoutSeconds", 30);
+
+                GymDbContext.ApplyDefaults(options);
+                options.UseSqlServer(connectionString, sql =>
+                {
+                    sql.CommandTimeout(timeout);
+                    if (retries > 0)
+                        sql.ExecutionStrategy(dependencies =>
+                            new TransactionAwareRetryingExecutionStrategy(dependencies, retries, TimeSpan.FromSeconds(10)));
+                });
             });
             services.AddScoped<IUnitOfWork, UnitOfWork>();
 

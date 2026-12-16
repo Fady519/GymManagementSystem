@@ -50,14 +50,16 @@ namespace GymManagementDAL.Data.Contexts
         /// </summary>
         public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        {
+        /// <summary>
+        /// Options every GymDbContext should have. The API applies them where it registers the (pooled) context;
+        /// pooled contexts may not change their options in OnConfiguring.
+        /// </summary>
+        public static DbContextOptionsBuilder ApplyDefaults(DbContextOptionsBuilder optionsBuilder)
             // Sessions/memberships point to trainers/plans/members that can be soft-deleted.
             // That is intended: business rules (later phases) block deleting anything that is
             // still in use, and memberships keep a snapshot of the plan. So this warning is expected.
-            optionsBuilder.ConfigureWarnings(w =>
+            => optionsBuilder.ConfigureWarnings(w =>
                 w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
-        }
 
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
         {
