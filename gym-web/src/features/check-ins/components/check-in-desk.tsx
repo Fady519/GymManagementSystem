@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   ArrowRight,
   History,
@@ -20,10 +21,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { CheckInResultBadge } from "@/features/check-ins/components/check-in-badges";
-import {
-  CheckInResultOverlay,
-  type CheckInOutcome,
-} from "@/features/check-ins/components/check-in-result-overlay";
+import type { CheckInOutcome } from "@/features/check-ins/components/check-in-result-overlay";
 import { QrScanner } from "@/features/check-ins/components/qr-scanner";
 import { useCheckIn, useCheckIns } from "@/features/check-ins/queries";
 import { MemberAvatar } from "@/features/members/components/member-avatar";
@@ -35,6 +33,16 @@ import { toastError } from "@/lib/notify";
 import { playCue } from "@/lib/sound";
 import { cn } from "@/lib/utils";
 import { Link } from "@/i18n/navigation";
+
+// The full-screen result uses framer-motion (~40 KB): it is downloaded right after the desk is on
+// screen (it is always rendered, empty until the first scan), not with the page itself.
+const CheckInResultOverlay = dynamic(
+  () =>
+    import("@/features/check-ins/components/check-in-result-overlay").then(
+      (m) => m.CheckInResultOverlay,
+    ),
+  { ssr: false },
+);
 
 /** Member QR codes are 32 hexadecimal characters (see CheckInCodes on the API). */
 const CODE_PATTERN = /^[0-9a-f]{32}$/;

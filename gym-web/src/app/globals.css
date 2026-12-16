@@ -110,6 +110,17 @@ html[lang="ar"] {
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* The line moving over the QR check-in camera (CSS, so the scanner needs no animation library). */
+  --animate-qr-scan: qr-scan 2.6s ease-in-out infinite;
+  @keyframes qr-scan {
+    0%,
+    100% {
+      top: 8%;
+    }
+    50% {
+      top: 92%;
+    }
+  }
 }
 
 /*

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { motion } from "framer-motion";
 import { Camera, CameraOff, Loader2, ScanLine, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Html5Qrcode } from "html5-qrcode";
@@ -178,11 +177,8 @@ export function QrScanner({
               ].map((corner) => (
                 <span key={corner} className={cn("absolute size-10 border-white/90", corner)} />
               ))}
-              <motion.span
-                className="absolute inset-x-3 h-0.5 rounded-full bg-primary shadow-[0_0_16px_4px] shadow-primary/60"
-                animate={{ top: ["8%", "92%", "8%"] }}
-                transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
-              />
+              {/* animate-qr-scan (globals.css): top 8% -> 92% -> 8%, 2.6s, ease-in-out, forever. */}
+              <span className="absolute inset-x-3 top-[8%] h-0.5 animate-qr-scan rounded-full bg-primary shadow-[0_0_16px_4px] shadow-primary/60" />
             </div>
             <p className="absolute bottom-3 rounded-full bg-black/55 px-3 py-1 text-xs font-medium text-white backdrop-blur">
               {paused ? t("paused") : t("hint")}
