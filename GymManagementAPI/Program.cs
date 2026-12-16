@@ -113,8 +113,9 @@ app.UseStaticFiles(new StaticFileOptions
     {
         var headers = context.Context.Response.Headers;
         headers.XContentTypeOptions = "nosniff";
-        // File names are random and never reused, so a day of caching is safe.
-        headers.CacheControl = "public, max-age=86400";
+        // File names are random and never reused (a replaced photo / logo gets a new name), so browsers and CDNs
+        // may keep them for good.
+        headers.CacheControl = "public, max-age=2592000, immutable";
     },
 });
 
