@@ -51,7 +51,8 @@ test("only the Super admin sees the audit log, with old → new values", async (
     expect((await admin.api.get("/api/audit-logs", { headers: admin.headers })).status()).toBe(403);
     await logIn(page, DEMO.admin);
     await page.goto("/en/dashboard/audit-log");
-    await expect(page).toHaveURL(/\/en\/dashboard$/);
+    // English is the default locale, so its home has no /en prefix after the redirect.
+    await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByRole("link", { name: "Audit log" })).toHaveCount(0);
 
     // 3. The Super admin (fresh context).
@@ -60,7 +61,7 @@ test("only the Super admin sees the audit log, with old → new values", async (
     const owner = await context.newPage();
     await logIn(owner, SUPER_ADMIN.email, SUPER_ADMIN.password);
     await owner.getByRole("link", { name: "Audit log" }).first().click();
-    await expect(owner).toHaveURL(/\/en\/dashboard\/audit-log/);
+    await expect(owner).toHaveURL(/\/(en\/)?dashboard\/audit-log/);
     await expect(owner.getByTestId("audit-log")).toBeVisible();
 
     const row = owner.getByRole("row").filter({ hasText: "Business rules changed" }).first();
