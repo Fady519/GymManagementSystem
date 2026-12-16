@@ -1280,7 +1280,8 @@
     "notice": {
       "expired": "Your session has ended. Please log in again to continue.",
       "reset": "Your password has been changed. Log in with your new password.",
-      "activated": "Your account is ready. Log in with the password you just created."
+      "activated": "Your account is ready. Log in with the password you just created.",
+      "elsewhere": "You were signed out in another tab."
     },
     "register": {
       "metaTitle": "Create your account",
@@ -1352,6 +1353,9 @@
       "signingOut": "Signing out of the current account…",
       "invite": "You were signed out of {name} so the new account can be set up.",
       "reset": "You were signed out of {name} so this account's password can be reset."
+    },
+    "sync": {
+      "otherAccount": "You were signed out because another account signed in in this browser."
     }
   },
   "Account": {

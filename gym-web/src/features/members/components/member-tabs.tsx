@@ -490,7 +490,7 @@ export function PaymentsTab({ member }: { member: MemberResponse }) {
         paymentCol.display({
           id: "receipt",
           header: () => <span className="sr-only">{tDocs("receipt")}</span>,
-          meta: { className: "w-12 text-end" },
+          meta: { className: "w-12 text-end", card: "actions" },
           cell: ({ row }) => (
             <Button variant="ghost" size="icon" asChild>
               <Link

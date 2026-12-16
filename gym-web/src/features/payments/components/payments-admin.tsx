@@ -130,6 +130,7 @@ export function PaymentsAdmin() {
       col.columns([
         col.accessor("paidAt", {
           header: tCols("date"),
+          meta: { card: "field" },
           // Day and time on two lines, so the amount column still fits on a phone.
           cell: ({ getValue }) => (
             <div className="whitespace-nowrap">
@@ -140,6 +141,7 @@ export function PaymentsAdmin() {
         }),
         col.accessor("memberName", {
           header: tCols("member"),
+          meta: { card: "title" },
           cell: ({ row }) => (
             <Link
               href={`/dashboard/members/${row.original.memberId}?tab=payments`}
@@ -193,7 +195,7 @@ export function PaymentsAdmin() {
         col.display({
           id: "receipt",
           header: () => <span className="sr-only">{tDocs("receipt")}</span>,
-          meta: { className: "w-12 text-end" },
+          meta: { className: "w-12 text-end", card: "actions" },
           cell: ({ row }) => (
             <Button variant="ghost" size="icon" asChild>
               <Link

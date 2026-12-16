@@ -27,6 +27,14 @@ export type DataColumnMeta = {
   sortKey?: string;
   /** Classes for this column's header and cells, e.g. "text-end" or "hidden md:table-cell". */
   className?: string;
+  /**
+   * Where this column goes in the phone layout (below `md` each row is a card, not a table row):
+   * "title" = the card's heading (default: the first column), "actions" = top corner of the card,
+   * always visible (default: the column with id "actions"), "hidden" = left out of the card,
+   * "field" = a "label: value" line (default for everything else, including columns the table
+   * hides on small screens, so nothing is lost on phones).
+   */
+  card?: "title" | "actions" | "field" | "hidden";
 };
 
 /**
@@ -105,8 +113,17 @@ export function DataTable<TData extends RowData>({
 
   const rows = table.getRowModel().rows;
   const columnCount = columns.length;
+  const headers = table.getHeaderGroups()[0]?.headers ?? [];
+  const headerById = new Map(headers.map((header) => [header.column.id, header]));
+  const cardRole = (columnId: string, index: number): NonNullable<DataColumnMeta["card"]> => {
+    const role = headerById.get(columnId)?.column.columnDef.meta?.card;
+    if (role) return role;
+    if (columnId === "actions") return "actions";
+    return index === 0 ? "title" : "field";
+  };
+  const showCards = !isPending && rows.length > 0;
 
-  const handleRowClick = (event: React.MouseEvent<HTMLTableRowElement>, row: TData) => {
+  const handleRowClick = (event: React.MouseEvent<HTMLElement>, row: TData) => {
     const target = event.target as HTMLElement;
     // React events bubble through portals (menus, dialogs), so ignore clicks that didn't
     // happen inside this row's own DOM, and clicks on buttons/links inside the row.
@@ -116,7 +133,75 @@ export function DataTable<TData extends RowData>({
 
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
-      <Table aria-label={label} aria-busy={isPending || isFetching}>
+      {showCards && (
+        // Phones: one card per row (label: value lines, actions always visible) instead of a
+        // table that would scroll sideways and hide its last columns (the row menu) off screen.
+        <ul
+          aria-label={label}
+          aria-busy={isFetching}
+          className={cn("divide-y transition-opacity md:hidden", isFetching && "opacity-60")}
+        >
+          {rows.map((row) => {
+            const cells = row.getAllCells().map((cell, index) => ({
+              cell,
+              role: cardRole(cell.column.id, index),
+            }));
+            const titles = cells.filter((c) => c.role === "title");
+            const fields = cells.filter((c) => c.role === "field");
+            const actions = cells.filter((c) => c.role === "actions");
+            return (
+              <li
+                key={row.id}
+                data-slot="data-card"
+                onClick={onRowClick ? (event) => handleRowClick(event, row.original) : undefined}
+                className={cn(
+                  "flex items-start gap-2 p-4 text-sm transition-colors has-aria-expanded:bg-muted/50",
+                  onRowClick && "cursor-pointer hover:bg-muted/50",
+                )}
+              >
+                <div className="min-w-0 flex-1 space-y-3">
+                  {titles.map(({ cell }) => (
+                    <div key={cell.id} className="min-w-0 [&_*]:min-w-0">
+                      <table.FlexRender cell={cell} />
+                    </div>
+                  ))}
+                  {fields.length > 0 && (
+                    <dl className="space-y-2">
+                      {fields.map(({ cell }) => {
+                        const header = headerById.get(cell.column.id);
+                        return (
+                          <div key={cell.id} className="flex items-center justify-between gap-3">
+                            <dt className="shrink-0 text-xs font-medium text-muted-foreground">
+                              {header && !header.isPlaceholder && (
+                                <table.FlexRender header={header} />
+                              )}
+                            </dt>
+                            <dd className="flex min-w-0 justify-end text-end">
+                              <table.FlexRender cell={cell} />
+                            </dd>
+                          </div>
+                        );
+                      })}
+                    </dl>
+                  )}
+                </div>
+                {actions.length > 0 && (
+                  <div className="-me-2 -mt-1.5 flex shrink-0 items-center">
+                    {actions.map(({ cell }) => (
+                      <table.FlexRender key={cell.id} cell={cell} />
+                    ))}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <Table
+        aria-label={label}
+        aria-busy={isPending || isFetching}
+        containerClassName={cn(showCards && "hidden md:block")}
+      >
         <TableHeader className="bg-muted/40">
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id} className="hover:bg-transparent">
