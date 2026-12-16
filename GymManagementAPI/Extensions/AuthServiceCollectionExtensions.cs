@@ -6,6 +6,8 @@ using GymManagementDAL.Entities.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+using Microsoft.AspNetCore.DataProtection.StackExchangeRedis;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Identity;
@@ -50,16 +52,13 @@ namespace GymManagementAPI.Extensions
             // Tokens are encrypted with ASP.NET Core Data Protection keys. On a host without a user profile
             // (IIS / shared hosting) the keys may live only in memory, so every restart would break the pending
             // invite and reset links: "DataProtection:KeysPath" keeps them in a folder (outside wwwroot!).
-            services.AddDataProtection().SetApplicationName("GymManagementAPI");
+            // With several API instances behind a load balancer every instance must read the SAME key ring
+            // (a link made by one instance is opened on another): "DataProtection:Store" = Database or Redis.
+            // The application name is part of every protected payload, so it is the same on all instances and
+            // never changes (changing it would break the links already sent).
+            services.AddDataProtection().SetApplicationName(DataProtectionApplicationName);
             services.AddOptions<KeyManagementOptions>()
-                .Configure<IConfiguration, IWebHostEnvironment>((options, config, env) =>
-                {
-                    var keysPath = config["DataProtection:KeysPath"];
-                    if (!string.IsNullOrWhiteSpace(keysPath))
-                        options.XmlRepository = new FileSystemXmlRepository(
-                            new DirectoryInfo(Path.GetFullPath(Path.Combine(env.ContentRootPath, keysPath))),
-                            NullLoggerFactory.Instance);
-                });
+                .Configure<IServiceProvider>((options, sp) => ConfigureKeyStore(options, sp));
 
             // Link lifetimes come from the "Email" settings (reset: minutes, invite: days).
             services.AddOptions<DataProtectionTokenProviderOptions>()
@@ -143,6 +142,47 @@ namespace GymManagementAPI.Extensions
             });
 
             return services;
+        }
+
+        /// <summary>Shared by every instance (see the comment in AddAuth).</summary>
+        public const string DataProtectionApplicationName = "GymManagementAPI";
+
+        /// <summary>Redis key of the Data Protection key ring when DataProtection:Store = Redis.</summary>
+        public const string DataProtectionRedisKey = "gym:dataprotection-keys";
+
+        /// <summary>
+        /// Where the Data Protection keys live ("DataProtection:Store", read lazily so tests can switch it):
+        /// FileSystem (default) = DataProtection:KeysPath if set, otherwise the framework default;
+        /// Database = the DataProtectionKeys table; Redis = Redis:ConnectionString (must be set).
+        /// </summary>
+        private static void ConfigureKeyStore(KeyManagementOptions options, IServiceProvider sp)
+        {
+            var config = sp.GetRequiredService<IConfiguration>();
+            var store = config["DataProtection:Store"];
+
+            if (string.Equals(store, "Database", StringComparison.OrdinalIgnoreCase))
+            {
+                options.XmlRepository = new EntityFrameworkCoreXmlRepository<GymDbContext>(sp, sp.GetRequiredService<ILoggerFactory>());
+                return;
+            }
+
+            if (string.Equals(store, "Redis", StringComparison.OrdinalIgnoreCase))
+            {
+                var redis = sp.GetService<StackExchange.Redis.IConnectionMultiplexer>()
+                    ?? throw new InvalidOperationException(
+                        "DataProtection:Store is Redis but Redis:ConnectionString is not configured.");
+                options.XmlRepository = new RedisXmlRepository(() => redis.GetDatabase(), DataProtectionRedisKey);
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(store) && !string.Equals(store, "FileSystem", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"DataProtection:Store '{store}' is not supported (FileSystem, Database or Redis).");
+
+            var keysPath = config["DataProtection:KeysPath"];
+            if (!string.IsNullOrWhiteSpace(keysPath))
+                options.XmlRepository = new FileSystemXmlRepository(
+                    new DirectoryInfo(Path.GetFullPath(Path.Combine(sp.GetRequiredService<IWebHostEnvironment>().ContentRootPath, keysPath))),
+                    NullLoggerFactory.Instance);
         }
 
         /// <summary>
