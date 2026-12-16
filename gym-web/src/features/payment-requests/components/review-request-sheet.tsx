@@ -237,10 +237,17 @@ function ReviewActions({
   const [reasonError, setReasonError] = useState<string | null>(null);
   const busy = approve.isPending || reject.isPending;
 
-  /** 409s mean someone else already decided: say so, and close (the inbox is refreshed). */
+  /**
+   * 409s mean someone else already decided: say so, and close (the inbox is refreshed).
+   * HasActiveMembership is different: the request is still pending and the message says to
+   * reject it, so stay open on the Reject form.
+   */
   const onError = (title: string, error: unknown) => {
     const known = reviewErrorKey(error);
-    if (known) {
+    if (known === "hasActiveMembership") {
+      toast.error(t(`errors.${known}`));
+      setMode("reject");
+    } else if (known) {
       toast.error(t(`errors.${known}`));
       onDone();
     } else {
