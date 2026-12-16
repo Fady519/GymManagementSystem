@@ -29,6 +29,9 @@ builder.Services
     .AddApiServices()
     .AddPerformance();
 
+// Several instances behind a load balancer (Redis backplane, shared output cache, settings sync); off by default.
+builder.Services.AddScaleOut(builder.Configuration);
+
 var app = builder.Build();
 
 // Production refuses to start with a sample JWT key or a fake payment gateway (listed in one error).
