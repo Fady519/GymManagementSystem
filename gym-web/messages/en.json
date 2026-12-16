@@ -395,10 +395,16 @@
         "expiryReminderDays": {
           "label": "Expiry reminder (days before)",
           "hint": "Members get a reminder email this many days before their membership ends ({min}–{max}; 0 = off)."
+        },
+        "maxStartDelayDays": {
+          "label": "Latest start (days ahead)",
+          "hint": "When a plan is sold or paid for, it can start today or up to this many days later ({min}–{max}; 0 = always today)."
         }
       },
       "reminders": "Reminders",
-      "remindersHint": "Emails sent to members before their membership ends."
+      "remindersHint": "Emails sent to members before their membership ends.",
+      "memberships": "New memberships",
+      "membershipsHint": "How far ahead a new membership may start."
     },
     "savedIdentity": "Details saved",
     "savedTexts": "Website texts saved",
@@ -446,7 +452,7 @@
   "MemberPortal": {
     "states": {
       "membership": {
-        "Upcoming": "Starts soon",
+        "Upcoming": "Upcoming",
         "Active": "Active",
         "Frozen": "Frozen",
         "Expired": "Expired",
@@ -496,7 +502,8 @@
       "endingSoon": "Your membership ends soon. You can pay for a new plan once it has ended (one membership at a time).",
       "noneTitle": "You don't have an active membership",
       "noneBody": "Compare our plans, then pay online below or at the front desk. Your membership appears here as soon as it's activated.",
-      "compare": "Compare memberships"
+      "compare": "Compare memberships",
+      "upcomingNote": "Your membership starts on {date}. You can check in and book classes from that day."
     },
     "qr": {
       "title": "Check-in code",
@@ -832,7 +839,8 @@
       "None": "No membership",
       "Active": "Active",
       "Frozen": "Frozen",
-      "Expired": "Expired"
+      "Expired": "Expired",
+      "Upcoming": "Upcoming"
     },
     "MembershipState": {
       "Upcoming": "Upcoming",
@@ -1541,7 +1549,9 @@
       "PlanNotFound": "This plan was not found.",
       "RefundTooHigh": "The refund can't be more than the amount paid.",
       "RenewalAlreadyQueued": "The member already has a renewal waiting to start.",
-      "StillRunning": "This membership hasn't ended yet. A member can have one membership at a time: renew it after it ends."
+      "StillRunning": "This membership hasn't ended yet. A member can have one membership at a time: renew it after it ends.",
+      "StartDateInPast": "The start date can't be in the past. Choose today or a later day.",
+      "StartDateTooLate": "The start date is too far ahead. Choose a day within the range the gym allows."
     },
     "Plan": {
       "HasActiveMemberships": "This plan can't be deleted while it has active memberships. Deactivate it instead.",
@@ -2482,7 +2492,11 @@
       "previewPeriod": "Starts today and runs until {end}.",
       "previewPeriodMember": "Starts today and runs until {end}. {name} can book classes right away.",
       "done": "{name} is now a member",
-      "doneBody": "{plan} until {end}. {amount} received by {method}."
+      "doneBody": "{plan} until {end}. {amount} received by {method}.",
+      "previewPeriodFrom": "Starts on {start} and runs until {end}.",
+      "previewPeriodMemberFrom": "Starts on {start} and runs until {end}. {name} can book classes from that day.",
+      "doneUpcoming": "Membership sold to {name}",
+      "doneBodyUpcoming": "{plan} starts on {start} ({when}) and runs until {end}. {amount} received by {method}."
     },
     "renew": {
       "title": "Renew {name}",
@@ -2490,7 +2504,10 @@
       "previewToday": "starts today: {start} → {end}",
       "confirm": "Confirm renewal",
       "done": "Membership renewed",
-      "doneBody": "{name}: {plan} from {start} to {end}."
+      "doneBody": "{name}: {plan} from {start} to {end}.",
+      "descriptionPick": "Previous: {plan}, ended {end}. Choose when the new membership starts.",
+      "previewRange": "{start} → {end}",
+      "doneBodyUpcoming": "{name}: {plan} starts on {start} ({when}) and runs until {end}."
     },
     "freeze": {
       "title": "Freeze {name}'s membership",
@@ -2642,7 +2659,8 @@
       "backToQr": "Back to my QR code",
       "loadError": "We couldn't load the membership card.",
       "notFoundTitle": "Card not found",
-      "notFoundBody": "This member doesn't exist or was deleted."
+      "notFoundBody": "This member doesn't exist or was deleted.",
+      "startsOn": "Starts"
     },
     "receipt": {
       "metaTitle": "Receipt",
@@ -2882,14 +2900,16 @@
       "submit": "I've transferred {amount}",
       "sent": "Payment sent for review",
       "sentBody": "We'll check your transfer and activate your membership. You'll see the result here.",
-      "reviewHint": "Our team checks transfers during opening hours, usually within a few hours."
+      "reviewHint": "Our team checks transfers during opening hours, usually within a few hours.",
+      "sentBodyUpcoming": "We'll check your transfer. Once it's approved, your membership starts on {date}."
     },
     "online": {
       "title": "Pay securely by card",
       "body": "You'll go to the payment page to enter your card details. Your membership is activated automatically after a successful payment.",
       "button": "Pay {amount} by card",
       "redirecting": "Opening the payment page…",
-      "error": "Couldn't start the online payment"
+      "error": "Couldn't start the online payment",
+      "startsOn": "Your membership starts on {date} once the payment goes through."
     },
     "open": {
       "title": "Your payment is waiting for review",
@@ -2907,7 +2927,8 @@
       "cancelConfirmBody": "Staff won't review it anymore. If you already transferred the money, please keep the transfer number and contact the reception desk.",
       "cancelConfirm": "Cancel request",
       "cancelled": "Payment request cancelled",
-      "cancelError": "Couldn't cancel the request"
+      "cancelError": "Couldn't cancel the request",
+      "startsOn": "Starts"
     },
     "errors": {
       "methodNotAvailable": "This payment method isn't available anymore. Please choose another one.",
@@ -2920,7 +2941,9 @@
       "planNotFound": "This plan isn't on sale anymore. Please choose another one.",
       "proofType": "Only JPG, PNG or WEBP images are allowed.",
       "proofSize": "The screenshot is larger than 5 MB. Please choose a smaller one.",
-      "hasActiveMembership": "You already have a membership that hasn't ended yet. You can pay for a new plan after it ends."
+      "hasActiveMembership": "You already have a membership that hasn't ended yet. You can pay for a new plan after it ends.",
+      "startDateInPast": "The start date can't be in the past. Please choose today or a later day.",
+      "startDateTooLate": "That start date is too far ahead. Please choose an earlier day."
     },
     "copy": {
       "copy": "Copy",
@@ -2960,7 +2983,8 @@
       "viewProof": "Screenshot",
       "proofTitle": "Transfer screenshot",
       "proofBody": "{plan}, sent on {date}.",
-      "rejectedReason": "Reason: {reason}"
+      "rejectedReason": "Reason: {reason}",
+      "start": "Starts"
     },
     "sandbox": {
       "title": "Test payment page",
@@ -2987,7 +3011,9 @@
     "active": {
       "title": "You already have a membership",
       "body": "A member can have one plan at a time. Your current membership ends on {date}; you can pay for a new plan after that.",
-      "back": "Back to my membership"
+      "back": "Back to my membership",
+      "upcomingTitle": "Your membership starts soon",
+      "upcomingBody": "A member can have one plan at a time. Your {plan} starts on {date} and runs until {end}; you can pay for a new plan after it ends."
     }
   },
   "PaymentRequests": {
@@ -3017,7 +3043,8 @@
       "method": "Method & reference",
       "proof": "Screenshot",
       "status": "Status",
-      "actions": "Actions"
+      "actions": "Actions",
+      "start": "Starts"
     },
     "hasProof": "Has a screenshot",
     "approvedBy": "by {name}",
@@ -3078,7 +3105,9 @@
         "notPendingReview": "This request isn't waiting for review anymore (the member may have cancelled it). The list was refreshed.",
         "notFound": "This request doesn't exist anymore. The list was refreshed.",
         "hasActiveMembership": "This member already has a membership that hasn't ended yet (one membership at a time), so this request can't be approved now. Reject it with a reason, or approve it after the current membership ends."
-      }
+      },
+      "startsOn": "Start date",
+      "approvedBodyUpcoming": "{name}'s {plan} membership starts on {date} ({amount})."
     }
   },
   "Notifications": {
@@ -3219,5 +3248,37 @@
       "Trainer_Deleted": "Trainer deleted",
       "Session_Cancelled": "Class cancelled"
     }
+  },
+  "StartDate": {
+    "label": "Start date",
+    "hint": "{count, plural, =0 {The membership starts today.} one {Today or tomorrow at the latest.} other {Today or any day in the next # days.}}",
+    "memberHint": "Pick when you want to start. If your payment is approved after that day, the membership starts on the day it's approved.",
+    "quickPicks": "Quick picks",
+    "chips": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "in3Days": "+3 days",
+      "inWeek": "+1 week"
+    },
+    "startsToday": "Starts today",
+    "startsInOn": "{count, plural, one {Starts tomorrow, {date}} other {Starts in # days, on {date}}}",
+    "startsIn": "{count, plural, =0 {Starts today} one {Starts tomorrow} other {Starts in # days}}",
+    "endsOn": "ends on {date}",
+    "startsOn": "Starts on {date}",
+    "errors": {
+      "required": "Choose the start date.",
+      "past": "The start date can't be in the past.",
+      "tooLate": "{count, plural, =0 {The membership can only start today.} one {The start date can be at most 1 day from today.} other {The start date can be at most # days from today.}}"
+    },
+    "request": {
+      "label": "Starts",
+      "startsOn": "Starts on {date}",
+      "started": "Started on {date}",
+      "asap": "Starts as soon as it's approved",
+      "requested": "Requested start: {date}",
+      "requestedPastStaff": "Requested {date} — will start today when approved",
+      "requestedPastMember": "Requested {date} — starts on the day it's approved"
+    },
+    "inDays": "{count, plural, =0 {today} one {tomorrow} other {in # days}}"
   }
 }

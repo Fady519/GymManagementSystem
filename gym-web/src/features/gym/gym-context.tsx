@@ -37,6 +37,7 @@ export const DEFAULT_RULES: BusinessRulesDto = {
   maxFreezeDays: 30,
   maxTotalFreezeDays: 30,
   expiryReminderDays: 3,
+  maxStartDelayDays: 30,
 };
 
 /** The full public settings, or null when the API couldn't be reached. */

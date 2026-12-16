@@ -44,6 +44,11 @@ export function useFormat() {
        */
       percent: (value: number) => isolateLtr(`${formatNumber(value, locale)}%`),
       date: (utc: string | Date) => formatDate(utc, zone),
+      /**
+       * A plain calendar day "YYYY-MM-DD" (a DateOnly from the API or an <input type="date"> value),
+       * e.g. "7 Oct 2026". No time zone math: the day is shown as it is.
+       */
+      plainDate: (date: string) => formatDate(`${date}T00:00:00Z`, { locale, timeZone: "UTC" }),
       dateTime: (utc: string | Date) => formatDateTime(utc, zone),
       day: (utc: string | Date) => formatDay(utc, zone),
       longDay: (utc: string | Date) => formatLongDay(utc, zone),

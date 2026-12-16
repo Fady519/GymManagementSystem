@@ -49,6 +49,7 @@ export const RULE_LIMITS = {
   maxFreezeDays: { min: 1, max: 90 },
   maxTotalFreezeDays: { min: 1, max: 180 },
   expiryReminderDays: { min: 0, max: 30 },
+  maxStartDelayDays: { min: 0, max: 365 },
 } as const satisfies Record<keyof BusinessRulesDto, { min: number; max: number }>;
 
 export const RULE_FIELDS = Object.keys(RULE_LIMITS) as (keyof BusinessRulesDto)[];
@@ -416,6 +417,7 @@ export function rulesSchema(t: ErrorText, tValidation: ValidationText) {
       maxFreezeDays: field("maxFreezeDays"),
       maxTotalFreezeDays: field("maxTotalFreezeDays"),
       expiryReminderDays: field("expiryReminderDays"),
+      maxStartDelayDays: field("maxStartDelayDays"),
     })
     .superRefine((v, ctx) => {
       if (Number(v.maxSessionMinutes) < Number(v.minSessionMinutes)) {
@@ -450,6 +452,7 @@ export function toRulesValues(r: BusinessRulesDto): RulesValues {
     maxFreezeDays: String(r.maxFreezeDays),
     maxTotalFreezeDays: String(r.maxTotalFreezeDays),
     expiryReminderDays: String(r.expiryReminderDays),
+    maxStartDelayDays: String(r.maxStartDelayDays),
   };
 }
 
@@ -463,6 +466,7 @@ export function toRulesRequest(v: RulesValues): BusinessRulesDto {
     maxFreezeDays: Number(v.maxFreezeDays),
     maxTotalFreezeDays: Number(v.maxTotalFreezeDays),
     expiryReminderDays: Number(v.expiryReminderDays),
+    maxStartDelayDays: Number(v.maxStartDelayDays),
   };
 }
 
