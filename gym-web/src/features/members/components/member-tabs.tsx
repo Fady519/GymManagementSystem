@@ -40,7 +40,7 @@ import { BookingStatusBadge } from "@/features/sessions/components/session-badge
 import { useDialogState } from "@/hooks/use-dialog-state";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
-import { ageOn } from "@/lib/validation";
+import { ageOn } from "@/lib/person";
 import { cn } from "@/lib/utils";
 import type { MemberResponse, MembershipResponse, PaymentResponse } from "@/types";
 import { Link } from "@/i18n/navigation";

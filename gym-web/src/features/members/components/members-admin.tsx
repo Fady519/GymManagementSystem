@@ -30,7 +30,7 @@ import { useDialogState } from "@/hooks/use-dialog-state";
 import { useFormat } from "@/hooks/use-format";
 import { pageSizeFrom, useClampPage, useListParams } from "@/hooks/use-list-params";
 import { toastError } from "@/lib/notify";
-import { GENDERS } from "@/lib/validation";
+import { GENDERS } from "@/lib/person";
 import type { Gender, MemberListItem, MemberMembershipState, MemberSortBy } from "@/types";
 import { Link, useRouter } from "@/i18n/navigation";
 

@@ -1,5 +1,6 @@
 import type { useTranslations } from "next-intl";
 import { z } from "zod";
+import { BLOOD_TYPES, GENDERS, ageOn } from "@/lib/person";
 
 /**
  * Form rules shared by many forms. They mirror the API validators (GymManagementBLL/Validators),
@@ -24,20 +25,8 @@ export const NAME_PATTERN = /^[\p{L}\s.'-]+$/u;
 /** Egyptian mobile: 010 / 011 / 012 / 015 + 8 digits. */
 export const PHONE_PATTERN = /^01[0125][0-9]{8}$/;
 
-/** Same list as HealthRecordDtoValidator.BloodTypes. */
-export const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
-
-export const GENDERS = ["Male", "Female"] as const;
-
-/** Age in whole years on today's date, from a "yyyy-mm-dd" string. */
-export function ageOn(today: Date, isoDate: string): number {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  let age = today.getFullYear() - year;
-  const birthdayPassed =
-    today.getMonth() + 1 > month || (today.getMonth() + 1 === month && today.getDate() >= day);
-  if (!birthdayPassed) age--;
-  return age;
-}
+// Blood types, genders and ageOn live in lib/person (no zod) for pages without forms.
+export { BLOOD_TYPES, GENDERS, ageOn };
 
 /**
  * Address and health record are optional on the API. In the forms they are "all or nothing":
