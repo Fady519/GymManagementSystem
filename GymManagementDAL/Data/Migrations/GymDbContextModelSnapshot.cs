@@ -834,6 +834,63 @@ namespace GymManagementDAL.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GymManagementDAL.Entities.Notification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("Link")
+                        .HasMaxLength(300)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.ToTable("Notifications");
+                });
+
+            modelBuilder.Entity("GymManagementDAL.Entities.NotificationRead", b =>
+                {
+                    b.Property<int>("NotificationId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ReadAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("NotificationId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("NotificationReads");
+                });
+
             modelBuilder.Entity("GymManagementDAL.Entities.OpeningHours", b =>
                 {
                     b.Property<int>("Id")
@@ -1624,6 +1681,25 @@ namespace GymManagementDAL.Data.Migrations
                     b.Navigation("Membership");
                 });
 
+            modelBuilder.Entity("GymManagementDAL.Entities.NotificationRead", b =>
+                {
+                    b.HasOne("GymManagementDAL.Entities.Notification", "Notification")
+                        .WithMany("Reads")
+                        .HasForeignKey("NotificationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GymManagementDAL.Entities.Identity.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Notification");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("GymManagementDAL.Entities.Payment", b =>
                 {
                     b.HasOne("GymManagementDAL.Entities.Membership", "Membership")
@@ -1824,6 +1900,11 @@ namespace GymManagementDAL.Data.Migrations
                     b.Navigation("Freezes");
 
                     b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("GymManagementDAL.Entities.Notification", b =>
+                {
+                    b.Navigation("Reads");
                 });
 
             modelBuilder.Entity("GymManagementDAL.Entities.Plan", b =>
