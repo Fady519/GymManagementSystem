@@ -52,7 +52,8 @@
     "account": "إعدادات الحساب",
     "reports": "التقارير",
     "payForPlan": "ادفع اشتراكك",
-    "paymentRequests": "طلبات الدفع"
+    "paymentRequests": "طلبات الدفع",
+    "auditLog": "سجل التدقيق"
   },
   "Areas": {
     "admin": "إدارة النادي",
@@ -3120,6 +3121,103 @@
       "BookingCreated": "حجز {name} حصة {category} ({time}).",
       "BookingCancelled": "ألغى {name} حجز حصة {category} ({time}).",
       "MembershipExpiringToday": "ينتهي اليوم اشتراك {name} في {plan}."
+    }
+  },
+  "AuditLog": {
+    "title": "سجل التدقيق",
+    "description": "الإجراءات الحساسة التي قام بها الموظفون: الاستردادات والإلغاءات وتغيير الأسعار والإعدادات والحسابات والموافقات.",
+    "count": "{count, plural, =0 {لا توجد سجلات لهذه الفلاتر} one {سجل واحد} two {سجلان} few {# سجلات} many {# سجلًا} other {# سجل}}",
+    "itemLabel": "سجلات التدقيق",
+    "system": "النظام",
+    "openDetails": "تفاصيل «{action}» بتاريخ {date}",
+    "loadError": "تعذّر تحميل سجل التدقيق",
+    "forbidden": {
+      "title": "للمدير العام فقط",
+      "description": "سجل التدقيق هو متابعة المالك لإجراءات الموظفين، ولا يفتحه إلا المدير العام."
+    },
+    "columns": {
+      "time": "الوقت",
+      "action": "الإجراء",
+      "actor": "بواسطة",
+      "record": "السجل",
+      "details": "التفاصيل"
+    },
+    "ranges": {
+      "today": "اليوم",
+      "7d": "آخر 7 أيام",
+      "30d": "آخر 30 يومًا",
+      "all": "كل الفترات",
+      "custom": "تواريخ مخصّصة"
+    },
+    "filters": {
+      "period": "الفترة",
+      "from": "من",
+      "to": "إلى",
+      "toLabel": "إلى",
+      "action": "الإجراء",
+      "allActions": "جميع الإجراءات",
+      "record": "نوع السجل",
+      "allRecords": "جميع السجلات",
+      "actor": "اسم الموظف أو بريده",
+      "search": "ابحث في الملخص",
+      "reset": "إعادة ضبط الفلاتر",
+      "badRange": "يجب أن يكون تاريخ النهاية في يوم البداية أو بعده.",
+      "recordOnly": "يُعرض سجل {record} فقط."
+    },
+    "empty": {
+      "title": "لم يُسجَّل شيء بعد",
+      "description": "ستظهر هنا الاستردادات وتغييرات الأسعار والإعدادات وغيرها من الإجراءات الحساسة.",
+      "filteredTitle": "لا توجد سجلات مطابقة",
+      "filtered": "جرّب فترة أخرى أو امسح الفلاتر."
+    },
+    "details": {
+      "title": "سجل تدقيق",
+      "actor": "بواسطة",
+      "email": "البريد الإلكتروني",
+      "ip": "عنوان IP",
+      "record": "السجل",
+      "changes": "ما الذي تغيّر",
+      "noChanges": "لم تُسجَّل قيم حقول لهذا الإجراء.",
+      "becomes": "تصبح",
+      "hidden": "مخفي",
+      "empty": "فارغ",
+      "recordHistory": "عرض السجل الكامل لهذا العنصر"
+    },
+    "entities": {
+      "Membership": "اشتراك",
+      "Plan": "باقة",
+      "GymSettings": "إعدادات النادي",
+      "User": "حساب",
+      "PaymentRequest": "طلب دفع",
+      "Member": "عضو",
+      "Trainer": "مدرب",
+      "Session": "حصة"
+    },
+    "actions": {
+      "Membership_Cancelled": "إلغاء اشتراك",
+      "Membership_Refunded": "استرداد مبلغ اشتراك",
+      "Membership_Frozen": "تجميد اشتراك",
+      "Membership_Unfrozen": "إلغاء تجميد اشتراك",
+      "Plan_Created": "إنشاء باقة",
+      "Plan_Updated": "تعديل باقة",
+      "Plan_PriceChanged": "تغيير سعر باقة",
+      "Plan_Activated": "تفعيل باقة",
+      "Plan_Deactivated": "إيقاف باقة",
+      "Plan_Deleted": "حذف باقة",
+      "Settings_GymUpdated": "تغيير بيانات النادي",
+      "Settings_HoursUpdated": "تغيير مواعيد العمل",
+      "Settings_RulesUpdated": "تغيير قواعد العمل",
+      "Settings_PaymentsUpdated": "تغيير طرق الدفع",
+      "Settings_BrandingUpdated": "تغيير الشعار أو صورة الموقع",
+      "User_Created": "إنشاء حساب مدير",
+      "User_Disabled": "تعطيل حساب",
+      "User_Enabled": "تفعيل حساب",
+      "User_TemporaryPasswordSet": "تعيين كلمة مرور مؤقتة",
+      "PaymentRequest_Approved": "قبول طلب دفع",
+      "PaymentRequest_Rejected": "رفض طلب دفع",
+      "Member_Deleted": "حذف عضو",
+      "Trainer_Deleted": "حذف مدرب",
+      "Session_Cancelled": "إلغاء حصة"
     }
   }
 }

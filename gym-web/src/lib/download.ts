@@ -1,8 +1,13 @@
 import { apiClient } from "@/lib/api-client";
 import type { ExportFormat } from "@/types";
 
-/** The lists the API can export (GET /api/exports/{name}). "report" is Excel only (the reports page). */
-export type ExportName = "members" | "memberships" | "payments" | "check-ins" | "report";
+/**
+ * The lists the API can export (GET /api/exports/{name}). "report" is Excel only (the reports page).
+ * "audit-log" lives with its own controller (Super admin only): GET /api/audit-logs/export.
+ */
+export type ExportName = "members" | "memberships" | "payments" | "check-ins" | "report" | "audit-log";
+
+const EXPORT_URLS: Partial<Record<ExportName, string>> = { "audit-log": "/api/audit-logs/export" };
 
 type ParamValue = string | number | boolean | null | undefined;
 
@@ -36,7 +41,7 @@ export async function downloadExport(
     if (value !== null && value !== undefined && value !== "") params[key] = value;
   }
 
-  const response = await apiClient.get<Blob>(`/api/exports/${name}`, {
+  const response = await apiClient.get<Blob>(EXPORT_URLS[name] ?? `/api/exports/${name}`, {
     params,
     responseType: "blob",
   });

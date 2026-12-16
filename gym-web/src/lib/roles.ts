@@ -39,7 +39,7 @@ export function roleKey(roles: readonly string[]): "superAdmin" | "admin" | "tra
 }
 
 /** Admin pages only the Super admin may open (a normal Admin is sent back to /dashboard). */
-const SUPER_ADMIN_ONLY_PATHS = ["/dashboard/users"];
+const SUPER_ADMIN_ONLY_PATHS = ["/dashboard/users", "/dashboard/audit-log"];
 
 export function isSuperAdminOnlyPath(pathname: string): boolean {
   return SUPER_ADMIN_ONLY_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));

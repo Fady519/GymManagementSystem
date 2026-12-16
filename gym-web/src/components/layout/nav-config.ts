@@ -14,6 +14,7 @@ import {
   QrCode,
   Receipt,
   ScanLine,
+  ScrollText,
   Settings2,
   ShieldCheck,
   Tags,
@@ -68,6 +69,7 @@ export const AREA_NAV: Record<Area, NavItem[]> = {
     { href: "/dashboard/categories", label: "categories", icon: Tags },
     { href: "/dashboard/settings", label: "gymSettings", icon: Settings2 },
     { href: "/dashboard/users", label: "accounts", icon: ShieldCheck, superAdminOnly: true },
+    { href: "/dashboard/audit-log", label: "auditLog", icon: ScrollText, superAdminOnly: true },
   ],
   trainer: [
     // A class roster (/trainer/classes/5) is opened from "My schedule", so that link stays highlighted.

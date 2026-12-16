@@ -165,6 +165,12 @@ export type CreatedUserResponse = Schemas["CreatedUserResponse"];
 export type InviteResponse = Schemas["InviteResponse"];
 export type TemporaryPasswordRequest = Schemas["TemporaryPasswordRequest"];
 
+// Audit log (Super admin only)
+export type AuditLogResponse = Schemas["AuditLogResponse"];
+export type AuditLogResponsePagedResult = Schemas["AuditLogResponsePagedResult"];
+export type AuditLogFiltersResponse = Schemas["AuditLogFiltersResponse"];
+export type AuditChange = Schemas["AuditChange"];
+
 // My account (every role)
 export type AccountProfileResponse = Schemas["AccountProfileResponse"];
 export type UpdateAccountProfileRequest = Schemas["UpdateAccountProfileRequest"];
