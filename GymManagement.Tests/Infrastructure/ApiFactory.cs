@@ -23,8 +23,13 @@ namespace GymManagement.Tests.Infrastructure
     /// </summary>
     public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
-        public const string ConnectionString =
-            "Server=.;Database=GymManagement_Tests;Trusted_Connection=true;TrustServerCertificate=true";
+        /// <summary>
+        /// GymManagement_Tests by default. Set GYM_TEST_DB to use another database name, so two test runs on the
+        /// same machine (e.g. two branches or two people) don't drop each other's database.
+        /// </summary>
+        public static readonly string ConnectionString =
+            $"Server=.;Database={Environment.GetEnvironmentVariable("GYM_TEST_DB") is { Length: > 0 } db ? db : "GymManagement_Tests"};" +
+            "Trusted_Connection=true;TrustServerCertificate=true";
 
         public const string SuperAdminEmail = "superadmin@test.com";
         public const string DefaultPassword = "Test@12345";
@@ -61,6 +66,10 @@ namespace GymManagement.Tests.Infrastructure
 
                     // The daily reminder job stays off; tests call IMembershipReminderService themselves.
                     ["Reminders:Enabled"] = "false",
+
+                    // The public output cache is off in tests (they change data behind the API's back);
+                    // PublicCacheTests switch it on.
+                    ["Caching:PublicSeconds"] = "0",
                 }));
 
             // Emails stay in memory (Emails property) instead of going to an SMTP server.
