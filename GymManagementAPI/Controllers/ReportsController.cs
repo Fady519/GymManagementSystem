@@ -9,6 +9,7 @@ namespace GymManagementAPI.Controllers
     /// <summary>The admin reports page (admins only). Excel: GET /api/exports/report with the same dates.</summary>
     [Route("api/reports")]
     [Authorize(Policy = AppPolicies.AdminAccess)]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(AppPolicies.ExpensiveRateLimit)]
     public sealed class ReportsController(IReportService reportService) : ApiControllerBase
     {
         /// <summary>

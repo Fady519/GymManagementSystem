@@ -20,7 +20,7 @@ Total: 148 endpoints.
 | GET | `/api/analytics/top-categories` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/audit-logs` | SuperAdminOnly | SuperAdmin |  |
 | GET | `/api/audit-logs/actions` | SuperAdminOnly | SuperAdmin |  |
-| GET | `/api/audit-logs/export` | SuperAdminOnly | SuperAdmin |  |
+| GET | `/api/audit-logs/export` | SuperAdminOnly | SuperAdmin | expensive |
 | POST | `/api/auth/accept-invite` | Anonymous |  | auth |
 | POST | `/api/auth/change-password` | Any logged-in user |  |  |
 | POST | `/api/auth/forgot-password` | Anonymous |  | auth |
@@ -40,11 +40,11 @@ Total: 148 endpoints.
 | PUT | `/api/categories/{id:int}` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/check-ins` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/check-ins` | AdminAccess | SuperAdmin, Admin |  |
-| GET | `/api/exports/check-ins` | AdminAccess | SuperAdmin, Admin |  |
-| GET | `/api/exports/members` | AdminAccess | SuperAdmin, Admin |  |
-| GET | `/api/exports/memberships` | AdminAccess | SuperAdmin, Admin |  |
-| GET | `/api/exports/payments` | AdminAccess | SuperAdmin, Admin |  |
-| GET | `/api/exports/report` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/exports/check-ins` | AdminAccess | SuperAdmin, Admin | expensive |
+| GET | `/api/exports/members` | AdminAccess | SuperAdmin, Admin | expensive |
+| GET | `/api/exports/memberships` | AdminAccess | SuperAdmin, Admin | expensive |
+| GET | `/api/exports/payments` | AdminAccess | SuperAdmin, Admin | expensive |
+| GET | `/api/exports/report` | AdminAccess | SuperAdmin, Admin | expensive |
 | GET | `/api/me` | MemberAccess | Member |  |
 | PUT | `/api/me` | MemberAccess | Member |  |
 | GET | `/api/me/bookings` | MemberAccess | Member |  |
@@ -114,7 +114,7 @@ Total: 148 endpoints.
 | GET | `/api/public/rules` | Anonymous |  |  |
 | GET | `/api/public/stats` | Anonymous |  |  |
 | GET | `/api/public/trainers` | Anonymous |  |  |
-| GET | `/api/reports` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/reports` | AdminAccess | SuperAdmin, Admin | expensive |
 | GET | `/api/sessions` | Anonymous |  |  |
 | POST | `/api/sessions` | AdminAccess | SuperAdmin, Admin |  |
 | DELETE | `/api/sessions/{id:int}` | AdminAccess | SuperAdmin, Admin |  |

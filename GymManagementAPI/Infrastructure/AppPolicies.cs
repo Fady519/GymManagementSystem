@@ -32,5 +32,11 @@ namespace GymManagementAPI.Infrastructure
         /// web app calls refresh on every full page load, so it needs a higher limit than login.
         /// </summary>
         public const string RefreshRateLimit = "refresh";
+
+        /// <summary>
+        /// Rate limiting policy for the expensive reads (reports, Excel / CSV exports): per signed-in user, so one
+        /// account (or a stolen token) can't keep the database busy.
+        /// </summary>
+        public const string ExpensiveRateLimit = "expensive";
     }
 }

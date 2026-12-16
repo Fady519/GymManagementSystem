@@ -139,6 +139,21 @@ namespace GymManagementAPI.Extensions
                 // so sharing the login bucket would sign people out after a few reloads.
                 options.AddPolicy(AppPolicies.RefreshRateLimit, httpContext =>
                     PerIpPerMinute(httpContext, "refresh", "RateLimiting:RefreshPermitLimit", defaultLimit: 60));
+
+                // Reports and exports scan a lot of rows: per user (falls back to the IP), 20 a minute by default.
+                options.AddPolicy(AppPolicies.ExpensiveRateLimit, httpContext =>
+                {
+                    var config = httpContext.RequestServices.GetRequiredService<IConfiguration>();
+                    var userId = httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                                 ?? httpContext.User.FindFirst("sub")?.Value;
+                    var key = userId is not null ? "user:" + userId : "ip:" + (httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+                    return RateLimitPartition.GetFixedWindowLimiter($"expensive:{key}", _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = config.GetValue("RateLimiting:ExpensivePermitLimit", 20),
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                    });
+                });
             });
 
             return services;

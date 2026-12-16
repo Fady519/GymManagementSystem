@@ -17,6 +17,7 @@ namespace GymManagementAPI.Controllers
     /// </summary>
     [Route("api/exports")]
     [Authorize(Policy = AppPolicies.AdminAccess)]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(AppPolicies.ExpensiveRateLimit)]
     public sealed class ExportsController(ExportService exportService) : ApiControllerBase
     {
         [HttpGet("members")]

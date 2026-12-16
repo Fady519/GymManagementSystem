@@ -31,6 +31,7 @@ namespace GymManagementAPI.Controllers
 
         /// <summary>The filtered log as Excel (default) or CSV (paging ignored).</summary>
         [HttpGet("export")]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(AppPolicies.ExpensiveRateLimit)]
         [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, TableExporter.XlsxContentType, "text/csv")]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
         public async Task<IActionResult> Export([FromQuery] AuditLogQuery query, CancellationToken ct, [FromQuery] ExportFormat format = ExportFormat.Xlsx)
