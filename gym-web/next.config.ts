@@ -10,6 +10,22 @@ const apiUrl = process.env.API_URL ?? "https://localhost:7080";
 
 const isProd = process.env.NODE_ENV === "production";
 
+// The API's public address for the browser's DIRECT connection to the live notifications hub
+// (/hubs/notifications): Vercel's rewrites can't carry WebSockets. Normally the same host as API_URL,
+// so that is the default; set NEXT_PUBLIC_API_DIRECT_URL when the browser must use another address.
+// Inlined into the client bundle at build time (see `env` below and src/lib/api-direct.ts).
+const apiDirectUrl = (process.env.NEXT_PUBLIC_API_DIRECT_URL || apiUrl).trim().replace(/\/+$/, "");
+
+/** "https://api.example.com wss://api.example.com" (or http/ws locally), for connect-src. */
+function hubSources(url: string): string {
+  try {
+    const origin = new URL(url).origin;
+    return `${origin} ${origin.replace(/^http/, "ws")}`;
+  } catch {
+    return "";
+  }
+}
+
 /**
  * Content-Security-Policy for every page.
  *
@@ -24,6 +40,8 @@ const isProd = process.env.NODE_ENV === "production";
  * - Everything the browser loads is same-origin: /api and /uploads go through the rewrites below,
  *   fonts are self-hosted (next/font + public/fonts), images are /uploads, /_next/image or data:
  *   previews of picked photos. blob: covers object URLs (Excel/CSV downloads).
+ * - connect-src also allows the API origin itself (https + wss), and nothing else: the staff live
+ *   notifications hub connects there directly (WebSockets, with SSE / long-polling fallback).
  * - frame-src: the click-to-load Google Maps embed (contact section).
  * - media-src: the QR scanner shows the camera via video.srcObject (allowed by 'self' + blob:).
  */
@@ -33,7 +51,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  `connect-src 'self' ${hubSources(apiDirectUrl)}`.trim(),
   "frame-src https://www.google.com https://google.com https://maps.google.com",
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
@@ -69,6 +87,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  env: { NEXT_PUBLIC_API_DIRECT_URL: apiDirectUrl },
   turbopack: {
     rules: {
       "*.css": {

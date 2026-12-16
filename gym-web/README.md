@@ -37,6 +37,16 @@ so the Next.js server can forward `/api/*` to `https://localhost:7080`.
 The browser only calls its own origin (`/api/...`). `next.config.ts` rewrites those calls to the API
 (`API_URL`, default `https://localhost:7080`). One origin means no CORS and the refresh-token cookie is first-party.
 
+The one exception is the **live staff notifications** hub (SignalR, `/hubs/notifications`): Vercel's
+rewrites can't carry WebSockets, so the browser of an Admin / Super admin connects straight to the API
+host at `NEXT_PUBLIC_API_DIRECT_URL` (defaults to `API_URL`; e.g. `https://gymmanagementsystem54.runasp.net`
+in production, `https://localhost:7080` locally). It is read at **build time**: it is inlined into the
+bundle and its origin (`https://` + `wss://`) is the only extra entry in the CSP `connect-src`. The API
+allows CORS for the hub only, from `Email:FrontendBaseUrl` and `Security:AllowedOrigins`. SignalR
+negotiates WebSockets first and falls back to Server-Sent Events, then long polling. Members, trainers
+and visitors never open the connection. Locally, the browser must trust the ASP.NET dev certificate
+(`dotnet dev-certs https --trust`).
+
 ## Folder structure
 
 ```
