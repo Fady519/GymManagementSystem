@@ -22,6 +22,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { useAuth } from "@/features/auth/hooks";
 import { MembershipStateBadge } from "@/components/shared/membership-state-badge";
+import { StartsOnNote } from "@/features/memberships/components/starts-on-note";
 import {
   useMyMemberships,
   useMyQrCode,
@@ -45,8 +46,11 @@ export function MemberQrCard() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // The membership that decides if the door opens today (active or frozen), if any.
-  const current = memberships.data?.find((m) => m.state === "Active" || m.state === "Frozen");
+  // The membership that decides if the door opens today (active or frozen), otherwise the one
+  // that hasn't started yet (shown with its start day).
+  const current =
+    memberships.data?.find((m) => m.state === "Active" || m.state === "Frozen") ??
+    memberships.data?.find((m) => m.state === "Upcoming");
 
   const copy = async (code: string) => {
     await navigator.clipboard.writeText(code);
@@ -98,10 +102,15 @@ export function MemberQrCard() {
             <div className="mt-1 flex items-center justify-between gap-3">
               <p className="truncate text-lg font-bold">{user?.fullName}</p>
               {current && (
-                <MembershipStateBadge
-                  state={current.state}
-                  className="border-white/30 bg-white/15 text-white"
-                />
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <MembershipStateBadge
+                    state={current.state}
+                    className="border-white/30 bg-white/15 text-white"
+                  />
+                  {current.state === "Upcoming" && (
+                    <StartsOnNote startsAt={current.startDate} className="text-white/80" />
+                  )}
+                </div>
               )}
             </div>
           </div>

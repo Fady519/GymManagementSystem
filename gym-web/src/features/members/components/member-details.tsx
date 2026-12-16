@@ -39,6 +39,7 @@ import { HealthRecordSheet } from "@/features/members/components/health-record-s
 import { MemberAvatar } from "@/features/members/components/member-avatar";
 import { MemberEditSheet } from "@/features/members/components/member-edit-sheet";
 import { MemberStateBadge } from "@/features/members/components/member-state-badge";
+import { StartsOnNote } from "@/features/memberships/components/starts-on-note";
 import {
   BookingsTab,
   HealthTab,
@@ -291,6 +292,9 @@ function MemberProfile({ member }: { member: MemberResponse }) {
                 <bdi>{member.name}</bdi>
               </h1>
               <MemberStateBadge state={member.membershipState} />
+              {member.membershipState === "Upcoming" && member.upcomingStartsAt && (
+                <StartsOnNote startsAt={member.upcomingStartsAt} className="text-sm" />
+              )}
               {member.hasAccount && (
                 <Badge
                   variant="outline"

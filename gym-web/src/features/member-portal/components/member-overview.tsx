@@ -140,8 +140,14 @@ function MembershipCard({
         </div>
       )}
 
-      {(shown.state === "Frozen" || (current && upcoming) || endingSoon) && (
+      {(shown.state === "Frozen" || (current && upcoming) || endingSoon || isUpcoming) && (
         <div className="relative mt-6 flex flex-col gap-2 border-t border-white/15 pt-4 text-sm text-white/85">
+          {isUpcoming && (
+            <p className="flex items-center gap-2" data-testid="membership-upcoming-note">
+              <CalendarCheck2 className="size-4 shrink-0" />
+              {t("upcomingNote", { date: f.date(shown.startDate) })}
+            </p>
+          )}
           {shown.state === "Frozen" && shown.frozenUntil && (
             <p className="flex items-center gap-2">
               <Snowflake className="size-4 shrink-0" />

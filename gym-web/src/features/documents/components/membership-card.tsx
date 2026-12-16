@@ -84,6 +84,14 @@ export function MembershipCard({
                 {plan ? <bdi>{plan}</bdi> : t("noPlan")}
               </dd>
             </div>
+            {card.membershipState === "Upcoming" && card.membershipStartDate && (
+              <div className="flex min-w-0 gap-[1.2mm]">
+                <dt className="shrink-0 text-muted-foreground">{t("startsOn")}</dt>
+                <dd className="min-w-0 truncate font-semibold">
+                  {f.date(card.membershipStartDate)}
+                </dd>
+              </div>
+            )}
             <div className="flex min-w-0 gap-[1.2mm]">
               <dt className="shrink-0 text-muted-foreground">{t("validUntil")}</dt>
               <dd className="min-w-0 truncate font-semibold">

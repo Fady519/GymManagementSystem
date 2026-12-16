@@ -17,6 +17,7 @@ import { ExportButton } from "@/components/shared/export-button";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { MembershipStateBadge } from "@/components/shared/membership-state-badge";
+import { StartsOnNote } from "@/features/memberships/components/starts-on-note";
 import { MemberAvatar } from "@/features/members/components/member-avatar";
 import { isolate } from "@/lib/bidi";
 import { useMembershipActions } from "@/features/memberships/components/membership-actions";
@@ -194,6 +195,9 @@ export function MembershipsAdmin() {
           cell: ({ row }) => (
             <div className="flex flex-col items-start gap-1">
               <MembershipStateBadge state={row.original.state} />
+              {row.original.state === "Upcoming" && (
+                <StartsOnNote startsAt={row.original.startDate} />
+              )}
               {row.original.frozenUntil && (
                 <span className="text-xs text-muted-foreground">
                   {tCols("frozenUntil", { date: f.date(row.original.frozenUntil) })}

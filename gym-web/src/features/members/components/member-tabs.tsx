@@ -31,6 +31,7 @@ import {
   useMemberPayments,
 } from "@/features/members/queries";
 import { MembershipStateBadge } from "@/components/shared/membership-state-badge";
+import { StartsOnNote } from "@/features/memberships/components/starts-on-note";
 import { bmiOf } from "@/features/member-profile/bmi";
 import { useMembershipActions } from "@/features/memberships/components/membership-actions";
 import { SellMembershipSheet } from "@/features/memberships/components/sell-membership-sheet";
@@ -186,6 +187,9 @@ export function MembershipsTab({ member }: { member: MemberResponse }) {
           cell: ({ row }) => (
             <div className="flex flex-col items-start gap-1">
               <MembershipStateBadge state={row.original.state} />
+              {row.original.state === "Upcoming" && (
+                <StartsOnNote startsAt={row.original.startDate} />
+              )}
               {row.original.frozenUntil && (
                 <span className="text-xs text-muted-foreground">
                   {tCols("frozenUntil", { date: f.date(row.original.frozenUntil) })}

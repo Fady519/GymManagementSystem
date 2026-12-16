@@ -42,6 +42,7 @@ function useResultMessage(data: CheckInResultResponse): string {
 function ResultDetails({ data }: { data: CheckInResultResponse }) {
   const t = useTranslations("CheckIns.overlay");
   const tReason = useTranslations("Enums.CheckInDenyReason");
+  const tStart = useTranslations("StartDate");
   const f = useFormat();
   const l = useLocalized();
   const message = useResultMessage(data);
@@ -82,6 +83,9 @@ function ResultDetails({ data }: { data: CheckInResultResponse }) {
         )}
         {allowed && data.coveredUntil && (
           <Chip icon={CalendarCheck}>{t("coveredUntil", { date: f.date(data.coveredUntil) })}</Chip>
+        )}
+        {!allowed && data.denyReason === "MembershipNotStarted" && data.startsAt && (
+          <Chip icon={CalendarCheck}>{tStart("startsOn", { date: f.date(data.startsAt) })}</Chip>
         )}
         <Chip icon={Check}>{t("scannedAt", { time: f.time(data.checkedInAt) })}</Chip>
       </div>

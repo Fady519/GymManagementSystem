@@ -24,6 +24,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { MemberAvatar } from "@/features/members/components/member-avatar";
 import { MEMBER_STATES, MemberStateBadge } from "@/features/members/components/member-state-badge";
+import { StartsOnNote } from "@/features/memberships/components/starts-on-note";
 import { isolate } from "@/lib/bidi";
 import { useDeleteMember, useMembers } from "@/features/members/queries";
 import { useDialogState } from "@/hooks/use-dialog-state";
@@ -120,7 +121,14 @@ export function MembersAdmin() {
         }),
         col.accessor("membershipState", {
           header: t("columns.membership"),
-          cell: ({ getValue }) => <MemberStateBadge state={getValue()} />,
+          cell: ({ row }) => (
+            <div className="flex flex-col items-start gap-1">
+              <MemberStateBadge state={row.original.membershipState} />
+              {row.original.membershipState === "Upcoming" && row.original.upcomingStartsAt && (
+                <StartsOnNote startsAt={row.original.upcomingStartsAt} />
+              )}
+            </div>
+          ),
         }),
         col.accessor("createdAt", {
           header: t("columns.joined"),
