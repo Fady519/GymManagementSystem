@@ -3079,5 +3079,47 @@
         "hasActiveMembership": "هذا العضو لديه اشتراك لم ينتهِ بعد (اشتراك واحد في كل مرة)، لذلك لا يمكن قبول هذا الطلب الآن. ارفضه مع ذكر السبب، أو اقبله بعد انتهاء الاشتراك الحالي."
       }
     }
+  },
+  "Notifications": {
+    "title": "الإشعارات",
+    "bell": "الإشعارات",
+    "bellUnread": "{count, plural, zero {الإشعارات} one {الإشعارات، إشعار واحد غير مقروء} two {الإشعارات، إشعاران غير مقروءين} few {الإشعارات، # إشعارات غير مقروءة} many {الإشعارات، # إشعارًا غير مقروء} other {الإشعارات، # إشعار غير مقروء}}",
+    "markAllRead": "تحديد الكل كمقروء",
+    "empty": "لا توجد إشعارات جديدة",
+    "emptyUnread": "لا توجد إشعارات غير مقروءة",
+    "emptyHint": "تظهر هنا التسجيلات الجديدة والمدفوعات والحجوزات والاشتراكات التي تنتهي اليوم.",
+    "loadError": "تعذّر تحميل الإشعارات",
+    "viewAll": "عرض كل الإشعارات",
+    "view": "فتح",
+    "unread": "غير مقروء",
+    "sound": "تشغيل صوت تنبيه",
+    "bookingToasts": "تنبيهات منبثقة للحجوزات",
+    "pageDescription": "ما قام به الأعضاء في الجيم، الأحدث أولًا.",
+    "filterAll": "الكل",
+    "filterUnread": "غير المقروءة",
+    "itemLabel": "إشعارات",
+    "someone": "أحد الأعضاء",
+    "aPlan": "باقة",
+    "aClass": "حصة",
+    "types": {
+      "MemberRegistered": "عضو جديد",
+      "PaymentRequestCreated": "طلب دفع جديد",
+      "PaymentRequestCancelled": "إلغاء طلب دفع",
+      "OnlinePaymentSucceeded": "تم استلام دفع إلكتروني",
+      "OnlinePaymentFailed": "مشكلة في دفع إلكتروني",
+      "BookingCreated": "حجز جديد",
+      "BookingCancelled": "إلغاء حجز",
+      "MembershipExpiringToday": "اشتراك ينتهي اليوم"
+    },
+    "text": {
+      "MemberRegistered": "أنشأ {name} حسابًا جديدًا.",
+      "PaymentRequestCreated": "أرسل {name} دفعة عبر {method} بقيمة {amount} مقابل {plan}، وهي بانتظار مراجعتك.",
+      "PaymentRequestCancelled": "ألغى {name} طلب الدفع عبر {method} مقابل {plan}.",
+      "OnlinePaymentSucceeded": "دفع {name} مبلغ {amount} إلكترونيًا مقابل {plan}.",
+      "OnlinePaymentFailed": "{reason, select, Declined {رُفض الدفع الإلكتروني بقيمة {amount} من {name} مقابل {plan}.} AmountMismatch {الدفع الإلكتروني من {name} مقابل {plan} لا يطابق السعر ({amount}). يُرجى مراجعته.} MembershipRunning {دفع {name} مبلغ {amount} إلكترونيًا مقابل {plan} بينما لديه اشتراك سارٍ. يُرجى مراجعته.} other {لم يكتمل الدفع الإلكتروني من {name} مقابل {plan}.}}",
+      "BookingCreated": "حجز {name} حصة {category} ({time}).",
+      "BookingCancelled": "ألغى {name} حجز حصة {category} ({time}).",
+      "MembershipExpiringToday": "ينتهي اليوم اشتراك {name} في {plan}."
+    }
   }
 }

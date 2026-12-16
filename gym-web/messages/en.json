@@ -3079,5 +3079,47 @@
         "hasActiveMembership": "This member already has a membership that hasn't ended yet (one membership at a time), so this request can't be approved now. Reject it with a reason, or approve it after the current membership ends."
       }
     }
+  },
+  "Notifications": {
+    "title": "Notifications",
+    "bell": "Notifications",
+    "bellUnread": "{count, plural, one {Notifications, # unread} other {Notifications, # unread}}",
+    "markAllRead": "Mark all as read",
+    "empty": "You're all caught up",
+    "emptyUnread": "No unread notifications",
+    "emptyHint": "New sign-ups, payments, bookings and memberships ending today show up here.",
+    "loadError": "We couldn't load the notifications",
+    "viewAll": "View all notifications",
+    "view": "Open",
+    "unread": "Unread",
+    "sound": "Play a sound",
+    "bookingToasts": "Pop-ups for bookings",
+    "pageDescription": "What members did at the gym, newest first.",
+    "filterAll": "All",
+    "filterUnread": "Unread",
+    "itemLabel": "notifications",
+    "someone": "A member",
+    "aPlan": "a plan",
+    "aClass": "a class",
+    "types": {
+      "MemberRegistered": "New member",
+      "PaymentRequestCreated": "New payment request",
+      "PaymentRequestCancelled": "Payment request cancelled",
+      "OnlinePaymentSucceeded": "Online payment received",
+      "OnlinePaymentFailed": "Online payment problem",
+      "BookingCreated": "New booking",
+      "BookingCancelled": "Booking cancelled",
+      "MembershipExpiringToday": "Membership ends today"
+    },
+    "text": {
+      "MemberRegistered": "{name} created an account.",
+      "PaymentRequestCreated": "{name} sent {amount} by {method} for {plan}. It's waiting for your review.",
+      "PaymentRequestCancelled": "{name} cancelled their payment request ({method}) for {plan}.",
+      "OnlinePaymentSucceeded": "{name} paid {amount} online for {plan}.",
+      "OnlinePaymentFailed": "{reason, select, Declined {The online payment of {amount} by {name} for {plan} was declined.} AmountMismatch {The online payment by {name} for {plan} didn't match the price ({amount}). Please check it.} MembershipRunning {{name} paid {amount} online for {plan} while a membership is still running. Please review it.} other {The online payment by {name} for {plan} didn't go through.}}",
+      "BookingCreated": "{name} booked {category} ({time}).",
+      "BookingCancelled": "{name} cancelled their {category} booking ({time}).",
+      "MembershipExpiringToday": "The {plan} membership of {name} ends today."
+    }
   }
 }

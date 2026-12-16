@@ -19,6 +19,8 @@ import { LocaleSwitcher } from "@/components/shared/locale-switcher";
 import { Logo } from "@/components/shared/logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { useAuth } from "@/features/auth/hooks";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
+import { NotificationsLive } from "@/features/notifications/components/notifications-live";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { directionOf } from "@/i18n/routing";
@@ -86,6 +88,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return <LoadingScreen label={t("Common.redirecting")} />;
   }
 
+  // Live notifications are for staff only (never members, trainers or visitors), and not while a
+  // temporary password must be changed first.
+  const staffNotifications = area === "admin" && !user.mustChangePassword;
+
   return (
     <div
       data-testid="app-shell"
@@ -114,6 +120,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {t(`Areas.${area}`)}
           </p>
           <div className="ms-auto flex items-center gap-1">
+            {staffNotifications && (
+              <>
+                {/* key: a different user never inherits the previous one's connection. */}
+                <NotificationsLive key={user.id} userId={user.id} />
+                <NotificationBell key={`bell-${user.id}`} userId={user.id} />
+              </>
+            )}
             <LocaleSwitcher className="max-sm:px-2 max-sm:[&>svg]:hidden" />
             <ThemeToggle />
             <UserMenu user={user} />
