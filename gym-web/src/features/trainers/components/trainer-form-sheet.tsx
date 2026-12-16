@@ -37,6 +37,7 @@ import { applyServerErrors } from "@/lib/form-errors";
 import { toastError } from "@/lib/notify";
 import { EMPTY_ADDRESS, addressToFields, toAddressDto } from "@/lib/validation";
 import { isolate } from "@/lib/bidi";
+import { useLocalized } from "@/lib/localized";
 import type { SaveTrainerRequest, TrainerResponse, TrainerWithAccountResponse } from "@/types";
 
 const FORM_ID = "trainer-form";
@@ -79,6 +80,7 @@ function TrainerForm({ trainer, onSave }: TrainerFormProps) {
   // The rules with messages in the current language.
   const schema = useMemo(() => trainerSchema(tErrors, tValidation), [tErrors, tValidation]);
   const categories = useCategories();
+  const l = useLocalized();
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
   const form = useForm<TrainerValues>({
@@ -220,7 +222,7 @@ function TrainerForm({ trainer, onSave }: TrainerFormProps) {
                 <SelectContent>
                   {categories.data?.map((category) => (
                     <SelectItem key={category.id} value={String(category.id)}>
-                      <bdi>{category.name}</bdi>
+                      <bdi>{l(category.name, category.nameAr)}</bdi>
                     </SelectItem>
                   ))}
                 </SelectContent>

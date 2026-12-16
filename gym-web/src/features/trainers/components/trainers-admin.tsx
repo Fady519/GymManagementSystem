@@ -236,7 +236,7 @@ export function TrainersAdmin() {
             <SelectItem value="all">{t("allPrograms")}</SelectItem>
             {categories.data?.map((category) => (
               <SelectItem key={category.id} value={String(category.id)}>
-                <bdi>{category.name}</bdi> ({f.number(category.trainersCount)})
+                <bdi>{l(category.name, category.nameAr)}</bdi> ({f.number(category.trainersCount)})
               </SelectItem>
             ))}
           </SelectContent>
