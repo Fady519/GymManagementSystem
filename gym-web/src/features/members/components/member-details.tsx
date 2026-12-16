@@ -62,6 +62,7 @@ import { useFormat } from "@/hooks/use-format";
 import { useListParams } from "@/hooks/use-list-params";
 import { ApiError } from "@/lib/api-error";
 import { isAlreadyActivated, toastError } from "@/lib/notify";
+import { cn } from "@/lib/utils";
 import type { MemberResponse } from "@/types";
 import { Link, useRouter } from "@/i18n/navigation";
 
@@ -165,7 +166,25 @@ function ProfilePhoto({ member }: { member: MemberResponse }) {
   );
 }
 
-/** The online account: invite (or resend it) by email, or set a temporary password. */
+/** "Online account active" once they chose a password, "Invite pending" until then. */
+function AccountStateBadge({ activated }: { activated: boolean }) {
+  const t = useTranslations("Members.account");
+  return activated ? (
+    <Badge variant="outline" className="border-success/30 bg-success/10 text-success">
+      {t("active")}
+    </Badge>
+  ) : (
+    <Badge variant="outline" className="text-muted-foreground">
+      {t("pending")}
+    </Badge>
+  );
+}
+
+/**
+ * The online account: invite (or resend it) by email, or set a temporary password.
+ * Once they chose a password (accountActivated) there is nothing to resend: the card says the
+ * account is active and only offers a password reset (a temporary password).
+ */
 function AccountPanel({
   member,
   inviting,
@@ -178,6 +197,7 @@ function AccountPanel({
   onTemporaryPassword: () => void;
 }) {
   const t = useTranslations("Members.account");
+  const activated = member.hasAccount && member.accountActivated;
   return (
     <Card>
       <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -186,23 +206,32 @@ function AccountPanel({
             <KeyRound className="size-5" />
           </span>
           <div className="min-w-0">
-            <h2 className="font-semibold">{t("title")}</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-semibold">{t("title")}</h2>
+              {member.hasAccount && <AccountStateBadge activated={member.accountActivated} />}
+            </div>
             <p className="text-sm text-muted-foreground">
-              {member.hasAccount ? t("hasAccount") : t("noAccount")}
+              {!member.hasAccount
+                ? t("noAccount")
+                : member.accountActivated
+                  ? t("activeBody")
+                  : t("pendingBody")}
             </p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button
-            variant={member.hasAccount ? "outline" : "default"}
-            onClick={onInvite}
-            disabled={inviting}
-          >
-            {inviting ? <Loader2 className="animate-spin" /> : <Mail />}
-            {member.hasAccount ? t("resendInvite") : t("sendInvite")}
-          </Button>
+          {!activated && (
+            <Button
+              variant={member.hasAccount ? "outline" : "default"}
+              onClick={onInvite}
+              disabled={inviting}
+            >
+              {inviting ? <Loader2 className="animate-spin" /> : <Mail />}
+              {member.hasAccount ? t("resendInvite") : t("sendInvite")}
+            </Button>
+          )}
           <Button variant="outline" onClick={onTemporaryPassword}>
-            <KeyRound /> {t("temporaryPassword")}
+            <KeyRound /> {activated ? t("resetPassword") : t("temporaryPassword")}
           </Button>
         </div>
       </CardContent>
@@ -263,8 +292,21 @@ function MemberProfile({ member }: { member: MemberResponse }) {
               </h1>
               <MemberStateBadge state={member.membershipState} />
               {member.hasAccount && (
-                <Badge variant="outline" className="gap-1">
-                  <KeyRound className="size-3" /> {t("onlineAccount")}
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    "gap-1",
+                    member.accountActivated
+                      ? "border-success/30 bg-success/10 text-success"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {member.accountActivated ? (
+                    <KeyRound className="size-3" />
+                  ) : (
+                    <Mail className="size-3" />
+                  )}
+                  {member.accountActivated ? t("onlineAccount") : t("invitePending")}
                 </Badge>
               )}
             </div>

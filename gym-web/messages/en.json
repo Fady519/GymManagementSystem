@@ -1824,7 +1824,8 @@
       "resendInvite": "Resend invite",
       "invite": "Send login invite",
       "remove": "Remove trainer",
-      "temporaryPassword": "Set temporary password"
+      "temporaryPassword": "Set temporary password",
+      "resetPassword": "Reset password"
     },
     "empty": {
       "filteredTitle": "No trainers match",
@@ -1884,7 +1885,8 @@
       "bioMax": "Keep the bio to {max} characters or fewer."
     },
     "filterProgram": "Filter by program",
-    "allPrograms": "All programs"
+    "allPrograms": "All programs",
+    "invitePending": "Invite pending"
   },
   "Users": {
     "title": "Accounts",
@@ -2296,7 +2298,8 @@
         "payments": "Payments",
         "health": "Health",
         "visits": "Visits"
-      }
+      },
+      "invitePending": "Invite pending"
     },
     "overview": {
       "personal": "Personal details",
@@ -2388,7 +2391,12 @@
       "noAccount": "No online account yet. Send an invite by email or set a temporary password so they can book classes online.",
       "sendInvite": "Send invite",
       "resendInvite": "Resend invite",
-      "temporaryPassword": "Set temporary password"
+      "temporaryPassword": "Set temporary password",
+      "active": "Online account active",
+      "activeBody": "They chose a password and can sign in. If they forget it, set a temporary password and they choose a new one at the next sign-in.",
+      "pending": "Invite pending",
+      "pendingBody": "The online account is waiting: they haven't chosen a password yet. Resend the invite, or set a temporary password for them.",
+      "resetPassword": "Reset password"
     }
   },
   "Memberships": {

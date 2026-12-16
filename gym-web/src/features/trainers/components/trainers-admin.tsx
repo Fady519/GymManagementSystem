@@ -143,14 +143,18 @@ export function TrainersAdmin() {
         col.accessor("hasAccount", {
           header: t("columns.login"),
           meta: { className: "hidden lg:table-cell" },
-          cell: ({ getValue }) =>
-            getValue() ? (
+          cell: ({ row }) =>
+            !row.original.hasAccount ? (
+              <Badge variant="outline" className="text-muted-foreground">
+                {t("noLogin")}
+              </Badge>
+            ) : row.original.accountActivated ? (
               <Badge variant="outline" className="border-success/30 bg-success/10 text-success">
                 {t("hasLogin")}
               </Badge>
             ) : (
-              <Badge variant="outline" className="text-muted-foreground">
-                {t("noLogin")}
+              <Badge variant="outline" className="border-warning/30 bg-warning/10 text-warning">
+                {t("invitePending")}
               </Badge>
             ),
         }),
@@ -170,13 +174,23 @@ export function TrainersAdmin() {
               label={t("actions.label", { name: isolate(row.original.name) })}
               actions={[
                 { label: t("actions.edit"), icon: Pencil, onSelect: () => showForm(row.original) },
+                // Nothing to resend once they chose a password: then only a reset is offered.
+                ...(row.original.hasAccount && row.original.accountActivated
+                  ? []
+                  : [
+                      {
+                        label: row.original.hasAccount
+                          ? t("actions.resendInvite")
+                          : t("actions.invite"),
+                        icon: row.original.hasAccount ? Mail : UserPlus,
+                        onSelect: () => onInvite(row.original),
+                      },
+                    ]),
                 {
-                  label: row.original.hasAccount ? t("actions.resendInvite") : t("actions.invite"),
-                  icon: row.original.hasAccount ? Mail : UserPlus,
-                  onSelect: () => onInvite(row.original),
-                },
-                {
-                  label: t("actions.temporaryPassword"),
+                  label:
+                    row.original.hasAccount && row.original.accountActivated
+                      ? t("actions.resetPassword")
+                      : t("actions.temporaryPassword"),
                   icon: KeyRound,
                   onSelect: () => showTemporaryPassword(row.original),
                 },
