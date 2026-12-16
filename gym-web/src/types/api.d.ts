@@ -5093,6 +5093,8 @@ export interface paths {
                         Method: components["schemas"]["PaymentMethod"];
                         Reference: string;
                         Note: string;
+                        /** Format: date */
+                        StartDate: string;
                         /** Format: binary */
                         proof: string;
                     };
@@ -9764,6 +9766,8 @@ export interface components {
             maxTotalFreezeDays: number;
             /** Format: int32 */
             expiryReminderDays: number;
+            /** Format: int32 */
+            maxStartDelayDays: number;
         };
         CancelMembershipRequest: {
             /** Format: double */
@@ -9846,6 +9850,8 @@ export interface components {
             daysLeft: number | null;
             /** Format: date-time */
             checkedInAt: string;
+            /** Format: date-time */
+            startsAt: string | null;
         };
         CreateAdminRequest: {
             fullName: string;
@@ -9876,6 +9882,8 @@ export interface components {
             paymentMethod: components["schemas"]["PaymentMethod"];
             notes: string | null;
             reference: string | null;
+            /** Format: date */
+            startDate: string | null;
         };
         CreatePlanRequest: {
             name: string;
@@ -9989,6 +9997,8 @@ export interface components {
             membershipState: components["schemas"]["MemberMembershipState"];
             /** Format: date-time */
             createdAt: string;
+            /** Format: date-time */
+            upcomingStartsAt: string | null;
         };
         MemberListItemPagedResult: {
             items: components["schemas"]["MemberListItem"][];
@@ -10004,7 +10014,7 @@ export interface components {
             readonly hasPreviousPage: boolean;
         };
         /** @enum {string} */
-        MemberMembershipState: "None" | "Active" | "Frozen" | "Expired";
+        MemberMembershipState: "None" | "Active" | "Frozen" | "Expired" | "Upcoming";
         MemberResponse: {
             /** Format: int32 */
             id: number;
@@ -10024,6 +10034,8 @@ export interface components {
             /** Format: date-time */
             updatedAt: string | null;
             accountActivated: boolean;
+            /** Format: date-time */
+            upcomingStartsAt: string | null;
         };
         /** @enum {string} */
         MemberSortBy: "CreatedAt" | "Name";
@@ -10065,6 +10077,8 @@ export interface components {
             /** Format: date-time */
             membershipEndDate: string | null;
             checkInCode: string;
+            /** Format: date-time */
+            membershipStartDate: string | null;
         };
         MembershipDetailsResponse: {
             membership: components["schemas"]["MembershipResponse"];
@@ -10231,6 +10245,10 @@ export interface components {
             /** Format: date-time */
             currentMembershipEndsAt: string | null;
             canRequest: boolean;
+            /** Format: date-time */
+            currentMembershipStartsAt: string | null;
+            currentPlanName: string | null;
+            currentPlanNameAr: string | null;
         };
         PaymentRequestCountsResponse: {
             /** Format: int32 */
@@ -10268,6 +10286,12 @@ export interface components {
             /** Format: int32 */
             paymentId: number | null;
             gatewayProvider: string | null;
+            /** Format: date */
+            requestedStartDate: string | null;
+            /** Format: date-time */
+            membershipStartsAt: string | null;
+            /** Format: date */
+            startsOn: string | null;
         };
         PaymentRequestResponsePagedResult: {
             items: components["schemas"]["PaymentRequestResponse"][];
@@ -10459,6 +10483,8 @@ export interface components {
             paymentMethod: components["schemas"]["PaymentMethod"];
             notes: string | null;
             reference: string | null;
+            /** Format: date */
+            startDate: string | null;
         };
         ReportResponse: {
             /** Format: date */
@@ -10657,6 +10683,8 @@ export interface components {
         StartOnlinePaymentRequest: {
             /** Format: int32 */
             planId: number;
+            /** Format: date */
+            startDate: string | null;
         };
         TemporaryPasswordRequest: {
             password: string;

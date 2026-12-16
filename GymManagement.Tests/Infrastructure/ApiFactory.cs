@@ -71,6 +71,7 @@ namespace GymManagement.Tests.Infrastructure
                     // The public output cache is off in tests (they change data behind the API's back);
                     // PublicCacheTests switch it on.
                     ["Caching:PublicSeconds"] = "0",
+                    ["Caching:SummarySeconds"] = "0",
                 }));
 
             // Emails stay in memory (Emails property) instead of going to an SMTP server.

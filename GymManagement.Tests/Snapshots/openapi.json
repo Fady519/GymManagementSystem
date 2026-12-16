@@ -6303,6 +6303,10 @@
                   "Note": {
                     "type": "string"
                   },
+                  "StartDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
                   "proof": {
                     "type": "string",
                     "format": "binary"
@@ -6320,6 +6324,9 @@
                   "style": "form"
                 },
                 "Note": {
+                  "style": "form"
+                },
+                "StartDate": {
                   "style": "form"
                 },
                 "proof": {
@@ -12210,6 +12217,10 @@
           "expiryReminderDays": {
             "type": "integer",
             "format": "int32"
+          },
+          "maxStartDelayDays": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -12445,6 +12456,11 @@
           "checkedInAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -12528,6 +12544,11 @@
           },
           "reference": {
             "type": "string",
+            "nullable": true
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
             "nullable": true
           }
         },
@@ -12896,6 +12917,11 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "upcomingStartsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -12942,7 +12968,8 @@
           "None",
           "Active",
           "Frozen",
-          "Expired"
+          "Expired",
+          "Upcoming"
         ],
         "type": "string"
       },
@@ -12996,6 +13023,11 @@
           },
           "accountActivated": {
             "type": "boolean"
+          },
+          "upcomingStartsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -13105,6 +13137,11 @@
           },
           "checkInCode": {
             "type": "string"
+          },
+          "membershipStartDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -13580,6 +13617,19 @@
           },
           "canRequest": {
             "type": "boolean"
+          },
+          "currentMembershipStartsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "currentPlanName": {
+            "type": "string",
+            "nullable": true
+          },
+          "currentPlanNameAr": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -13680,6 +13730,21 @@
           },
           "gatewayProvider": {
             "type": "string",
+            "nullable": true
+          },
+          "requestedStartDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "membershipStartsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
             "nullable": true
           }
         },
@@ -14214,6 +14279,11 @@
           "reference": {
             "type": "string",
             "nullable": true
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -14739,6 +14809,11 @@
           "planId": {
             "type": "integer",
             "format": "int32"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
           }
         },
         "additionalProperties": false
