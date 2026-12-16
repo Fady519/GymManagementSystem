@@ -3,7 +3,7 @@
 Generated from the running API by `EndpointSecurityTests`. Do not edit by hand.
 The tests fail if an endpoint is anonymous or open to every role by mistake.
 
-Total: 145 endpoints.
+Total: 148 endpoints.
 
 | Method | Route | Access | Roles | Rate limit |
 |---|---|---|---|---|
@@ -18,6 +18,9 @@ Total: 145 endpoints.
 | GET | `/api/analytics/revenue` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/analytics/summary` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/analytics/top-categories` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/audit-logs` | SuperAdminOnly | SuperAdmin |  |
+| GET | `/api/audit-logs/actions` | SuperAdminOnly | SuperAdmin |  |
+| GET | `/api/audit-logs/export` | SuperAdminOnly | SuperAdmin |  |
 | POST | `/api/auth/accept-invite` | Anonymous |  | auth |
 | POST | `/api/auth/change-password` | Any logged-in user |  |  |
 | POST | `/api/auth/forgot-password` | Anonymous |  | auth |
