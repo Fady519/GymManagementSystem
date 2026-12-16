@@ -246,7 +246,8 @@ function Kpis({ report }: { report: ReportResponse }) {
 function LegendDot({ color, label }: { color: string; label: string }) {
   return (
     <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-      <span className="size-2.5 rounded-[3px]" style={{ background: color }} />
+      {/* print-exact: browsers drop background colours on paper, and the dot is only a background. */}
+      <span className="size-2.5 rounded-[3px] print-exact" style={{ background: color }} />
       {label}
     </span>
   );

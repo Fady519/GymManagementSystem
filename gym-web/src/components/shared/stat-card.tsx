@@ -39,7 +39,8 @@ export function StatCard({
           <Icon className="size-5" />
         </span>
       </div>
-      <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums">{value}</p>
+      {/* Smaller on paper: four cards share an A4 row (reports), and "13,550 ج.م." got clipped. */}
+      <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums print:text-2xl">{value}</p>
       {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
     </Card>
   );
