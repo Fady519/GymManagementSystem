@@ -1717,7 +1717,7 @@
       "title": "Cancel this class?",
       "description": "<bdi>{category}</bdi> with <bdi>{trainer}</bdi>, {time}.",
       "done": "Class cancelled",
-      "doneNotified": "{count, plural, one {The booked member was emailed the reason.} other {# booked members were emailed the reason.}}",
+      "doneNotified": "{count, plural, one {The booked member gets an email with the reason (when email sending is set up).} other {# booked members get an email with the reason (when email sending is set up).}}",
       "doneNobody": "Nobody had booked it yet.",
       "reason": "Reason",
       "reasonHint": "Members read this in the email and on their bookings page.",
