@@ -30,6 +30,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
         private readonly JwtOptions _jwt;
         private readonly IClock _clock;
         private readonly IFileStorage _fileStorage;
+        private readonly IStaffNotifier _staff;
 
         public AuthService(
             UserManager<ApplicationUser> userManager,
@@ -38,8 +39,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
             IAppEmailService emails,
             IOptions<JwtOptions> jwtOptions,
             IClock clock,
-            IFileStorage fileStorage)
+            IFileStorage fileStorage,
+            IStaffNotifier staff)
         {
+            _staff = staff;
             _fileStorage = fileStorage;
             _userManager = userManager;
             _unitOfWork = unitOfWork;
@@ -85,7 +88,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             await _userManager.AddToRoleAsync(user, AppRoles.Member);
 
-            members.Add(new Member
+            var member = new Member
             {
                 Name = user.FullName,
                 Email = email,
@@ -93,7 +96,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 DateOfBirth = request.DateOfBirth,
                 Gender = request.Gender,
                 UserId = user.Id,
-            });
+            };
+            members.Add(member);
             await _unitOfWork.SaveChangesAsync(ct);
 
             var result = await IssueTokensAsync(user, ct);
@@ -102,6 +106,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             // After the commit; the sender never throws, and a failed email doesn't undo the sign-up.
             await _emails.SendWelcomeAsync(user, ct);
+            await _staff.NotifyAsync(StaffNotices.MemberRegistered(member.Id, member.Name), ct);
             return result;
         }
 

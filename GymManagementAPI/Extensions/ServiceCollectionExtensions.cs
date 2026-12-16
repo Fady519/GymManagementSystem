@@ -2,6 +2,7 @@ using FluentValidation;
 using GymManagementAPI.Infrastructure;
 using GymManagementAPI.Infrastructure.Exports;
 using GymManagementAPI.Infrastructure.Payments;
+using GymManagementAPI.Hubs;
 using Microsoft.Extensions.Options;
 using GymManagementBLL.Abstractions;
 using GymManagementBLL.BusinessServices.Implementation;
@@ -71,6 +72,7 @@ namespace GymManagementAPI.Extensions
             services.AddScoped<IReportService, ReportService>();
             services.AddScoped<IMembershipReminderService, MembershipReminderService>();
             services.AddScoped<IPaymentRequestService, PaymentRequestService>();
+            services.AddScoped<INotificationService, NotificationService>();
 
             // The page language of the current request (X-UI-Language), for people with no language of their own yet.
             services.AddHttpContextAccessor();
@@ -145,6 +147,8 @@ namespace GymManagementAPI.Extensions
             return services;
         }
 
+        public const string HubCorsPolicy = "hub";
+
         /// <summary>Controllers, error handling, Swagger and health checks.</summary>
         public static IServiceCollection AddApiServices(this IServiceCollection services)
         {
@@ -212,6 +216,24 @@ namespace GymManagementAPI.Extensions
                 // The frontend generates its TypeScript types from openapi.json, so this keeps them exact.
                 options.SupportNonNullableReferenceTypes();
             });
+
+            // Live staff notifications (SignalR). Keep-alives keep proxies / mobile networks from dropping idle connections.
+            services.AddSignalR(options =>
+            {
+                options.KeepAliveInterval = TimeSpan.FromSeconds(15);
+                options.ClientTimeoutInterval = TimeSpan.FromSeconds(60);
+            });
+            services.AddSingleton<IStaffNotifier, StaffNotifier>();
+
+            // CORS only for the hub: the website connects to it straight on the API host (not through the Vercel proxy).
+            // Allowed: Email:FrontendBaseUrl + Security:AllowedOrigins. No other endpoint gets CORS.
+            services.AddCors();
+            services.AddOptions<Microsoft.AspNetCore.Cors.Infrastructure.CorsOptions>()
+                .Configure<IServiceProvider>((options, sp) => options.AddPolicy(HubCorsPolicy, policy => policy
+                    .SetIsOriginAllowed(origin => TrustedOrigins.IsTrusted(origin, sp))
+                    .AllowAnyHeader()
+                    .WithMethods("GET", "POST")
+                    .AllowCredentials()));
 
             services.AddHealthChecks()
                 .AddDbContextCheck<GymDbContext>("database");

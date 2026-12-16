@@ -45,19 +45,7 @@ namespace GymManagementAPI.Infrastructure
             if (string.Equals(originUri.Authority, http.Request.Host.Value, StringComparison.OrdinalIgnoreCase))
                 return true;
 
-            var services = http.RequestServices;
-            var trusted = new List<string>();
-            var frontend = services.GetRequiredService<IOptions<EmailOptions>>().Value.FrontendBaseUrl;
-            if (!string.IsNullOrWhiteSpace(frontend))
-                trusted.Add(frontend);
-
-            var extra = services.GetRequiredService<IConfiguration>()["Security:AllowedOrigins"];
-            if (!string.IsNullOrWhiteSpace(extra))
-                trusted.AddRange(extra.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-
-            return trusted.Any(t => Uri.TryCreate(t, UriKind.Absolute, out var uri)
-                && string.Equals(uri.Scheme, originUri.Scheme, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(uri.Authority, originUri.Authority, StringComparison.OrdinalIgnoreCase));
+            return TrustedOrigins.IsTrusted(origin, http.RequestServices);
         }
 
         private static ObjectResult Forbidden(HttpContext http)
@@ -71,6 +59,29 @@ namespace GymManagementAPI.Infrastructure
                 Extensions = { ["code"] = "Auth.UntrustedOrigin" },
             };
             return new ObjectResult(problem) { StatusCode = StatusCodes.Status403Forbidden };
+        }
+    }
+
+    /// <summary>The website origins the API trusts: Email:FrontendBaseUrl plus Security:AllowedOrigins (comma separated).</summary>
+    public static class TrustedOrigins
+    {
+        public static bool IsTrusted(string origin, IServiceProvider services)
+        {
+            if (!Uri.TryCreate(origin, UriKind.Absolute, out var originUri))
+                return false;
+
+            var trusted = new List<string>();
+            var frontend = services.GetRequiredService<IOptions<EmailOptions>>().Value.FrontendBaseUrl;
+            if (!string.IsNullOrWhiteSpace(frontend))
+                trusted.Add(frontend);
+
+            var extra = services.GetRequiredService<IConfiguration>()["Security:AllowedOrigins"];
+            if (!string.IsNullOrWhiteSpace(extra))
+                trusted.AddRange(extra.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+
+            return trusted.Any(t => Uri.TryCreate(t, UriKind.Absolute, out var uri)
+                && string.Equals(uri.Scheme, originUri.Scheme, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(uri.Authority, originUri.Authority, StringComparison.OrdinalIgnoreCase));
         }
     }
 }

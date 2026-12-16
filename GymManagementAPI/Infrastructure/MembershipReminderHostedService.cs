@@ -54,7 +54,9 @@ namespace GymManagementAPI.Infrastructure
             try
             {
                 await using var scope = scopeFactory.CreateAsyncScope();
-                await scope.ServiceProvider.GetRequiredService<IMembershipReminderService>().SendDueRemindersAsync(ct);
+                var reminders = scope.ServiceProvider.GetRequiredService<IMembershipReminderService>();
+                await reminders.SendDueRemindersAsync(ct);
+                await reminders.NotifyStaffOfMembershipsEndingTodayAsync(ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

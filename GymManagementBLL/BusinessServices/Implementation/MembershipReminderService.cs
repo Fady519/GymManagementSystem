@@ -17,6 +17,13 @@ namespace GymManagementBLL.BusinessServices.Implementation
     {
         /// <returns>How many reminders were sent.</returns>
         Task<int> SendDueRemindersAsync(CancellationToken ct = default);
+
+        /// <summary>
+        /// Tells the staff (bell + live) about every membership that ends TODAY in the gym's time zone. Safe to run
+        /// several times a day: a membership is announced once per day.
+        /// </summary>
+        /// <returns>How many notifications were raised.</returns>
+        Task<int> NotifyStaffOfMembershipsEndingTodayAsync(CancellationToken ct = default);
     }
 
     public class MembershipReminderService(
@@ -25,8 +32,44 @@ namespace GymManagementBLL.BusinessServices.Implementation
         IGymSettingsCache settings,
         MemberRecipients recipients,
         IClock clock,
-        ILogger<MembershipReminderService> logger) : IMembershipReminderService
+        ILogger<MembershipReminderService> logger,
+        GymTimeZone gymTime,
+        IStaffNotifier staff) : IMembershipReminderService
     {
+        public async Task<int> NotifyStaffOfMembershipsEndingTodayAsync(CancellationToken ct = default)
+        {
+            var now = clock.UtcNow;
+            var today = gymTime.LocalDate(now);
+            var dayStart = gymTime.StartOfDayUtc(today);
+            var dayEnd = gymTime.StartOfDayUtc(today.AddDays(1));
+
+            // Ends today and nothing continues after it (the member hasn't renewed).
+            var ending = await unitOfWork.GetRepository<Membership>().Query()
+                .Where(m => m.Status != MembershipStatus.Cancelled && m.EndDate >= dayStart && m.EndDate < dayEnd
+                            && !m.Member.IsDeleted
+                            && !m.Member.Memberships.Any(o => o.Id != m.Id && o.Status != MembershipStatus.Cancelled && o.EndDate > m.EndDate))
+                .Select(m => new { m.Id, m.MemberId, MemberName = m.Member.Name, m.PlanName, m.PlanNameAr, m.EndDate })
+                .ToListAsync(ct);
+            if (ending.Count == 0)
+                return 0;
+
+            // Already announced today (the job may run again after a restart)?
+            var announced = (await unitOfWork.GetRepository<Notification>().Query()
+                    .Where(n => n.Type == NotificationType.MembershipExpiringToday && n.CreatedAt >= dayStart)
+                    .Select(n => n.Payload)
+                    .ToListAsync(ct))
+                .Select(p => NotificationService.ParsePayload(p).GetValueOrDefault("membershipId"))
+                .ToHashSet();
+
+            var raised = 0;
+            foreach (var m in ending.Where(m => !announced.Contains(m.Id.ToString(System.Globalization.CultureInfo.InvariantCulture))))
+            {
+                await staff.NotifyAsync(StaffNotices.MembershipExpiringToday(m.Id, m.MemberId, m.MemberName, m.PlanName, m.PlanNameAr, m.EndDate), ct);
+                raised++;
+            }
+            return raised;
+        }
+
         public async Task<int> SendDueRemindersAsync(CancellationToken ct = default)
         {
             var days = (await settings.GetAsync(ct)).Rules.ExpiryReminderDays;

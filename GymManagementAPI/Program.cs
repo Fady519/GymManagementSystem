@@ -1,4 +1,5 @@
 using GymManagementAPI.Extensions;
+using GymManagementAPI.Hubs;
 using GymManagementAPI.Infrastructure;
 using GymManagementBLL.Options;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -112,12 +113,14 @@ app.UseStaticFiles(new StaticFileOptions
     },
 });
 
+app.UseCors();             // only the hub has a CORS policy (RequireCors below); everything else stays same-origin
 app.UseAuthentication();   // who are you? (reads the JWT)
 app.UseMiddleware<PasswordChangeRequiredMiddleware>();   // temporary password => only "change it" is allowed
 app.UseAuthorization();    // are you allowed? (roles / policies)
 app.UseRateLimiter();
 
 app.MapControllers();
+app.MapHub<NotificationsHub>(NotificationsHub.Path).RequireCors(ServiceCollectionExtensions.HubCorsPolicy);
 app.MapHealthChecks("/health").AllowAnonymous();
 
 // Someone opening the API's own address in a browser goes to the website instead of seeing a raw 401.

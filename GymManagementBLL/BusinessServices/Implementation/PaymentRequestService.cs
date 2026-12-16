@@ -20,7 +20,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
         IPaymentGateway gateway,
         IAppEmailService emails,
         MemberRecipients recipients,
-        ILogger<PaymentRequestService> logger) : IPaymentRequestService
+        ILogger<PaymentRequestService> logger,
+        IStaffNotifier staff) : IPaymentRequestService
     {
         /// <summary>Folder inside the PRIVATE uploads root (never served as static files).</summary>
         public const string ProofFolder = "payment-proofs";
@@ -144,6 +145,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             unitOfWork.GetRepository<PaymentRequest>().Add(entity);
             await unitOfWork.SaveChangesAsync(ct);
 
+            await NotifyStaffAsync(NotificationType.PaymentRequestCreated, entity.Id, ct: ct);
             return await FindResponseAsync(entity.Id, ct);
         }
 
@@ -208,8 +210,14 @@ namespace GymManagementBLL.BusinessServices.Implementation
             if (!OpenStatuses.Contains(request.Status))
                 return PaymentRequestErrors.CannotCancel;
 
+            var wasPendingReview = request.Status == PaymentRequestStatus.PendingReview;
             request.Status = PaymentRequestStatus.Cancelled;
-            return await SaveReviewAsync(ct);
+            var saved = await SaveReviewAsync(ct);
+
+            // Staff only care about requests that were waiting in their inbox (not abandoned online checkouts).
+            if (saved.IsSuccess && wasPendingReview)
+                await NotifyStaffAsync(NotificationType.PaymentRequestCancelled, id, ct: ct);
+            return saved;
         }
 
         private static bool IsManualMethodEnabled(GymSettings s, PaymentMethod method) => method switch
@@ -380,7 +388,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
                     entity.Id, paymentEvent.AmountCents, paymentEvent.Currency);
                 entity.Status = PaymentRequestStatus.Failed;
                 entity.ReviewNote = "The paid amount didn't match the plan price. Please check it in the gateway dashboard.";
-                return await SaveReviewAsync(ct);
+                var mismatch = await SaveReviewAsync(ct);
+                if (mismatch.IsSuccess)
+                    await NotifyStaffAsync(NotificationType.OnlinePaymentFailed, entity.Id, "AmountMismatch", ct);
+                return mismatch;
             }
 
             if (!paymentEvent.Success)
@@ -389,7 +400,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 {
                     entity.Status = PaymentRequestStatus.Failed;
                     entity.GatewayTransactionId ??= paymentEvent.TransactionId;
-                    return await SaveReviewAsync(ct);
+                    var failed = await SaveReviewAsync(ct);
+                    if (failed.IsSuccess)
+                        await NotifyStaffAsync(NotificationType.OnlinePaymentFailed, entity.Id, "Declined", ct);
+                    return failed;
                 }
                 return Result.Success();
             }
@@ -399,8 +413,24 @@ namespace GymManagementBLL.BusinessServices.Implementation
             var approved = await ApproveCoreAsync(entity, staffUserId: null, PaymentMethod.Online, paymentEvent.TransactionId,
                 note: null, ct); // the method (Online) and the gateway's transaction id say it all; no English text on receipts
 
+            if (approved.IsSuccess)
+                await NotifyStaffAsync(entity.Status == PaymentRequestStatus.Approved
+                    ? NotificationType.OnlinePaymentSucceeded : NotificationType.OnlinePaymentFailed, entity.Id,
+                    entity.Status == PaymentRequestStatus.Approved ? null : "MembershipRunning", ct);
+
             // A concurrent delivery already approved it: that's fine.
             return approved.IsFailure && approved.Error == PaymentRequestErrors.AlreadyReviewed ? Result.Success() : approved;
+        }
+
+        /// <summary>Tells the staff (bell + live) about a request; never throws.</summary>
+        private async Task NotifyStaffAsync(NotificationType type, int requestId, string? reason = null, CancellationToken ct = default)
+        {
+            var info = await Requests().Where(r => r.Id == requestId)
+                .Select(r => new { MemberName = r.Member.Name, r.PlanName, r.PlanNameAr, r.Amount, r.Method })
+                .FirstOrDefaultAsync(ct);
+            if (info is not null)
+                await staff.NotifyAsync(StaffNotices.PaymentRequest(type, requestId, info.MemberName, info.PlanName, info.PlanNameAr,
+                    info.Amount, info.Method.ToString(), reason), ct);
         }
 
         #endregion

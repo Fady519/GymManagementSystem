@@ -23,9 +23,12 @@ namespace GymManagementBLL.BusinessServices.Implementation
         private readonly MemberRecipients _recipients;
         private readonly ILogger<BookingService> _logger;
 
+        private readonly IStaffNotifier _staff;
+
         public BookingService(IUnitOfWork unitOfWork, IClock clock, IGymSettingsCache settings, IAppEmailService emails,
-            MemberRecipients recipients, ILogger<BookingService> logger)
+            MemberRecipients recipients, ILogger<BookingService> logger, IStaffNotifier staff)
         {
+            _staff = staff;
             _unitOfWork = unitOfWork;
             _clock = clock;
             _settings = settings;
@@ -52,7 +55,13 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
                     // A confirmation email after the save; a mail problem never undoes the booking.
                     if (result.IsSuccess)
+                    {
                         await SendConfirmationAsync(result.Value.Id, ct);
+
+                        // Staff see members' own bookings live (not the ones the reception makes itself).
+                        if (!user.IsAdmin)
+                            await NotifyStaffAsync(NotificationType.BookingCreated, result.Value.Id, ct);
+                    }
 
                     return result;
                 }
@@ -92,7 +101,22 @@ namespace GymManagementBLL.BusinessServices.Implementation
             booking.Status = BookingStatus.Cancelled;
             await _unitOfWork.SaveChangesAsync(ct);
 
+            if (!user.IsAdmin)
+                await NotifyStaffAsync(NotificationType.BookingCancelled, booking.Id, ct);
+
             return Result.Success();
+        }
+
+        private async Task NotifyStaffAsync(NotificationType type, int bookingId, CancellationToken ct)
+        {
+            var info = await _unitOfWork.GetRepository<Booking>().Query().IgnoreQueryFilters()
+                .Where(b => b.Id == bookingId)
+                .Select(b => new { b.SessionId, MemberName = b.Member.Name, Category = b.Session.Category.Name,
+                    CategoryAr = b.Session.Category.NameAr, b.Session.StartDate })
+                .FirstOrDefaultAsync(ct);
+            if (info is not null)
+                await _staff.NotifyAsync(StaffNotices.Booking(type, info.SessionId, info.MemberName, info.Category, info.CategoryAr,
+                    info.StartDate), ct);
         }
 
         public async Task<Result> MarkAttendedAsync(int id, CurrentUser user, CancellationToken ct = default)

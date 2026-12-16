@@ -26,8 +26,11 @@ namespace GymManagementBLL.BusinessServices.Implementation
         private readonly GymTimeZone _gymTime;
         private readonly IFileStorage _fileStorage;
 
-        public CheckInService(IUnitOfWork unitOfWork, IClock clock, GymTimeZone gymTime, IFileStorage fileStorage)
+        private readonly IStaffNotifier _staff;
+
+        public CheckInService(IUnitOfWork unitOfWork, IClock clock, GymTimeZone gymTime, IFileStorage fileStorage, IStaffNotifier staff)
         {
+            _staff = staff;
             _unitOfWork = unitOfWork;
             _clock = clock;
             _gymTime = gymTime;
@@ -82,6 +85,9 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 _unitOfWork.GetRepository<CheckIn>().Add(checkIn);
                 await _unitOfWork.SaveChangesAsync(ct);
             }
+
+            // Other open staff screens (dashboard, attendance log) refresh their check-in numbers live.
+            await _staff.SignalAsync("check-ins", ct);
 
             var daysLeft = decision.CoveredUntil is DateTime until
                 ? _gymTime.LocalDate(until).DayNumber - today.DayNumber

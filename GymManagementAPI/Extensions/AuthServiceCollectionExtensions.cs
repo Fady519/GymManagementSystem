@@ -87,6 +87,19 @@ namespace GymManagementAPI.Extensions
                     // Keep claim names exactly as written in the token ("sub", "role"...).
                     bearer.MapInboundClaims = false;
 
+                    // Browsers can't send headers on a WebSocket: SignalR puts the token in ?access_token=.
+                    // It is read ONLY for the hub paths, never for normal API calls.
+                    bearer.Events = new JwtBearerEvents
+                    {
+                        OnMessageReceived = context =>
+                        {
+                            var token = context.Request.Query["access_token"];
+                            if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                                context.Token = token;
+                            return Task.CompletedTask;
+                        },
+                    };
+
                     bearer.TokenValidationParameters = new TokenValidationParameters
                     {
                         ValidateIssuer = true,
