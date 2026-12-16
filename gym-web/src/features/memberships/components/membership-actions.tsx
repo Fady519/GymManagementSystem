@@ -1,19 +1,38 @@
 "use client";
 
 import { useCallback } from "react";
+import dynamic from "next/dynamic";
 import { Eye, RefreshCcw, Snowflake, Sun, XCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { RowAction } from "@/components/data-table/row-actions";
-import {
-  CancelMembershipDialog,
-  FreezeMembershipDialog,
-  RenewMembershipDialog,
-  UnfreezeMembershipDialog,
-} from "@/features/memberships/components/membership-dialogs";
-import { MembershipDetailsSheet } from "@/features/memberships/components/membership-details-sheet";
 import { useDialogState } from "@/hooks/use-dialog-state";
 import { Button } from "@/components/ui/button";
 import type { MembershipResponse } from "@/types";
+
+// The dialogs (forms with zod + react-hook-form) and the details panel are only seen after a click:
+// they are downloaded right after the page is on screen instead of with it. They are always
+// rendered (closed), so the code is there long before the first click.
+const loadDialogs = () => import("@/features/memberships/components/membership-dialogs");
+const RenewMembershipDialog = dynamic(() => loadDialogs().then((m) => m.RenewMembershipDialog), {
+  ssr: false,
+});
+const FreezeMembershipDialog = dynamic(() => loadDialogs().then((m) => m.FreezeMembershipDialog), {
+  ssr: false,
+});
+const UnfreezeMembershipDialog = dynamic(
+  () => loadDialogs().then((m) => m.UnfreezeMembershipDialog),
+  { ssr: false },
+);
+const CancelMembershipDialog = dynamic(() => loadDialogs().then((m) => m.CancelMembershipDialog), {
+  ssr: false,
+});
+const MembershipDetailsSheet = dynamic(
+  () =>
+    import("@/features/memberships/components/membership-details-sheet").then(
+      (m) => m.MembershipDetailsSheet,
+    ),
+  { ssr: false },
+);
 
 type Kind = "renew" | "freeze" | "unfreeze" | "cancel";
 

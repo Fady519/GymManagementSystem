@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { AlarmClock, Eye, IdCard, Plus, SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,6 @@ import { MembershipStateBadge } from "@/components/shared/membership-state-badge
 import { MemberAvatar } from "@/features/members/components/member-avatar";
 import { isolate } from "@/lib/bidi";
 import { useMembershipActions } from "@/features/memberships/components/membership-actions";
-import { SellMembershipSheet } from "@/features/memberships/components/sell-membership-sheet";
 import { useExpiringSoon, useMemberships } from "@/features/memberships/queries";
 import { useDialogState } from "@/hooks/use-dialog-state";
 import { useFormat } from "@/hooks/use-format";
@@ -29,6 +29,16 @@ import { daysUntil } from "@/lib/format";
 import { useLocalized } from "@/lib/localized";
 import type { MembershipResponse, MembershipState } from "@/types";
 import { Link } from "@/i18n/navigation";
+
+// The sell form (zod + react-hook-form) opens on a click: downloaded right after the page is on
+// screen (always rendered, closed), not with it.
+const SellMembershipSheet = dynamic(
+  () =>
+    import("@/features/memberships/components/sell-membership-sheet").then(
+      (m) => m.SellMembershipSheet,
+    ),
+  { ssr: false },
+);
 
 const col = createColumns<MembershipResponse>();
 const DEFAULT_PAGE_SIZE = 10;
