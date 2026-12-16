@@ -7,6 +7,8 @@ using GymManagementDAL.Entities;
 using GymManagementDAL.Entities.Enums;
 using GymManagementDAL.UnitOfWorkPattern;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 
 namespace GymManagementBLL.BusinessServices.Implementation
 {
@@ -27,9 +29,19 @@ namespace GymManagementBLL.BusinessServices.Implementation
         private readonly IClock _clock;
         private readonly GymTimeZone _gymTime;
         private readonly IMembershipService _membershipService;
+        private readonly IMemoryCache _cache;
+        private readonly TimeSpan _summaryLifetime;
 
-        public AnalyticsService(IUnitOfWork unitOfWork, IClock clock, GymTimeZone gymTime, IMembershipService membershipService)
+        /// <summary>Key of the cached dashboard summary (per instance).</summary>
+        public const string SummaryCacheKey = "analytics:summary";
+
+        public AnalyticsService(IUnitOfWork unitOfWork, IClock clock, GymTimeZone gymTime, IMembershipService membershipService,
+            IMemoryCache cache, IConfiguration configuration)
         {
+            _cache = cache;
+            // Caching:SummarySeconds (default 30; 0 = off). The KPI tiles are polled by every open dashboard, and their
+            // ~10 COUNT queries are the most expensive staff read; numbers up to half a minute old are fine there.
+            _summaryLifetime = TimeSpan.FromSeconds(Math.Max(0, configuration.GetValue("Caching:SummarySeconds", 30)));
             _unitOfWork = unitOfWork;
             _clock = clock;
             _gymTime = gymTime;
@@ -39,6 +51,19 @@ namespace GymManagementBLL.BusinessServices.Implementation
         #region Summary
 
         public async Task<AnalyticsSummaryResponse> GetSummaryAsync(CancellationToken ct = default)
+        {
+            if (_summaryLifetime <= TimeSpan.Zero)
+                return await ComputeSummaryAsync(ct);
+
+            // Per instance and short-lived: with several instances each keeps its own copy for at most the lifetime.
+            return (await _cache.GetOrCreateAsync(SummaryCacheKey, entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = _summaryLifetime;
+                return ComputeSummaryAsync(ct);
+            }))!;
+        }
+
+        private async Task<AnalyticsSummaryResponse> ComputeSummaryAsync(CancellationToken ct)
         {
             var now = _clock.UtcNow;
             var today = _gymTime.LocalDate(now);

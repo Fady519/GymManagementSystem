@@ -21,6 +21,7 @@ namespace GymManagementAPI.Extensions
             services.Configure<BrotliCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
             services.Configure<GzipCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
 
+            services.AddMemoryCache();   // the dashboard summary (AnalyticsService, Caching:SummarySeconds)
             services.AddOutputCache();
             services.AddOptions<OutputCacheOptions>().Configure<IConfiguration>((options, configuration) =>
             {
