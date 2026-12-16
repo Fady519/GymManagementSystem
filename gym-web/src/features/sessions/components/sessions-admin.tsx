@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useMemo } from "react";
 import {
   CalendarDays,
@@ -34,12 +35,8 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { useCategories } from "@/features/categories/queries";
-import { CancelSessionDialog } from "@/features/sessions/components/cancel-session-dialog";
 import { CapacityMeter, SessionStateBadge } from "@/features/sessions/components/session-badges";
-import {
-  SessionFormSheet,
-  type SessionPreset,
-} from "@/features/sessions/components/session-form-sheet";
+import type { SessionPreset } from "@/features/sessions/components/session-form-sheet";
 import { WeekCalendar } from "@/features/sessions/components/week-calendar";
 import { useDeleteSession, useSessions } from "@/features/sessions/queries";
 import { useTrainers } from "@/features/trainers/queries";
@@ -54,6 +51,20 @@ import { isolate, isolateLtr } from "@/lib/bidi";
 import { useLocalized } from "@/lib/localized";
 import type { SessionResponse, SessionState } from "@/types";
 import { useRouter } from "@/i18n/navigation";
+
+// The forms (zod + react-hook-form) open on a click: downloaded right after the page is on screen
+// (always rendered, closed), not with the page itself.
+const SessionFormSheet = dynamic(
+  () => import("@/features/sessions/components/session-form-sheet").then((m) => m.SessionFormSheet),
+  { ssr: false },
+);
+const CancelSessionDialog = dynamic(
+  () =>
+    import("@/features/sessions/components/cancel-session-dialog").then(
+      (m) => m.CancelSessionDialog,
+    ),
+  { ssr: false },
+);
 
 const col = createColumns<SessionResponse>();
 const DEFAULT_PAGE_SIZE = 10;

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useMemo } from "react";
 import { KeyRound, Mail, Plus, SearchX, ShieldAlert, UserCheck, UserX, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -23,10 +24,8 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { InviteLinkDialog, useInviteLinkDialog } from "@/components/shared/invite-link-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { TemporaryPasswordDialog } from "@/components/shared/temporary-password";
 import { useAuth } from "@/features/auth/hooks";
 import { USER_ROLES, type UserRole } from "@/features/users/api";
-import { AdminFormSheet } from "@/features/users/components/admin-form-sheet";
 import {
   useResendUserInvite,
   useSetUserStatus,
@@ -42,6 +41,17 @@ import { isolate } from "@/lib/bidi";
 import { roleKey } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import type { CreatedUserResponse, UserResponse } from "@/types";
+
+// The forms (zod + react-hook-form) open on a click: downloaded right after the page is on screen
+// (always rendered, closed), not with the page itself.
+const AdminFormSheet = dynamic(
+  () => import("@/features/users/components/admin-form-sheet").then((m) => m.AdminFormSheet),
+  { ssr: false },
+);
+const TemporaryPasswordDialog = dynamic(
+  () => import("@/components/shared/temporary-password").then((m) => m.TemporaryPasswordDialog),
+  { ssr: false },
+);
 
 const col = createColumns<UserResponse>();
 const DEFAULT_PAGE_SIZE = 10;
@@ -163,9 +173,7 @@ export function UsersAdmin() {
         }),
         col.accessor("roles", {
           header: t("columns.role"),
-          cell: ({ getValue }) => (
-            <Badge variant="secondary">{tRoles(roleKey(getValue()))}</Badge>
-          ),
+          cell: ({ getValue }) => <Badge variant="secondary">{tRoles(roleKey(getValue()))}</Badge>,
         }),
         col.display({
           id: "state",
@@ -316,9 +324,7 @@ export function UsersAdmin() {
                 icon={SearchX}
                 title={t("empty.filteredTitle")}
                 description={
-                  search
-                    ? t.rich("empty.search", { query: search, bdi })
-                    : t("empty.role")
+                  search ? t.rich("empty.search", { query: search, bdi }) : t("empty.role")
                 }
                 action={
                   <Button variant="outline" onClick={clearFilters}>
@@ -327,7 +333,11 @@ export function UsersAdmin() {
                 }
               />
             ) : (
-              <EmptyState icon={Users} title={t("empty.title")} description={t("empty.description")} />
+              <EmptyState
+                icon={Users}
+                title={t("empty.title")}
+                description={t("empty.description")}
+              />
             )
           }
           footer={

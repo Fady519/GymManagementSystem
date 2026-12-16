@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo } from "react";
 import { Pencil, Plus, Tags, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -11,7 +12,6 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { CategoryFormSheet } from "@/features/categories/components/category-form-sheet";
 import { useCategories, useDeleteCategory } from "@/features/categories/queries";
 import { useDialogState } from "@/hooks/use-dialog-state";
 import { useFormat } from "@/hooks/use-format";
@@ -20,6 +20,14 @@ import { isolate } from "@/lib/bidi";
 import { localized, localizedText } from "@/lib/localized";
 import type { CategoryResponse } from "@/types";
 import { Link } from "@/i18n/navigation";
+
+// The forms (zod + react-hook-form) open on a click: downloaded right after the page is on screen
+// (always rendered, closed), not with the page itself.
+const CategoryFormSheet = dynamic(
+  () =>
+    import("@/features/categories/components/category-form-sheet").then((m) => m.CategoryFormSheet),
+  { ssr: false },
+);
 
 const col = createColumns<CategoryResponse>();
 

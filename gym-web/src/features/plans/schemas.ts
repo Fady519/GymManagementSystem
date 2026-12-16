@@ -1,6 +1,5 @@
 import type { useTranslations } from "next-intl";
 import { z } from "zod";
-import { localizedText } from "@/lib/localized";
 import { validationRules, type ValidationText } from "@/lib/validation";
 import type { PlanFeatureDto } from "@/types";
 
@@ -70,9 +69,4 @@ export function toFeatureDtos(features: PlanValues["features"]): PlanFeatureDto[
   return features
     .map((f) => ({ textEn: f.textEn.trim() || null, textAr: f.textAr.trim() || null }))
     .filter((f) => f.textEn !== null || f.textAr !== null);
-}
-
-/** A feature's text in the page language, falling back to the other language. */
-export function featureText(feature: PlanFeatureDto, locale: string): string {
-  return localizedText(locale, feature.textEn, feature.textAr);
 }

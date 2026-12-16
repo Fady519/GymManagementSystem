@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useMemo } from "react";
 import { Dumbbell, KeyRound, Mail, Pencil, Plus, SearchX, Trash2, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -22,10 +23,8 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { InviteLinkDialog, useInviteLinkDialog } from "@/components/shared/invite-link-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { TemporaryPasswordDialog } from "@/components/shared/temporary-password";
 import { useCategories } from "@/features/categories/queries";
 import { MemberAvatar } from "@/features/members/components/member-avatar";
-import { TrainerFormSheet } from "@/features/trainers/components/trainer-form-sheet";
 import {
   useDeleteTrainer,
   useSendTrainerInvite,
@@ -39,6 +38,17 @@ import { isAlreadyActivated, toastError } from "@/lib/notify";
 import { isolate } from "@/lib/bidi";
 import { useLocalized } from "@/lib/localized";
 import type { TrainerResponse, TrainerWithAccountResponse } from "@/types";
+
+// The forms (zod + react-hook-form) open on a click: downloaded right after the page is on screen
+// (always rendered, closed), not with the page itself.
+const TrainerFormSheet = dynamic(
+  () => import("@/features/trainers/components/trainer-form-sheet").then((m) => m.TrainerFormSheet),
+  { ssr: false },
+);
+const TemporaryPasswordDialog = dynamic(
+  () => import("@/components/shared/temporary-password").then((m) => m.TemporaryPasswordDialog),
+  { ssr: false },
+);
 
 const col = createColumns<TrainerResponse>();
 const DEFAULT_PAGE_SIZE = 10;

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo } from "react";
 import { BadgePercent, Check, Pencil, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -13,9 +14,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { PlanFormSheet } from "@/features/plans/components/plan-form-sheet";
 import { useDeletePlan, usePlans, useSetPlanStatus } from "@/features/plans/queries";
-import { featureText } from "@/features/plans/schemas";
 import { useDialogState } from "@/hooks/use-dialog-state";
 import { useFormat } from "@/hooks/use-format";
 import { useListParams } from "@/hooks/use-list-params";
@@ -24,6 +23,13 @@ import { toastError } from "@/lib/notify";
 import { isolate } from "@/lib/bidi";
 import { localizedText } from "@/lib/localized";
 import type { PlanFeatureDto, PlanResponse } from "@/types";
+
+// The forms (zod + react-hook-form) open on a click: downloaded right after the page is on screen
+// (always rendered, closed), not with the page itself.
+const PlanFormSheet = dynamic(
+  () => import("@/features/plans/components/plan-form-sheet").then((m) => m.PlanFormSheet),
+  { ssr: false },
+);
 
 const col = createColumns<PlanResponse>();
 
@@ -48,7 +54,7 @@ function PlanFeatureChips({ features, locale }: { features: PlanFeatureDto[]; lo
           className="inline-flex max-w-48 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
         >
           <Check className="size-3 shrink-0 text-success" aria-hidden />
-          <bdi className="truncate">{featureText(feature, locale)}</bdi>
+          <bdi className="truncate">{localizedText(locale, feature.textEn, feature.textAr)}</bdi>
         </li>
       ))}
       {extra > 0 && (
