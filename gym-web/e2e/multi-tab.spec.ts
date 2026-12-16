@@ -123,8 +123,8 @@ test.describe("switching users across two tabs of one browser", () => {
     const linkInput = tab1.locator("#invite-link");
     await expect(linkInput).toBeVisible();
     const link = new URL(await linkInput.inputValue());
-    // The admin works in English (X-UI-Language: en): an English link, no locale prefix.
-    expect(link.pathname).toBe("/set-password");
+    // The admin works in English (X-UI-Language: en): an explicit English link, so the browser's language can't switch it.
+    expect(link.pathname).toBe("/en/set-password");
     expect(link.searchParams.get("email")).toBe(email);
 
     // Tab 2: the link exactly as received.

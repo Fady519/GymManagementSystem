@@ -52,7 +52,7 @@ namespace GymManagementAPI.Infrastructure.Payments
         public Task<Result<GatewayCheckout>> CreateCheckoutAsync(GatewayCheckoutRequest request, CancellationToken ct = default)
         {
             var site = email.Value.FrontendBaseUrl.TrimEnd('/');
-            var locale = request.Language == "ar" ? "/ar" : "";
+            var locale = request.Language == "ar" ? "/ar" : "/en";
             var url = $"{site}{locale}/me/pay/sandbox?ref={Uri.EscapeDataString(request.Reference)}";
             return Task.FromResult<Result<GatewayCheckout>>(new GatewayCheckout(url));
         }

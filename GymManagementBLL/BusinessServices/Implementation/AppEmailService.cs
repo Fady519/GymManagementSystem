@@ -171,7 +171,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
         /// <summary>A website page in the person's language (Arabic pages start with /ar).</summary>
         private string PageLink(string language, string path)
-            => Base + (language == EmailTemplates.Arabic ? "/ar" : "") + path;
+            => Base + (language == EmailTemplates.Arabic ? "/ar" : "/en") + path; // always explicit: "/set-password" would follow the browser's language
 
         private string BuildTokenLink(string language, string page, string email, string token)
             => PageLink(language, "/" + page)
