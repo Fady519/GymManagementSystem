@@ -39,12 +39,19 @@ namespace GymManagement.Tests.Infrastructure
         }
 
         private static string FindRepoRoot()
+            // Above the test binaries, or (built with --artifacts-path outside the repo) above this source file.
+            => FindAbove(AppContext.BaseDirectory) ?? FindAbove(SourceDirectory())
+               ?? throw new InvalidOperationException("GymManagementSystem.sln was not found above the test folder.");
+
+        private static string? FindAbove(string start)
         {
-            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            var dir = new DirectoryInfo(start);
             while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "GymManagementSystem.sln")))
                 dir = dir.Parent;
-
-            return dir?.FullName ?? throw new InvalidOperationException("GymManagementSystem.sln was not found above the test folder.");
+            return dir?.FullName;
         }
+
+        private static string SourceDirectory([System.Runtime.CompilerServices.CallerFilePath] string path = "")
+            => Path.GetDirectoryName(path) ?? "";
     }
 }
