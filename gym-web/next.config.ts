@@ -117,11 +117,21 @@ const nextConfig: NextConfig = {
       },
       // Uploaded files (photos, logo, hero image) are only ever shown as images. If someone managed
       // to upload an HTML/SVG file, opening it directly must not run anything on our origin.
+      // (Their caching is set by the API, whose response headers win through the rewrite:
+      // "public, max-age=86400" - the names are random GUIDs that are never reused.)
       {
         source: "/uploads/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Content-Security-Policy", value: "default-src 'none'; sandbox" },
+        ],
+      },
+      // The built-in pictures in public/images keep their names when they are replaced in a new
+      // release, so they are not immutable: a day fresh, then served from cache while re-checked.
+      {
+        source: "/images/:file*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
         ],
       },
     ];
