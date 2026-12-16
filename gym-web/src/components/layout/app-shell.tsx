@@ -22,7 +22,7 @@ import { useAuth } from "@/features/auth/hooks";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { directionOf } from "@/i18n/routing";
-import { AREA_HOME, areaOfPath } from "@/lib/roles";
+import { AREA_HOME, areaOfPath, isSuperAdminOnlyPath, roleKey } from "@/lib/roles";
 
 /**
  * Decides if the current user may see this page, and if not, where they should go instead.
@@ -49,6 +49,9 @@ function useRedirectTarget(): string | null {
   // A member on /dashboard, an admin on /me, etc.
   const pathArea = areaOfPath(pathname);
   if (pathArea && pathArea !== area) return AREA_HOME[area];
+
+  // Pages like /dashboard/users are for the Super admin only: a normal Admin goes to /dashboard.
+  if (isSuperAdminOnlyPath(pathname) && roleKey(user.roles) !== "superAdmin") return AREA_HOME[area];
 
   // Accounts with a temporary password must choose their own before anything else.
   if (user.mustChangePassword && pathname !== "/account") return "/account";
@@ -84,7 +87,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-svh flex-1 lg:grid lg:grid-cols-[16rem_1fr] print:block! print:min-h-0">
+    <div
+      data-testid="app-shell"
+      data-area={area}
+      className="min-h-svh flex-1 lg:grid lg:grid-cols-[16rem_1fr] print:block! print:min-h-0">
       {/* print:hidden: printed pages (card, receipt, reports) show only their content, no app chrome. */}
       <aside className="sticky top-0 hidden h-svh flex-col gap-6 border-e bg-sidebar p-4 lg:flex print:hidden!">
         <div className="px-2 pt-1">

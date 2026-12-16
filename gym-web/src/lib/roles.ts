@@ -38,6 +38,13 @@ export function roleKey(roles: readonly string[]): "superAdmin" | "admin" | "tra
   return "member";
 }
 
+/** Admin pages only the Super admin may open (a normal Admin is sent back to /dashboard). */
+const SUPER_ADMIN_ONLY_PATHS = ["/dashboard/users"];
+
+export function isSuperAdminOnlyPath(pathname: string): boolean {
+  return SUPER_ADMIN_ONLY_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
 /** Which area a path belongs to, or null for shared/public paths like /account or /. */
 export function areaOfPath(pathname: string): Area | null {
   for (const area of Object.keys(AREA_PREFIX) as Area[]) {

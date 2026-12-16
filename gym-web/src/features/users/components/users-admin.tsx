@@ -230,7 +230,7 @@ export function UsersAdmin() {
     [t, tRoles, f, onResend, onEnable, showDisable, showTemporaryPassword],
   );
 
-  // An Admin who types /dashboard/users by hand: explain instead of showing an API error.
+  // AppShell already sends a normal Admin back to /dashboard; this is only a safety net.
   if (me && !isSuperAdmin) {
     return (
       <EmptyState
@@ -247,7 +247,7 @@ export function UsersAdmin() {
   const clearFilters = () => params.set({ search: null, role: null });
 
   return (
-    <div className="space-y-6">
+    <div data-testid="users-admin" className="space-y-6">
       <PageHeader
         title={t("title")}
         description={

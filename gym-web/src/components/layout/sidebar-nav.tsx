@@ -49,7 +49,11 @@ export function SidebarNav({ area, onNavigate }: { area: Area; onNavigate?: () =
   };
 
   return (
-    <nav aria-label={t("main")} className="flex flex-1 flex-col gap-6">
+    <nav
+      aria-label={t("main")}
+      data-testid="sidebar-nav"
+      data-area={area}
+      className="flex flex-1 flex-col gap-6">
       {items.length > 0 && <ul className="grid gap-1">{items.map(renderLink)}</ul>}
       <ul className="mt-auto grid gap-1">{renderLink(ACCOUNT_NAV)}</ul>
     </nav>
