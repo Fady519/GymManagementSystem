@@ -1525,7 +1525,7 @@
       "PhoneTaken": "Another member already uses this phone number."
     },
     "Membership": {
-      "AlreadyHasMembership": "The member already has a running membership. Renew it instead.",
+      "AlreadyHasMembership": "This member already has a membership that hasn't ended yet. A member can have one membership at a time.",
       "Cancelled": "This membership is cancelled.",
       "Expired": "This membership has already ended.",
       "FreezeLimitReached": "This freeze would go over the total freeze days allowed for the membership.",
@@ -1537,7 +1537,8 @@
       "PlanInactive": "This plan is no longer offered. Choose an active plan.",
       "PlanNotFound": "This plan was not found.",
       "RefundTooHigh": "The refund can't be more than the amount paid.",
-      "RenewalAlreadyQueued": "The member already has a renewal waiting to start."
+      "RenewalAlreadyQueued": "The member already has a renewal waiting to start.",
+      "StillRunning": "This membership hasn't ended yet. A member can have one membership at a time: renew it after it ends."
     },
     "Plan": {
       "HasActiveMemberships": "This plan can't be deleted while it has active memberships. Deactivate it instead.",
