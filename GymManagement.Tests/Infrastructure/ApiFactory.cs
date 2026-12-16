@@ -28,7 +28,7 @@ namespace GymManagement.Tests.Infrastructure
         /// same machine (e.g. two branches or two people) don't drop each other's database.
         /// </summary>
         public static readonly string ConnectionString =
-            $"Server=.;Database={Environment.GetEnvironmentVariable("GYM_TEST_DB") is { Length: > 0 } db ? db : "GymManagement_Tests"};" +
+            $"Server=.;Database={(Environment.GetEnvironmentVariable("GYM_TEST_DB") is { Length: > 0 } db ? db : "GymManagement_Tests")};" +
             "Trusted_Connection=true;TrustServerCertificate=true";
 
         public const string SuperAdminEmail = "superadmin@test.com";
