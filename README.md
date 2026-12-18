@@ -13,10 +13,13 @@
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-524%20passing-16A34A?style=flat-square&logo=xunit&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-602%20passing-16A34A?style=flat-square&logo=xunit&logoColor=white)
 
-**A real gym, end to end:** a public website, an admin dashboard for the front desk,<br/>
+**Everything a gym needs, end to end:** a public website, an admin dashboard for the front desk,<br/>
 a portal for trainers and a portal for members — in English and Arabic (RTL), light and dark.
+
+Built the **full cycle** — planned, built phase by phase, tested, secured, load-tested and deployed —<br/>
+ready for a real gym to run its daily work on, with **security, performance and scalability** designed in from the start.
 
 </div>
 
@@ -36,6 +39,20 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
 
 > [!NOTE]
 > The API runs on a free hosting plan, so the very first request after a quiet period can take a few seconds while the server wakes up.
+
+---
+
+## 🔁 Built the full cycle
+
+| Stage | What was done |
+|---|---|
+| **Plan** | Domain, roles and business rules first, then delivery in phases: 9 backend + 8 frontend phases, each on its own `phase/*` branch and tag |
+| **Build** | REST API in three layers + Next.js app, bilingual (EN / AR, RTL); every business rule is enforced by the API, not only the UI |
+| **Test** | 602 xUnit integration test cases against a real SQL Server + 11 Playwright end-to-end specs; an OpenAPI contract snapshot catches breaking changes |
+| **Secure** | Threat model, two recorded security reviews with their fixes, audit log of sensitive staff actions — see [SECURITY.md](SECURITY.md) |
+| **Measure** | Reproducible k6 load test with 5,000 members: **150 → 1,705 requests/s, p95 735 → 57 ms, 0 errors** |
+| **Ship** | Live on Vercel (web) + MonsterASP / IIS (API + SQL Server); Production refuses to start with weak secrets |
+| **Scale** | Ready to run several API instances behind a load balancer, switched on by configuration — see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 
 ---
 
@@ -110,7 +127,7 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
 
 - **Dashboard:** KPIs and charts (revenue vs refunds, member growth, plan mix, check-ins), with period comparison.
 - **Members:** multi-step create wizard (online account + invite in the same step), profile photo upload, health record. Works without a mail server: when the invite email can't be sent the admin gets the one-time link (copy / WhatsApp), or sets a temporary password that must be changed at first login.
-- **Memberships:** sell, renew after it ends, freeze / unfreeze (limits per membership), cancel with partial refund. One membership at a time: nothing new can be sold or paid for while a membership is active, frozen or upcoming.
+- **Memberships:** sell, renew after it ends, freeze / unfreeze (limits per membership), cancel with partial refund. Pick the start date (today up to N days ahead, set in the settings; 30 by default); a membership that hasn't started yet shows as *Upcoming · starts on …* everywhere. One membership at a time: nothing new can be sold or paid for while a membership is active, frozen or upcoming.
 - **Payments:** every purchase, renewal and refund with method (cash, card POS, InstaPay, mobile wallet, bank transfer, online), an optional transfer / transaction number and the staff member who received it; a printable receipt for each one (save it as PDF from the print dialog).
 - **Payment requests inbox:** members' self-service transfers with the reference and screenshot; approve (membership + payment created in one step, member emailed) or reject with a reason. The InstaPay address, wallet numbers and bank details members see are edited in the settings. Online card payments go through a gateway abstraction (Paymob-ready, off by default; a Fake sandbox for demos).
 - **Live staff notifications:** a bell with an unread badge, toasts (optional sound) and live-refreshing lists for new sign-ups, payment requests, online payments (paid / failed), cancelled requests, member bookings and memberships ending today, over SignalR (WebSockets with automatic fallback). Notifications are stored, so staff see what they missed; each admin has their own read state.
@@ -120,8 +137,8 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
 - **Visits:** each member's check-in history with "visits this month" and a weekly streak.
 - **Emails** (when SMTP is configured, e.g. Gmail): invites, welcome, booking confirmation, class cancellation and a daily membership-expiry reminder (N days before, set in the settings; sent once per membership). Each email goes out in the user's own language (English, or Arabic right-to-left), and a failed email never fails the request.
 - **Classes:** schedule with capacity, trainer clash detection and trainer-speciality checks; cancelling a class notifies booked members by email.
-- **Check-in desk:** scan a member's QR code with the camera (or type / USB-scan the code); one allowed check-in per day, refused scans logged with the reason.
-- **Trainers** (photo, bilingual bio), **plans** (per-plan features), **programs**, **gym settings** (name, contact, logo, hero image, map, website texts, brand colour, expiry-reminder days, per-day + special opening hours, and the business rules: session capacity/length, cancellation deadline, freeze limits) and **Excel exports**.
+- **Check-in desk:** scan a member's QR code with the camera (or type / USB-scan the code); one allowed check-in per day, a membership that hasn't started yet is refused until its start date, refused scans logged with the reason.
+- **Trainers** (photo, bilingual bio), **plans** (per-plan features), **programs**, **gym settings** (name, contact, logo, hero image, map, website texts, brand colour, expiry-reminder days, per-day + special opening hours, and the business rules: session capacity/length, cancellation deadline, freeze limits, how far ahead a membership may start) and **Excel exports**.
 - **My account** for every role: name, photo and password (trainers also edit their public bio).
 </details>
 
@@ -138,7 +155,7 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
 - Membership card with days left; personal QR check-in code and a printable membership card.
 - Book / cancel classes (capacity, overlapping bookings and the cancellation deadline from the gym settings are enforced by the API).
 - Visit history with visits this month and the current weekly streak.
-- **Pay for a plan** without coming to the gym: transfer by InstaPay, mobile wallet (Vodafone Cash, Etisalat Cash...) or bank transfer using the gym's details, then send the transfer number and a screenshot; or pay by card online when a gateway is configured. Track each request (pending, approved, rejected).
+- **Pay for a plan** without coming to the gym: transfer by InstaPay, mobile wallet (Vodafone Cash, Etisalat Cash...) or bank transfer using the gym's details, then send the transfer number and a screenshot; or pay by card online when a gateway is configured. The member picks when the membership starts (if the request is approved after that date, it starts on the approval day). Track each request (pending, approved, rejected).
 - Bookings, payment history with printable receipts, and profile.
 </details>
 
@@ -162,14 +179,16 @@ flowchart LR
     A -.->|"invites, resets, cancellations"| M["SMTP"]
 ```
 
-**Why a proxy?** The browser only ever talks to the Next.js origin. That keeps the refresh-token cookie first-party, removes the need for CORS, and lets the landing page fetch data on the server.
+**Why a proxy?** The browser only ever talks to the Next.js origin. That keeps the refresh-token cookie first-party, removes the need for CORS, and lets the landing page fetch data on the server. The one exception is the live-notifications hub (SignalR), which staff browsers reach directly on the API host; the Content-Security-Policy allows only that origin.
+
+Running more than one API instance (Redis backplane, shared keys, background-job lock) is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 | Project | Responsibility |
 |---|---|
 | `GymManagementAPI` | Controllers, JWT auth & policies, rate limiting, ProblemDetails, security headers, Swagger, Serilog, health checks |
 | `GymManagementBLL` | Services and business rules, DTOs, FluentValidation validators, `Result<T>` error model |
 | `GymManagementDAL` | EF Core 10 entities & migrations, ASP.NET Core Identity, generic repository + Unit of Work |
-| `GymManagement.Tests` | 524 xUnit integration tests against a real SQL Server (`WebApplicationFactory`) |
+| `GymManagement.Tests` | 602 xUnit integration test cases against a real SQL Server (`WebApplicationFactory`) |
 | `gym-web` | Next.js 16 App Router frontend (TypeScript, Tailwind CSS 4, shadcn/ui) |
 
 ---
@@ -183,7 +202,26 @@ flowchart LR
 - Invite and reset links are single-use. Without email, staff can share the invite link or set a temporary password, which the user must replace at the first login (enforced by the API, not only the web app).
 - Uploads are checked by their real structure, stripped of EXIF/GPS metadata and served only as images; payment screenshots are private files.
 - Content-Security-Policy, HSTS and Permissions-Policy on the website; origin check on the cookie endpoints; formula-injection-safe exports; Production refuses weak secrets. See [SECURITY.md](SECURITY.md).
+- Expensive reads (reports, Excel / CSV exports) have a per-user rate limit (20 / minute); response compression is never applied to `/api/auth/*` (BREACH-style leaks).
 - Swagger is off in Production unless `Swagger__Enabled=true`.
+
+**Performance** — measured, not guessed ([`tools/perf`](tools/perf/README.md))
+- Reproducible k6 load test with Production settings on a data set of 5,000 members, 18,000 memberships + payments, 50,000 check-ins and 10,000 bookings (visitors, staff and logins at the same time, one dev machine):
+
+  | | Before | After |
+  |---|---:|---:|
+  | Requests / s | 150 | **1,705** |
+  | p95 latency | 735 ms | **57 ms** |
+  | Dashboard summary p95 | 2,758 ms | **25 ms** |
+  | Error rate | 0 % | **0 %** |
+
+- Output cache for the public landing-page endpoints (60 s, evicted on every change), Brotli / gzip, covering indexes that match the hot queries, pooled `DbContext` with retry on transient SQL errors, reports grouped in SQL, and a short single-flight cache for the dashboard summary.
+- Uploaded images are served with a 30-day immutable cache; on the frontend, heavy forms, dialogs and the check-in result overlay load after the page (up to ~58 KB less first-load JS per page).
+
+**Scalability** — one instance today, several by configuration ([ARCHITECTURE.md](docs/ARCHITECTURE.md))
+- Stateless JWT auth and refresh tokens stored in SQL Server, so any instance serves any request; the Data Protection key ring (invite / reset links) can be shared through SQL Server or Redis.
+- Optional Redis: SignalR backplane for live notifications, a shared output cache and settings-changed pub/sub across instances.
+- The daily reminder job takes a SQL application lock, so it never runs twice; every list is paged on the server (max 100 per page).
 
 **Data integrity**
 - Multi-table writes in one transaction (e.g. sign-up = account + member profile; sale = membership + payment).
@@ -195,11 +233,11 @@ flowchart LR
 - TanStack Query for server state, Redux Toolkit for auth/UI state, React Hook Form + Zod mirroring the API validators.
 - API types **generated from the OpenAPI document** (`openapi-typescript`); a snapshot test fails the test run if the contract changes unexpectedly.
 - **Internationalization done properly:** every UI string comes from `en` / `ar` message files, enums are stored in English and translated in the UI, user-entered data is stored once as typed (no machine translation), full RTL layout, language detected from the browser and remembered.
-- Accessible components (keyboard, focus, ARIA), dark mode, responsive down to small phones.
+- Accessible components (keyboard, focus, ARIA), status colours that pass WCAG AA contrast in both themes, dark mode, responsive down to small phones (admin tables turn into cards).
 - Lighthouse (desktop, live site): **100 Accessibility · 100 Best Practices · 100 SEO**.
 
 **Quality**
-- 524 backend integration tests (auth flows, every business rule, permissions, contract snapshots) + Playwright end-to-end tests.
+- 602 backend integration test cases (auth flows, every business rule, permissions, audit log, scale-out wiring, contract snapshots) + 11 Playwright end-to-end specs (role access, multi-tab sessions, payments, live notifications, audit log, membership start dates).
 - 0 build warnings, Conventional Commits, one branch per phase.
 
 ---
@@ -215,6 +253,7 @@ flowchart LR
 | FluentValidation | React Hook Form + Zod | Vercel (frontend) |
 | Serilog · Health checks | next-intl (EN / AR, RTL) · next-themes | MonsterASP / IIS (API + DB) |
 | MailKit (SMTP) · ClosedXML (Excel) | Recharts · html5-qrcode · qrcode.react | Git (Conventional Commits) |
+| SignalR · Output cache · Redis (optional) | `@microsoft/signalr` | k6 load tests |
 
 ---
 
@@ -228,6 +267,7 @@ flowchart LR
 cd GymManagementAPI
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=.;Database=GymG01DB;Trusted_Connection=true;TrustServerCertificate=true"
 dotnet user-secrets set "Jwt:Key" "<any random string of 32+ characters>"
+dotnet user-secrets set "SuperAdmin:Email" "<your first SuperAdmin email>"
 dotnet user-secrets set "SuperAdmin:Password" "<your first SuperAdmin password>"
 dotnet user-secrets set "DemoData:Password" "Demo@Gym2026"
 cd ..
@@ -254,6 +294,8 @@ dotnet test                 # backend integration tests (needs SQL Server)
 cd gym-web && npm run test:e2e
 ```
 
+Load test: see [`tools/perf/README.md`](tools/perf/README.md) (local / staging copy only).
+
 ---
 
 ## 📁 Repository layout
@@ -263,8 +305,11 @@ GymManagementAPI/      Web API: controllers, auth, middleware, Program.cs
 GymManagementBLL/      business services, DTOs, validators
 GymManagementDAL/      entities, DbContext, migrations, repositories
 GymManagement.Tests/   integration tests + API contract snapshots
-gym-web/               Next.js frontend
+gym-web/               Next.js frontend + Playwright e2e tests
+docs/                  ARCHITECTURE.md (scaling path, performance)
+tools/perf/            k6 load test, data-volume seed and runner
 postman/               Postman collection + environment
+.github/screenshots/   README screenshots (EN / AR)
 ```
 
 ---
