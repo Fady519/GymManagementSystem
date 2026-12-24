@@ -1,0 +1,114 @@
+# Power Fitness on one Linux server: SQL Server Express + ASP.NET Core API + Next.js website + Caddy (HTTPS).
+# Settings and secrets live in deploy/.env (never committed). Start with ./deploy.sh, not by hand.
+# Only Caddy is reachable from the internet (ports 80/443); the database and the API stay on the private network.
+name: ${COMPOSE_PROJECT_NAME:-powerfitness}
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express                       # free edition, up to 10 GB per database
+      MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD:?SQL_SA_PASSWORD is empty - run ./deploy.sh}
+      MSSQL_MEMORY_LIMIT_MB: ${SQL_MEMORY_LIMIT_MB:-2560}
+    volumes:
+      - sql-data:/var/opt/mssql
+      - ./backups/sql:/backups                 # where BACKUP DATABASE writes (see backup.sh)
+    healthcheck:
+      test: ["CMD-SHELL", "SQLCMDPASSWORD=\"$$MSSQL_SA_PASSWORD\" /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -b -Q 'SELECT 1' > /dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+
+  # One-shot: creates the database and the API's own login (the API never uses "sa"). Safe to re-run.
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: "no"
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD}
+      DB_NAME: ${DB_NAME:-GymDb}
+      DB_APP_USER: ${DB_APP_USER:-gym_app}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?DB_APP_PASSWORD is empty - run ./deploy.sh}
+    volumes:
+      - ./sql:/init:ro
+    entrypoint: ["/bin/bash", "/init/db-init.sh"]
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/api.Dockerfile
+    image: ${COMPOSE_PROJECT_NAME:-powerfitness}-api:${APP_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      db-init: { condition: service_completed_successfully }
+    environment:
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=${DB_NAME:-GymDb};User Id=${DB_APP_USER:-gym_app};Password=${DB_APP_PASSWORD};Encrypt=True;TrustServerCertificate=True"
+      Jwt__Key: ${JWT_KEY:?JWT_KEY is empty - run ./deploy.sh}
+      Database__MigrateOnStartup: "true"
+      Database__SeedReferenceData: ${SEED_SAMPLE_PLANS:-false}
+      SuperAdmin__Email: ${SUPERADMIN_EMAIL:-}
+      SuperAdmin__Password: ${SUPERADMIN_PASSWORD:-}
+      SuperAdmin__FullName: ${SUPERADMIN_NAME:-Super Admin}
+      Email__FrontendBaseUrl: https://${SITE_DOMAIN:?SITE_DOMAIN is empty}
+      Email__GymName: ${GYM_NAME:-Gym}
+      Gym__TimeZoneId: ${GYM_TIMEZONE:-Africa/Cairo}
+      Smtp__Enabled: ${SMTP_ENABLED:-false}
+      Smtp__Host: ${SMTP_HOST:-smtp.resend.com}
+      Smtp__Port: ${SMTP_PORT:-465}
+      Smtp__UseSsl: ${SMTP_USE_SSL:-true}
+      Smtp__Username: ${SMTP_USERNAME:-resend}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__FromEmail: ${SMTP_FROM_EMAIL:-}
+      Smtp__FromName: ${GYM_NAME:-Gym}
+      Payments__Gateway__Provider: ${PAYMENT_GATEWAY:-None}
+      # Caddy sits in front: trust its X-Forwarded-For / -Proto (real client IP for rate limits and logs).
+      # The API port is not published, so nobody else can send these headers.
+      ReverseProxy__TrustForwardedHeaders: "true"
+      Hosting__HttpsRedirection: "false"       # Caddy already redirects http to https
+      FileStorage__RootPath: /data/uploads
+      FileStorage__PrivateRootPath: /data/private-uploads
+      DataProtection__KeysPath: /data/keys     # invite and reset links survive restarts
+    volumes:
+      - api-data:/data
+      - api-logs:/app/logs
+
+  web:
+    build:
+      context: ../gym-web
+      dockerfile: ../deploy/web.Dockerfile
+      args:
+        SITE_URL: https://${SITE_DOMAIN}
+    image: ${COMPOSE_PROJECT_NAME:-powerfitness}-web:${APP_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      NEXT_PUBLIC_SITE_URL: https://${SITE_DOMAIN}
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data                       # HTTPS certificates
+      - caddy-config:/config
+
+volumes:
+  sql-data:
+  api-data:
+  api-logs:
+  caddy-data:
+  caddy-config:

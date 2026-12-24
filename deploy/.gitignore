@@ -1,0 +1,8 @@
+# Server-only files: secrets, backups and state. Never committed.
+.env
+.env.*
+!.env.example
+backups/
+.deploy-history
+.superadmin-created
+.backup.lock

@@ -1,0 +1,11 @@
+# Build context of deploy/web.Dockerfile (gym-web).
+node_modules
+.next
+.next-*
+out
+.certs
+.env*
+e2e
+test-results
+playwright-report
+*.tsbuildinfo

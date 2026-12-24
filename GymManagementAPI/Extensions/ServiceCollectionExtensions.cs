@@ -269,9 +269,13 @@ namespace GymManagementAPI.Extensions
             var db = scope.ServiceProvider.GetRequiredService<GymDbContext>();
 
             await db.Database.MigrateAsync();
-            await GymDbContextSeeding.SeedAsync(db);
 
             var config = app.Configuration;
+
+            // The sample plans and programs (SeedData/*.json) suit a demo. A real gym enters its own, so its server
+            // sets Database:SeedReferenceData = false.
+            if (config.GetValue("Database:SeedReferenceData", defaultValue: true))
+                await GymDbContextSeeding.SeedAsync(db);
             var message = await IdentitySeeding.SeedAsync(
                 scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<int>>>(),
                 scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),

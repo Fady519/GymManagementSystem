@@ -1,0 +1,23 @@
+# Caddy: HTTPS (free Let's Encrypt certificate, renewed automatically) and routing for one gym.
+# SITE_DOMAIN comes from deploy/.env, e.g. gym.example.com ("localhost" for a test on your own PC).
+
+{$SITE_DOMAIN} {
+	# The API, uploaded photos, live notifications and the health check go straight to ASP.NET Core.
+	# Everything else is the Next.js website.
+	@api path /api/* /uploads/* /hubs/* /health
+	handle @api {
+		request_body {
+			max_size 12MB
+		}
+		reverse_proxy api:8080
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	# No compression here on purpose: the API compresses its own JSON but leaves the login responses
+	# (tokens) uncompressed, and Next.js compresses the pages.
+	# No access log either: the live notifications connection carries its token in the query string.
+	header -Server
+}

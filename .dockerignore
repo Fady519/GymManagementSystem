@@ -1,0 +1,11 @@
+# Build context of deploy/api.Dockerfile (the repository root): only the three API projects go in.
+*
+!GymManagementAPI/
+!GymManagementBLL/
+!GymManagementDAL/
+**/bin/
+**/obj/
+**/logs/
+**/uploads/
+**/private-uploads/
+**/*.user
