@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GymManagementBLL.BusinessServices.Implementation
 {
-    /// <summary>The admin reports page: money, members, memberships, attendance and trainers for a period.</summary>
+    /// <summary>The owner's reports page: money in and out, members, memberships, attendance and trainers for a period.</summary>
     public interface IReportService
     {
         Task<ReportResponse> GetAsync(ReportQuery query, CancellationToken ct = default);
@@ -39,19 +39,28 @@ namespace GymManagementBLL.BusinessServices.Implementation
             static decimal Refunds<T>(IEnumerable<T> rows, Func<T, PaymentType> type, Func<T, decimal> amount)
                 => rows.Where(r => type(r) == PaymentType.Refund).Sum(amount);
 
+            // Expenses are kept by gym-local day, so the period filter is the same days (no time zone step).
+            var expenses = await unitOfWork.GetRepository<Expense>().Query()
+                .Where(e => e.SpentOn >= query.From && e.SpentOn <= query.To)
+                .Select(e => new { e.SpentOn, e.Category, e.Amount })
+                .ToListAsync(ct);
+
             var income = Income(payments, p => p.Type, p => p.Amount);
             var refunds = Refunds(payments, p => p.Type, p => p.Amount);
-            var revenue = new RevenueSummary(income, refunds, income - refunds, payments.Count);
+            var spent = expenses.Sum(e => e.Amount);
+            var revenue = new RevenueSummary(income, refunds, income - refunds, payments.Count, spent, income - refunds - spent);
 
             // Every day of the period, also the ones without money (a continuous chart).
             var byDayLookup = payments.GroupBy(p => gymTime.LocalDate(p.PaidAt)).ToDictionary(g => g.Key);
+            var spentByDay = expenses.GroupBy(e => e.SpentOn).ToDictionary(g => g.Key, g => g.Sum(e => e.Amount));
             var byDay = new List<RevenueByDay>();
             for (var day = query.From; day <= query.To; day = day.AddDays(1))
             {
                 var rows = byDayLookup.TryGetValue(day, out var g) ? g.ToList() : [];
                 var i = Income(rows, p => p.Type, p => p.Amount);
                 var r = Refunds(rows, p => p.Type, p => p.Amount);
-                byDay.Add(new RevenueByDay(day, i, r, i - r));
+                var s = spentByDay.GetValueOrDefault(day);
+                byDay.Add(new RevenueByDay(day, i, r, i - r, s, i - r - s));
             }
 
             var byPlan = payments
@@ -75,6 +84,12 @@ namespace GymManagementBLL.BusinessServices.Implementation
                     return new RevenueByMethod(g.Key, i, r, i - r, g.Count());
                 })
                 .OrderByDescending(m => m.Net)
+                .ToList();
+
+            var byCategory = expenses
+                .GroupBy(e => e.Category)
+                .Select(g => new ExpenseByCategory(g.Key, g.Sum(e => e.Amount), g.Count()))
+                .OrderByDescending(c => c.Amount).ThenBy(c => c.Category)
                 .ToList();
 
             // ---- Members and memberships ----
@@ -134,7 +149,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 .OrderByDescending(t => t.ClassesTaught).ThenBy(t => t.TrainerName)
                 .ToList();
 
-            return new ReportResponse(query.From, query.To, revenue, byDay, byPlan, byMethod, activity, attendance, trainers);
+            return new ReportResponse(query.From, query.To, revenue, byDay, byPlan, byMethod, byCategory, activity, attendance, trainers);
         }
     }
 }

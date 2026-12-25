@@ -38,11 +38,29 @@ export function roleKey(roles: readonly string[]): "superAdmin" | "admin" | "tra
   return "member";
 }
 
-/** Admin pages only the Super admin may open (a normal Admin is sent back to /dashboard). */
-const SUPER_ADMIN_ONLY_PATHS = ["/dashboard/users", "/dashboard/audit-log"];
+/**
+ * The gym owner is the Super admin account. Only the owner sees the gym's money as a whole
+ * (revenue, expenses, profit, the payments log, reports); staff see only the payment or expense
+ * they handle themselves.
+ */
+export function isOwner(roles: readonly string[]): boolean {
+  return roles.includes("SuperAdmin");
+}
+
+/** Admin pages only the owner (Super admin) may open, with everything under them. */
+const SUPER_ADMIN_ONLY_PATHS = ["/dashboard/users", "/dashboard/audit-log", "/dashboard/reports"];
+
+/**
+ * Owner-only pages whose sub-pages stay open to staff: /dashboard/payments (the cash book) is the
+ * owner's, but /dashboard/payments/5/receipt is the receipt staff print for a member.
+ */
+const SUPER_ADMIN_ONLY_EXACT_PATHS = ["/dashboard/payments"];
 
 export function isSuperAdminOnlyPath(pathname: string): boolean {
-  return SUPER_ADMIN_ONLY_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return (
+    SUPER_ADMIN_ONLY_EXACT_PATHS.includes(pathname) ||
+    SUPER_ADMIN_ONLY_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
+  );
 }
 
 /** Which area a path belongs to, or null for shared/public paths like /account or /. */

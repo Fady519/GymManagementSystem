@@ -3,9 +3,17 @@ import type { ExportFormat } from "@/types";
 
 /**
  * The lists the API can export (GET /api/exports/{name}). "report" is Excel only (the reports page).
+ * "payments", "expenses" and "report" are the gym owner's (Super admin) only.
  * "audit-log" lives with its own controller (Super admin only): GET /api/audit-logs/export.
  */
-export type ExportName = "members" | "memberships" | "payments" | "check-ins" | "report" | "audit-log";
+export type ExportName =
+  | "members"
+  | "memberships"
+  | "payments"
+  | "expenses"
+  | "check-ins"
+  | "report"
+  | "audit-log";
 
 const EXPORT_URLS: Partial<Record<ExportName, string>> = { "audit-log": "/api/audit-logs/export" };
 

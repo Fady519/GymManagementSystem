@@ -63,6 +63,13 @@ namespace GymManagement.Tests.Analytics
                     SELECT ISNULL(SUM(CASE WHEN Type = 'Refund' THEN -Amount ELSE Amount END), 0) AS [Value]
                     FROM Payments WHERE PaidAt >= {monthStartUtc}").SingleAsync();
                 Assert.Equal(revenue, summary.RevenueThisMonth);
+
+                var cairoMonthStart = new DateOnly(cairoToday.Year, cairoToday.Month, 1);
+                var expenses = await db.Database.SqlQuery<decimal>($@"
+                    SELECT ISNULL(SUM(Amount), 0) AS [Value]
+                    FROM Expenses WHERE IsDeleted = 0 AND SpentOn >= {cairoMonthStart} AND SpentOn <= {cairoToday}").SingleAsync();
+                Assert.Equal(expenses, summary.ExpensesThisMonth);
+                Assert.Equal(revenue - expenses, summary.ProfitThisMonth);
             });
 
             Assert.True(summary.ActiveMembers >= 1);
@@ -121,6 +128,33 @@ namespace GymManagement.Tests.Analytics
             Assert.Equal(before.ActiveMembers, after.ActiveMembers);
         }
 
+        [Fact]
+        public async Task Summary_ForStaff_HasNoMoney()
+        {
+            var summary = (await Admin.GetFromJsonAsync<AnalyticsSummaryResponse>("/api/analytics/summary", Json))!;
+
+            Assert.Null(summary.RevenueToday);
+            Assert.Null(summary.RevenueThisMonth);
+            Assert.Null(summary.ExpensesThisMonth);
+            Assert.Null(summary.ProfitThisMonth);
+            // Everything else is still there for the reception.
+            Assert.Equal((await GetSummaryAsync()).TotalMembers, summary.TotalMembers);
+        }
+
+        [Fact]
+        public async Task Summary_NewExpense_LowersTheProfitAtOnce()
+        {
+            var before = await GetSummaryAsync();
+
+            var response = await Admin.PostAsJsonAsync("/api/expenses",
+                new { category = "Maintenance", amount = 125.50m, spentOn = CairoToday(), description = "Fan belt" }, Json);
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+            var after = await GetSummaryAsync();
+            Assert.Equal(before.ExpensesThisMonth + 125.50m, after.ExpensesThisMonth);
+            Assert.Equal(before.ProfitThisMonth - 125.50m, after.ProfitThisMonth);
+        }
+
         #endregion
 
         #region Revenue
@@ -130,15 +164,15 @@ namespace GymManagement.Tests.Analytics
         {
             await AddPaymentsNearCairoMidnightAsync(2024, 7);
 
-            var revenue = (await Admin.GetFromJsonAsync<RevenueResponse>(
+            var revenue = (await Owner.GetFromJsonAsync<RevenueResponse>(
                 "/api/analytics/revenue?period=Daily&from=2024-07-13&to=2024-07-15", Json))!;
 
             Assert.Equal(3, revenue.Points.Count);
-            Assert.Equal(new RevenuePoint(new DateOnly(2024, 7, 13), 0, 0, 0), revenue.Points[0]);
+            Assert.Equal(new RevenuePoint(new DateOnly(2024, 7, 13), 0, 0, 0, 0, 0), revenue.Points[0]);
             // 20:30 UTC = 23:30 in Cairo (summer time, UTC+3): still the 14th.
-            Assert.Equal(new RevenuePoint(new DateOnly(2024, 7, 14), 200, 0, 200), revenue.Points[1]);
+            Assert.Equal(new RevenuePoint(new DateOnly(2024, 7, 14), 200, 0, 200, 0, 200), revenue.Points[1]);
             // 21:30 UTC on the 14th = 00:30 on the 15th in Cairo, plus a refund of 50 on the 15th.
-            Assert.Equal(new RevenuePoint(new DateOnly(2024, 7, 15), 300, 50, 250), revenue.Points[2]);
+            Assert.Equal(new RevenuePoint(new DateOnly(2024, 7, 15), 300, 50, 250, 0, 250), revenue.Points[2]);
             Assert.Equal(500, revenue.TotalIncome);
             Assert.Equal(50, revenue.TotalRefunds);
             Assert.Equal(450, revenue.TotalNet);
@@ -149,20 +183,60 @@ namespace GymManagement.Tests.Analytics
         {
             await AddPaymentsNearCairoMidnightAsync(2024, 9);
 
-            var revenue = (await Admin.GetFromJsonAsync<RevenueResponse>(
+            var revenue = (await Owner.GetFromJsonAsync<RevenueResponse>(
                 "/api/analytics/revenue?period=Monthly&from=2024-08-01&to=2024-10-31", Json))!;
 
             Assert.Equal([new DateOnly(2024, 8, 1), new DateOnly(2024, 9, 1), new DateOnly(2024, 10, 1)], revenue.Points.Select(p => p.Period));
-            Assert.Equal(new RevenuePoint(new DateOnly(2024, 9, 1), 500, 50, 450), revenue.Points[1]);
+            Assert.Equal(new RevenuePoint(new DateOnly(2024, 9, 1), 500, 50, 450, 0, 450), revenue.Points[1]);
             Assert.Equal(0, revenue.Points[0].Net);
             Assert.Equal(0, revenue.Points[2].Net);
             Assert.Equal(450, revenue.TotalNet);
         }
 
         [Fact]
+        public async Task Revenue_SubtractsExpenses_PerDayAndPerMonth()
+        {
+            // March 2023: no other test puts money in that month.
+            await AddPaymentsNearCairoMidnightAsync(2023, 3);
+            await Factory.WithDbAsync(async db =>
+            {
+                db.Expenses.AddRange(
+                    new Expense { Category = ExpenseCategory.Electricity, Amount = 80, SpentOn = new DateOnly(2023, 3, 15) },
+                    new Expense { Category = ExpenseCategory.Maintenance, Amount = 20, SpentOn = new DateOnly(2023, 3, 16) },
+                    new Expense { Category = ExpenseCategory.Rent, Amount = 999, SpentOn = new DateOnly(2023, 3, 16), IsDeleted = true });
+                await db.SaveChangesAsync();
+            });
+
+            var daily = (await Owner.GetFromJsonAsync<RevenueResponse>(
+                "/api/analytics/revenue?period=Daily&from=2023-03-14&to=2023-03-16", Json))!;
+            // March 2023 is UTC+2 in Cairo, so both payments fall on the 14th; the refund is on the 15th.
+            // The deleted expense never counts.
+            Assert.Equal(new RevenuePoint(new DateOnly(2023, 3, 14), 500, 0, 500, 0, 500), daily.Points[0]);
+            Assert.Equal(new RevenuePoint(new DateOnly(2023, 3, 15), 0, 50, -50, 80, -130), daily.Points[1]);
+            Assert.Equal(new RevenuePoint(new DateOnly(2023, 3, 16), 0, 0, 0, 20, -20), daily.Points[2]);
+            Assert.Equal(100, daily.TotalExpenses);
+            Assert.Equal(350, daily.TotalProfit);
+
+            var monthly = (await Owner.GetFromJsonAsync<RevenueResponse>(
+                "/api/analytics/revenue?period=Monthly&from=2023-03-01&to=2023-03-31", Json))!;
+            Assert.Equal(new RevenuePoint(new DateOnly(2023, 3, 1), 500, 50, 450, 100, 350), Assert.Single(monthly.Points));
+        }
+
+        [Theory]
+        [InlineData(AppRoles.Admin)]
+        [InlineData(AppRoles.Trainer)]
+        [InlineData(AppRoles.Member)]
+        public async Task Revenue_IsTheOwnersOnly(string role)
+        {
+            var client = await Factory.CreateClientForRoleAsync(role);
+
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/analytics/revenue")).StatusCode);
+        }
+
+        [Fact]
         public async Task Revenue_DefaultRange_IsTheLast30Days()
         {
-            var revenue = (await Admin.GetFromJsonAsync<RevenueResponse>("/api/analytics/revenue", Json))!;
+            var revenue = (await Owner.GetFromJsonAsync<RevenueResponse>("/api/analytics/revenue", Json))!;
 
             Assert.Equal(RevenuePeriod.Daily, revenue.Period);
             Assert.Equal(30, revenue.Points.Count);
@@ -178,11 +252,11 @@ namespace GymManagement.Tests.Analytics
         [InlineData("/api/analytics/top-categories?take=50")]
         [InlineData("/api/analytics/attendance-rate?to=2024-01-01")]
         public async Task InvalidQuery_Returns400(string url)
-            => Assert.Equal(HttpStatusCode.BadRequest, (await Admin.GetAsync(url)).StatusCode);
+            => Assert.Equal(HttpStatusCode.BadRequest, (await Owner.GetAsync(url)).StatusCode);
 
         [Fact]
         public async Task Revenue_Monthly_CanCoverTwoYears()
-            => Assert.Equal(HttpStatusCode.OK, (await Admin.GetAsync("/api/analytics/revenue?period=Monthly&from=2023-01-01&to=2024-12-31")).StatusCode);
+            => Assert.Equal(HttpStatusCode.OK, (await Owner.GetAsync("/api/analytics/revenue?period=Monthly&from=2023-01-01&to=2024-12-31")).StatusCode);
 
         #endregion
 
@@ -309,8 +383,12 @@ namespace GymManagement.Tests.Analytics
 
         #region Helpers
 
+        /// <summary>The dashboard numbers as the gym owner sees them (with the money).</summary>
         private async Task<AnalyticsSummaryResponse> GetSummaryAsync()
-            => (await Admin.GetFromJsonAsync<AnalyticsSummaryResponse>("/api/analytics/summary", Json))!;
+            => (await Owner.GetFromJsonAsync<AnalyticsSummaryResponse>("/api/analytics/summary", Json))!;
+
+        private static string CairoToday()
+            => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Cairo)).ToString("yyyy-MM-dd");
 
         private static Task<int> Scalar(GymManagementDAL.Data.Contexts.GymDbContext db, FormattableString sql)
             => db.Database.SqlQuery<int>(sql).SingleAsync();

@@ -53,7 +53,8 @@
     "reports": "Reports",
     "payForPlan": "Pay for a plan",
     "paymentRequests": "Payment requests",
-    "auditLog": "Audit log"
+    "auditLog": "Audit log",
+    "expenses": "Expenses"
   },
   "Areas": {
     "admin": "Gym management",
@@ -61,7 +62,7 @@
     "member": "Member area"
   },
   "Roles": {
-    "superAdmin": "Super admin",
+    "superAdmin": "Gym owner",
     "admin": "Admin",
     "trainer": "Trainer",
     "member": "Member"
@@ -884,6 +885,17 @@
       "Admin": "Admin",
       "Member": "Member",
       "Trainer": "Trainer"
+    },
+    "ExpenseCategory": {
+      "Maintenance": "Maintenance",
+      "Electricity": "Electricity",
+      "Water": "Water",
+      "Internet": "Internet",
+      "Rent": "Rent",
+      "Salaries": "Salaries",
+      "Equipment": "Equipment",
+      "Cleaning": "Cleaning",
+      "Other": "Other"
     }
   },
   "Dashboard": {
@@ -926,7 +938,11 @@
       "checkInsToday": "Check-ins today",
       "checkInsHint": "Members through the door",
       "upcomingClasses": "Upcoming classes",
-      "ongoing": "{count, plural, =0 {None in progress right now} other {# in progress right now}}"
+      "ongoing": "{count, plural, =0 {None in progress right now} other {# in progress right now}}",
+      "profitMonth": "Profit this month",
+      "expensesMonth": "{amount} spent this month",
+      "renewalsDue": "Renewals due",
+      "renewalsDueHint": "Members to call this week"
     },
     "health": {
       "title": "Membership health",
@@ -956,12 +972,14 @@
       "attended": "Attended",
       "noShows": "No-shows",
       "active": "active",
-      "showedUp": "showed up"
+      "showedUp": "showed up",
+      "expenses": "Expenses",
+      "profit": "Profit"
     },
     "revenue": {
       "title": "Revenue",
       "description": "Net income after refunds {range}.",
-      "breakdown": "{income} in · {refunds} refunded",
+      "breakdown": "{income} in · {refunds} refunded · {expenses} spent · {profit} profit",
       "comparePrevious": "vs. the previous period",
       "compareLastYear": "vs. the same period last year",
       "noComparePrevious": "No revenue in the previous period to compare",
@@ -1587,14 +1605,18 @@
     },
     "User": {
       "AlreadyActivated": "This account is already activated. Use “Forgot password” instead.",
-      "CannotDisableSuperAdmin": "A super admin account can't be disabled.",
+      "CannotDisableSuperAdmin": "The gym owner's account can't be disabled.",
       "EmailTaken": "An account with this email already exists.",
       "NotFound": "This account was not found.",
       "UnknownRole": "The selected role doesn't exist.",
-      "CannotChangeSuperAdminPassword": "A super admin's password can't be set from here."
+      "CannotChangeSuperAdminPassword": "The gym owner's password can't be set from here."
     },
     "Validation": {
       "Failed": "Some of the details are not valid. Check the form and try again."
+    },
+    "Expense": {
+      "NotFound": "This expense was not found. It may have been deleted.",
+      "EditNotAllowed": "You can only change an expense you entered yourself, on the same day. Ask the gym owner to change it."
     }
   },
   "Sessions": {
@@ -1949,8 +1971,8 @@
       "failed": "Couldn't send the invite to {name}"
     },
     "forbidden": {
-      "title": "Super admin only",
-      "description": "Only the super admin can manage login accounts. Ask them if you need a new admin."
+      "title": "Gym owner only",
+      "description": "Only the gym owner can manage login accounts. Ask them if you need a new admin."
     },
     "form": {
       "title": "Add admin",
@@ -2716,8 +2738,8 @@
   },
   "Reports": {
     "title": "Reports",
-    "intro": "Revenue, memberships and attendance for any period.",
-    "description": "Revenue, memberships and attendance for {period}.",
+    "intro": "Revenue, expenses, profit, memberships and attendance for any period.",
+    "description": "Revenue, expenses, profit, memberships and attendance for {period}.",
     "period": "{from} – {to}",
     "printedOn": "Printed on {date}",
     "periodLabel": "Report period",
@@ -2744,7 +2766,7 @@
     "exportItems": "report",
     "print": "Print",
     "kpi": {
-      "revenueTitle": "Revenue",
+      "revenueTitle": "Money",
       "net": "Net revenue",
       "netHint": "Income minus refunds",
       "income": "Income",
@@ -2763,17 +2785,23 @@
       "uniqueVisitors": "Unique visitors",
       "attendanceRate": "Class attendance rate",
       "attendanceHint": "{attended} of {bookings} bookings attended · {noShows} no-shows",
-      "noClasses": "No booked classes in this period"
+      "noClasses": "No booked classes in this period",
+      "expenses": "Expenses",
+      "expensesHint": "Repairs, bills, rent and other costs",
+      "profit": "Net profit",
+      "profitHint": "Net revenue minus expenses"
     },
     "chart": {
       "titleDaily": "Revenue by day",
       "titleMonthly": "Revenue by month",
-      "description": "Income and refunds over the period.",
+      "description": "Income, refunds and expenses over the period.",
       "income": "Income",
       "refunds": "Refunds",
       "net": "Net",
-      "emptyTitle": "No payments in this period",
-      "empty": "Sold and renewed memberships will show up here."
+      "emptyTitle": "No money in or out in this period",
+      "empty": "Sold and renewed memberships and recorded expenses will show up here.",
+      "expenses": "Expenses",
+      "profit": "Profit"
     },
     "tables": {
       "byPlan": "Revenue by plan",
@@ -2795,7 +2823,14 @@
       "bookings": "Bookings",
       "attended": "Attended",
       "noShows": "No-shows",
-      "rate": "Attendance"
+      "rate": "Attendance",
+      "byCategory": "Expenses by category",
+      "byCategoryDescription": "Where the money went in this period.",
+      "byCategoryEmpty": "No expenses were recorded in this period.",
+      "category": "Category",
+      "expensesCount": "Entries",
+      "share": "Share",
+      "spent": "Spent"
     }
   },
   "PaymentSettings": {
@@ -3161,8 +3196,8 @@
     "openDetails": "Details of {action} on {date}",
     "loadError": "Couldn't load the audit log",
     "forbidden": {
-      "title": "For the Super admin only",
-      "description": "The audit log is the owner's record of staff actions. Only the Super admin can open it."
+      "title": "For the gym owner only",
+      "description": "The audit log is the owner's record of staff actions. Only the gym owner can open it."
     },
     "columns": {
       "time": "Time",
@@ -3220,7 +3255,8 @@
       "PaymentRequest": "Payment request",
       "Member": "Member",
       "Trainer": "Trainer",
-      "Session": "Class"
+      "Session": "Class",
+      "Expense": "Expense"
     },
     "actions": {
       "Membership_Cancelled": "Membership cancelled",
@@ -3246,7 +3282,10 @@
       "PaymentRequest_Rejected": "Payment request rejected",
       "Member_Deleted": "Member deleted",
       "Trainer_Deleted": "Trainer deleted",
-      "Session_Cancelled": "Class cancelled"
+      "Session_Cancelled": "Class cancelled",
+      "Expense_Created": "Expense added",
+      "Expense_Updated": "Expense edited",
+      "Expense_Deleted": "Expense deleted"
     }
   },
   "StartDate": {
@@ -3280,5 +3319,103 @@
       "requestedPastMember": "Requested {date} — starts on the day it's approved"
     },
     "inDays": "{count, plural, =0 {today} one {tomorrow} other {in # days}}"
+  },
+  "Expenses": {
+    "title": "Expenses",
+    "descriptionOwner": "Everything the gym spends: repairs, bills, rent. The reports subtract it from the revenue to give the profit.",
+    "descriptionStaff": "Record repairs and bills the gym paid. The gym owner sees the totals.",
+    "staffNote": "You see only the expenses you entered. You can fix one on the day you entered it; after that, ask the gym owner.",
+    "add": "Add expense",
+    "itemLabel": "expenses",
+    "loadError": "We couldn't load the expenses",
+    "totalsError": "We couldn't load the totals",
+    "locked": "Only the gym owner can change this now",
+    "ranges": {
+      "month": "This month",
+      "lastMonth": "Last month",
+      "year": "This year",
+      "all": "All time",
+      "custom": "Custom dates"
+    },
+    "period": {
+      "month": "this month",
+      "lastMonth": "last month",
+      "year": "this year",
+      "all": "since the gym opened",
+      "custom": "in the chosen dates",
+      "between": "from {from} to {to}"
+    },
+    "filters": {
+      "period": "Period",
+      "from": "From",
+      "to": "to",
+      "toLabel": "To",
+      "category": "Category",
+      "allCategories": "All categories",
+      "reset": "Reset",
+      "resetAll": "Reset filters",
+      "badRange": "The end date must be on or after the start date."
+    },
+    "stats": {
+      "total": "Total spent",
+      "totalHint": "Recorded {period}",
+      "count": "Expenses",
+      "top": "Biggest: {category} ({amount})",
+      "noneYet": "Nothing recorded yet"
+    },
+    "byCategory": {
+      "title": "Where the money went",
+      "description": "Spent per category in this period.",
+      "empty": "No expenses in this period.",
+      "share": "{category} share of the total"
+    },
+    "columns": {
+      "day": "Day",
+      "category": "Expense",
+      "amount": "Amount",
+      "enteredBy": "Entered by",
+      "actions": "Actions"
+    },
+    "actions": {
+      "label": "Actions for the expense of {day}",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "emptyTitle": "No expenses yet",
+    "emptyBody": "Add repairs, the electricity, water and internet bills, rent and other costs as they are paid.",
+    "noMatchTitle": "No expenses match",
+    "noMatchBody": "Nothing was recorded {period} with these filters.",
+    "delete": {
+      "title": "Delete this expense?",
+      "description": "{category} · {amount} · {day}. It will no longer count in the totals and the reports. The audit log keeps a record.",
+      "done": "Expense deleted",
+      "failed": "We couldn't delete the expense"
+    },
+    "form": {
+      "titleNew": "Add an expense",
+      "titleEdit": "Edit expense",
+      "descriptionNew": "Money the gym paid: a repair, a bill, rent...",
+      "descriptionEdit": "Fix the details of this expense.",
+      "category": "What was it for?",
+      "categoryPlaceholder": "Choose a category",
+      "amount": "Amount (EGP)",
+      "amountHint": "The amount that was paid.",
+      "day": "Day",
+      "dayHint": "The day it was paid.",
+      "description": "Details (optional)",
+      "descriptionHint": "E.g. the machine that was fixed or the bill's month.",
+      "descriptionPlaceholder": "Treadmill motor repair",
+      "submitNew": "Add expense",
+      "submitEdit": "Save changes",
+      "added": "Expense added",
+      "saved": "Expense saved",
+      "savedDescription": "{category} · {amount}"
+    },
+    "errors": {
+      "categoryRequired": "Choose a category.",
+      "dayRequired": "Choose the day.",
+      "dayInFuture": "The day can't be in the future.",
+      "descriptionMax": "Use at most {max} characters."
+    }
   }
 }

@@ -7,6 +7,7 @@ import {
   CalendarPlus,
   Dumbbell,
   Hourglass,
+  PiggyBank,
   QrCode,
   RefreshCw,
   ScanLine,
@@ -52,6 +53,7 @@ import { useGymTime } from "@/hooks/use-gym-time";
 import { useListParams } from "@/hooks/use-list-params";
 import { useNow } from "@/hooks/use-now";
 import { firstName } from "@/lib/format";
+import { isOwner } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import type { AnalyticsSummaryResponse } from "@/types";
 import { Link } from "@/i18n/navigation";
@@ -85,12 +87,25 @@ function BreakdownRow({
   );
 }
 
-/** The four headline numbers. They count up on load and glide when the data refreshes. */
+/**
+ * The four headline numbers. They count up on load and glide when the data refreshes.
+ * The gym owner sees the month's revenue and profit; staff get no money from the API (null), so
+ * their cards are about the floor: members, check-ins, classes and renewals due.
+ */
 function KpiCards({ data }: { data: AnalyticsSummaryResponse }) {
   const t = useTranslations("Dashboard.kpi");
   const f = useFormat();
   // The count-up passes in-between values (12.4, 12.8...), so round before formatting.
   const count = (n: number) => f.number(Math.round(n));
+  const money =
+    data.revenueThisMonth !== null && data.profitThisMonth !== null
+      ? {
+          revenue: data.revenueThisMonth,
+          today: data.revenueToday ?? 0,
+          profit: data.profitThisMonth,
+          expenses: data.expensesThisMonth ?? 0,
+        }
+      : null;
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -100,25 +115,46 @@ function KpiCards({ data }: { data: AnalyticsSummaryResponse }) {
         value={<AnimatedNumber value={data.activeMembers} format={count} />}
         hint={t("totalMembers", { count: data.totalMembers })}
       />
-      <StatCard
-        icon={Wallet}
-        label={t("revenueMonth")}
-        value={<AnimatedNumber value={data.revenueThisMonth} format={f.money} />}
-        hint={t("revenueToday", { amount: f.money(data.revenueToday) })}
-        tone="success"
-      />
+      {money ? (
+        <>
+          <StatCard
+            icon={Wallet}
+            label={t("revenueMonth")}
+            value={<AnimatedNumber value={money.revenue} format={f.money} />}
+            hint={t("revenueToday", { amount: f.money(money.today) })}
+            tone="success"
+          />
+          <StatCard
+            icon={PiggyBank}
+            label={t("profitMonth")}
+            value={<AnimatedNumber value={money.profit} format={f.money} />}
+            hint={t("expensesMonth", { amount: f.money(money.expenses) })}
+            tone={money.profit < 0 ? "destructive" : "primary"}
+          />
+        </>
+      ) : (
+        <StatCard
+          icon={CalendarClock}
+          label={t("upcomingClasses")}
+          value={<AnimatedNumber value={data.upcomingSessions} format={count} />}
+          hint={t("ongoing", { count: data.ongoingSessions })}
+        />
+      )}
       <StatCard
         icon={QrCode}
         label={t("checkInsToday")}
         value={<AnimatedNumber value={data.checkInsToday} format={count} />}
         hint={t("checkInsHint")}
       />
-      <StatCard
-        icon={CalendarClock}
-        label={t("upcomingClasses")}
-        value={<AnimatedNumber value={data.upcomingSessions} format={count} />}
-        hint={t("ongoing", { count: data.ongoingSessions })}
-      />
+      {!money && (
+        <StatCard
+          icon={Hourglass}
+          label={t("renewalsDue")}
+          value={<AnimatedNumber value={data.expiringSoon} format={count} />}
+          hint={t("renewalsDueHint")}
+          tone="warning"
+        />
+      )}
     </div>
   );
 }
@@ -174,7 +210,10 @@ function TodayCard({ data }: { data: AnalyticsSummaryResponse }) {
       </CardHeader>
       <CardContent>
         <ul className="divide-y">
-          <BreakdownRow icon={Wallet} label={t("revenue")} value={f.money(data.revenueToday)} />
+          {/* Only the gym owner gets the money (staff get null). */}
+          {data.revenueToday !== null && (
+            <BreakdownRow icon={Wallet} label={t("revenue")} value={f.money(data.revenueToday)} />
+          )}
           <BreakdownRow icon={QrCode} label={t("checkIns")} value={f.number(data.checkInsToday)} />
           <BreakdownRow
             icon={Activity}
@@ -207,6 +246,8 @@ export function AdminOverview() {
   const gt = useGymTime();
   const now = useNow();
   const { user } = useAuth();
+  // The revenue chart is the gym owner's (staff get 403 from /api/analytics/revenue).
+  const owner = user ? isOwner(user.roles) : false;
   const summary = useAnalyticsSummary();
   const queryClient = useQueryClient();
   const refreshing = useIsFetching({ queryKey: dashboardKeys.all }) > 0;
@@ -295,11 +336,22 @@ export function AdminOverview() {
       )}
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <RevenueCard range={range} rangeText={rangeText} className="lg:col-span-2" />
-        {summary.data ? <MembershipHealthCard data={summary.data} /> : <StatCardSkeleton />}
+        {owner ? (
+          <>
+            <RevenueCard range={range} rangeText={rangeText} className="lg:col-span-2" />
+            {summary.data ? <MembershipHealthCard data={summary.data} /> : <StatCardSkeleton />}
 
-        <MembersGrowthCard className="lg:col-span-2" />
-        <PlansCard />
+            <MembersGrowthCard className="lg:col-span-2" />
+            <PlansCard />
+          </>
+        ) : (
+          <>
+            <MembersGrowthCard className="lg:col-span-2" />
+            {summary.data ? <MembershipHealthCard data={summary.data} /> : <StatCardSkeleton />}
+
+            <PlansCard className="lg:col-span-3" />
+          </>
+        )}
 
         <AttendanceCard range={range} rangeText={rangeText} />
         <TopCategoriesCard range={range} rangeText={rangeText} />

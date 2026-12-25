@@ -13,9 +13,17 @@ namespace GymManagement.Tests.Memberships
     public abstract class MembershipTestBase(ApiFactory factory) : IAsyncLifetime
     {
         protected ApiFactory Factory { get; } = factory;
+        /// <summary>A reception / staff account (role Admin).</summary>
         protected HttpClient Admin { get; private set; } = null!;
 
-        public async Task InitializeAsync() => Admin = await Factory.CreateClientForRoleAsync(AppRoles.Admin);
+        /// <summary>The gym owner (the SuperAdmin account): the only one who sees the gym's money as a whole.</summary>
+        protected HttpClient Owner { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            Admin = await Factory.CreateClientForRoleAsync(AppRoles.Admin);
+            Owner = await Factory.CreateClientForRoleAsync(AppRoles.SuperAdmin);
+        }
 
         public Task DisposeAsync() => Task.CompletedTask;
 

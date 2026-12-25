@@ -134,7 +134,7 @@ function hovered<T>({ active, payload }: HoverProps<T>): T | null {
 
 type RevenueRow = RevenueResponse["points"][number] & { label: string; title: string };
 
-/** Income and refunds per day/month, as soft filled areas. */
+/** Income, refunds and expenses per day/month, as soft filled areas; the tooltip adds the profit. */
 export function RevenueChart({ data }: { data: RevenueResponse }) {
   const t = useTranslations("Dashboard.charts");
   const f = useChartFormat();
@@ -160,6 +160,10 @@ export function RevenueChart({ data }: { data: RevenueResponse }) {
             <linearGradient id="fill-refunds" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--destructive)" stopOpacity={0.25} />
               <stop offset="100%" stopColor="var(--destructive)" stopOpacity={0.02} />
+            </linearGradient>
+            <linearGradient id="fill-expenses" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--warning)" stopOpacity={0.3} />
+              <stop offset="100%" stopColor="var(--warning)" stopOpacity={0.02} />
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke={GRID_STROKE} strokeDasharray="3 3" />
@@ -197,6 +201,12 @@ export function RevenueChart({ data }: { data: RevenueResponse }) {
                       color: "var(--destructive)",
                     },
                     { label: t("net"), value: f.money(row.net), color: "var(--foreground)" },
+                    {
+                      label: t("expenses"),
+                      value: f.money(row.expenses),
+                      color: "var(--warning)",
+                    },
+                    { label: t("profit"), value: f.money(row.profit), color: "var(--success)" },
                   ]}
                 />
               );
@@ -218,6 +228,15 @@ export function RevenueChart({ data }: { data: RevenueResponse }) {
             stroke="var(--destructive)"
             strokeWidth={2}
             fill="url(#fill-refunds)"
+            activeDot={{ r: 4 }}
+          />
+          <Area
+            type="monotone"
+            dataKey="expenses"
+            name={t("expenses")}
+            stroke="var(--warning)"
+            strokeWidth={2}
+            fill="url(#fill-expenses)"
             activeDot={{ r: 4 }}
           />
         </AreaChart>

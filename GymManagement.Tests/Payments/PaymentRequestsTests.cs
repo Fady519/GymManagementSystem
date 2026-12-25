@@ -106,7 +106,7 @@ namespace GymManagement.Tests.Payments
                 new CreateMembershipRequest(memberId, plan.Id, PaymentMethod.MobileWallet, "Vodafone Cash", "VC-998877"), Json);
             Assert.Equal(HttpStatusCode.Created, created.StatusCode);
 
-            var payments = await Admin.GetFromJsonAsync<PagedResult<PaymentResponse>>($"/api/payments?memberId={memberId}", Json);
+            var payments = await Owner.GetFromJsonAsync<PagedResult<PaymentResponse>>($"/api/payments?memberId={memberId}", Json);
             var payment = Assert.Single(payments!.Items);
             Assert.Equal(PaymentMethod.MobileWallet, payment.Method);
             Assert.Equal("VC-998877", payment.Reference);
@@ -119,7 +119,7 @@ namespace GymManagement.Tests.Payments
         [Fact]
         public async Task PaymentsExport_HasTheReferenceColumn()
         {
-            var response = await Admin.GetAsync("/api/exports/payments?format=csv");
+            var response = await Owner.GetAsync("/api/exports/payments?format=csv");
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var header = (await response.Content.ReadAsStringAsync()).Split("\r\n")[0];
             Assert.Contains("Reference", header);

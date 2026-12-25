@@ -28,8 +28,9 @@ namespace GymManagement.Tests.Performance
                 return client;
             }
 
-            var first = Client((await factory.LoginAsync(await factory.CreateUserAsync(AppRoles.Admin))).AccessToken);
-            var second = Client((await factory.LoginAsync(await factory.CreateUserAsync(AppRoles.Admin))).AccessToken);
+            // The report is the gym owner's (SuperAdmin); two owner accounts, so each has its own budget.
+            var first = Client((await factory.LoginAsync(await factory.CreateUserAsync(AppRoles.SuperAdmin))).AccessToken);
+            var second = Client((await factory.LoginAsync(await factory.CreateUserAsync(AppRoles.SuperAdmin))).AccessToken);
             var today = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd");
             var report = $"/api/reports?from={today}&to={today}";
 
@@ -37,7 +38,7 @@ namespace GymManagement.Tests.Performance
             Assert.Equal(HttpStatusCode.OK, (await first.GetAsync("/api/exports/members?format=csv")).StatusCode);
             Assert.Equal(HttpStatusCode.TooManyRequests, (await first.GetAsync(report)).StatusCode);
 
-            // Another admin has their own budget, and ordinary lists aren't limited.
+            // Another account has its own budget, and ordinary lists aren't limited.
             Assert.Equal(HttpStatusCode.OK, (await second.GetAsync(report)).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await first.GetAsync("/api/members")).StatusCode);
         }

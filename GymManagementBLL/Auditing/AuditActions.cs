@@ -42,6 +42,11 @@ namespace GymManagementBLL.Auditing
         public const string TrainerDeleted = "Trainer.Deleted";
         public const string SessionCancelled = "Session.Cancelled";
 
+        // Expenses (money out)
+        public const string ExpenseCreated = "Expense.Created";
+        public const string ExpenseUpdated = "Expense.Updated";
+        public const string ExpenseDeleted = "Expense.Deleted";
+
         public static readonly IReadOnlyList<string> All =
         [
             MembershipCancelled, MembershipRefunded, MembershipFrozen, MembershipUnfrozen,
@@ -50,6 +55,7 @@ namespace GymManagementBLL.Auditing
             UserCreated, UserDisabled, UserEnabled, UserTemporaryPasswordSet,
             PaymentRequestApproved, PaymentRequestRejected,
             MemberDeleted, TrainerDeleted, SessionCancelled,
+            ExpenseCreated, ExpenseUpdated, ExpenseDeleted,
         ];
     }
 
@@ -64,7 +70,8 @@ namespace GymManagementBLL.Auditing
         public const string Member = "Member";
         public const string Trainer = "Trainer";
         public const string Session = "Session";
+        public const string Expense = "Expense";
 
-        public static readonly IReadOnlyList<string> All = [Membership, Plan, GymSettings, User, PaymentRequest, Member, Trainer, Session];
+        public static readonly IReadOnlyList<string> All = [Membership, Plan, GymSettings, User, PaymentRequest, Member, Trainer, Session, Expense];
     }
 }

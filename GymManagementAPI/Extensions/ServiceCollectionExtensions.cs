@@ -76,6 +76,7 @@ namespace GymManagementAPI.Extensions
             services.AddScoped<IBookingService, BookingService>();
             services.AddScoped<IMembershipService, MembershipService>();
             services.AddScoped<IPaymentService, PaymentService>();
+            services.AddScoped<IExpenseService, ExpenseService>();
             services.AddScoped<IAppEmailService, AppEmailService>();
             services.AddScoped<ICheckInService, CheckInService>();
             services.AddScoped<IAnalyticsService, AnalyticsService>();

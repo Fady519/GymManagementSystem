@@ -6,6 +6,7 @@ import {
   ChartNoAxesCombined,
   ClipboardList,
   Dumbbell,
+  HandCoins,
   History,
   Home,
   IdCard,
@@ -32,7 +33,8 @@ export type NavLabel = keyof Messages["Nav"];
 
 /**
  * `activeUnder`: extra path prefixes that also highlight this link (pages that belong to it).
- * `superAdminOnly`: hidden from normal Admins (the API would answer 403 for them anyway).
+ * `superAdminOnly`: only for the gym owner (the Super admin); hidden from normal Admins (the API
+ * would answer 403 for them anyway), e.g. the money pages.
  */
 export type NavItem = {
   href: string;
@@ -55,7 +57,8 @@ export const AREA_NAV: Record<Area, NavItem[]> = {
     { href: "/dashboard/members", label: "members", icon: Users },
     { href: "/dashboard/sessions", label: "classes", icon: CalendarDays },
     { href: "/dashboard/memberships", label: "memberships", icon: IdCard },
-    { href: "/dashboard/payments", label: "payments", icon: Receipt },
+    { href: "/dashboard/payments", label: "payments", icon: Receipt, superAdminOnly: true },
+    { href: "/dashboard/expenses", label: "expenses", icon: HandCoins },
     {
       href: "/dashboard/payment-requests",
       label: "paymentRequests",
@@ -63,7 +66,12 @@ export const AREA_NAV: Record<Area, NavItem[]> = {
       badge: "paymentRequests",
     },
     { href: "/dashboard/check-ins", label: "attendanceLog", icon: ClipboardList },
-    { href: "/dashboard/reports", label: "reports", icon: ChartNoAxesCombined },
+    {
+      href: "/dashboard/reports",
+      label: "reports",
+      icon: ChartNoAxesCombined,
+      superAdminOnly: true,
+    },
     { href: "/dashboard/trainers", label: "trainers", icon: Dumbbell },
     { href: "/dashboard/plans", label: "plans", icon: BadgePercent },
     { href: "/dashboard/categories", label: "categories", icon: Tags },

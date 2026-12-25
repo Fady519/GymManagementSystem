@@ -21,13 +21,19 @@ namespace GymManagementBLL.DTOs.Reports
         IReadOnlyList<RevenueByDay> RevenueByDay,
         IReadOnlyList<RevenueByPlan> RevenueByPlan,
         IReadOnlyList<RevenueByMethod> RevenueByMethod,
+        IReadOnlyList<ExpenseByCategory> ExpensesByCategory,
         MembershipActivity Memberships,
         AttendanceSummary Attendance,
         IReadOnlyList<TrainerReportRow> Trainers);
 
-    public sealed record RevenueSummary(decimal Income, decimal Refunds, decimal Net, int Payments);
+    /// <param name="Net">Income minus refunds.</param>
+    /// <param name="Expenses">Money the gym spent in the period (repairs, bills, rent...).</param>
+    /// <param name="Profit">Net minus expenses.</param>
+    public sealed record RevenueSummary(decimal Income, decimal Refunds, decimal Net, int Payments, decimal Expenses, decimal Profit);
 
-    public sealed record RevenueByDay(DateOnly Day, decimal Income, decimal Refunds, decimal Net);
+    public sealed record RevenueByDay(DateOnly Day, decimal Income, decimal Refunds, decimal Net, decimal Expenses, decimal Profit);
+
+    public sealed record ExpenseByCategory(ExpenseCategory Category, decimal Amount, int Count);
 
     public sealed record RevenueByPlan(string PlanName, string? PlanNameAr, decimal Income, decimal Refunds, decimal Net, int Sold);
 

@@ -50,7 +50,17 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
         #region Summary
 
-        public async Task<AnalyticsSummaryResponse> GetSummaryAsync(CancellationToken ct = default)
+        public async Task<AnalyticsSummaryResponse> GetSummaryAsync(bool includeMoney, CancellationToken ct = default)
+        {
+            var summary = await GetFullSummaryAsync(ct);
+
+            // The cached copy always has the money; staff get it without (the gym's income is the owner's business).
+            return includeMoney
+                ? summary
+                : summary with { RevenueToday = null, RevenueThisMonth = null, ExpensesThisMonth = null, ProfitThisMonth = null };
+        }
+
+        private async Task<AnalyticsSummaryResponse> GetFullSummaryAsync(CancellationToken ct)
         {
             if (_summaryLifetime <= TimeSpan.Zero)
                 return await ComputeSummaryAsync(ct);
@@ -109,6 +119,11 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             var revenueToday = await NetRevenueAsync(todayStartUtc, ct);
             var revenueThisMonth = await NetRevenueAsync(monthStartUtc, ct);
+            // Expenses are kept by gym-local day; the profit is the month's net revenue minus them.
+            var monthStart = FirstOfMonth(today);
+            var expensesThisMonth = await _unitOfWork.GetRepository<Expense>().Query()
+                .Where(e => e.SpentOn >= monthStart && e.SpentOn <= today)
+                .SumAsync(e => e.Amount, ct);
 
             var checkInsToday = await _unitOfWork.GetRepository<CheckIn>()
                 .CountAsync(c => c.Day == today && c.Result == CheckInResult.Allowed, ct);
@@ -124,7 +139,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             return new AnalyticsSummaryResponse(
                 totalMembers, activeMembers, frozenMembers, newMembersThisMonth, expiringSoon,
-                revenueToday, revenueThisMonth, checkInsToday, ongoingSessions, upcomingSessions, totalTrainers, now);
+                revenueToday, revenueThisMonth, expensesThisMonth, revenueThisMonth - expensesThisMonth,
+                checkInsToday, ongoingSessions, upcomingSessions, totalTrainers, now);
         }
 
         #endregion
@@ -141,15 +157,21 @@ namespace GymManagementBLL.BusinessServices.Implementation
             // SQL returns one row per local day that has payments; months are added up here from those rows
             // (at most ~1100 small rows), so there is only one SQL query to understand.
             var days = await GetDailyRevenueAsync(from, to, ct);
+            var expenses = await GetDailyExpensesAsync(from, to, ct);
 
             var points = query.Period == RevenuePeriod.Monthly
-                ? EachMonth(from, to).Select(month => Point(month, days.Where(d => FirstOfMonth(d.Day) == month))).ToList()
-                : EachDay(from, to).Select(day => Point(day, days.Where(d => d.Day == day))).ToList();
+                ? EachMonth(from, to).Select(month => Point(month,
+                    days.Where(d => FirstOfMonth(d.Day) == month),
+                    expenses.Where(e => FirstOfMonth(e.Key) == month).Sum(e => e.Value))).ToList()
+                : EachDay(from, to).Select(day => Point(day,
+                    days.Where(d => d.Day == day),
+                    expenses.GetValueOrDefault(day))).ToList();
 
             var income = points.Sum(p => p.Income);
             var refunds = points.Sum(p => p.Refunds);
+            var spent = points.Sum(p => p.Expenses);
 
-            return new RevenueResponse(query.Period, from, to, income, refunds, income - refunds, points);
+            return new RevenueResponse(query.Period, from, to, income, refunds, income - refunds, spent, income - refunds - spent, points);
         }
 
         #endregion
@@ -326,11 +348,20 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 .ToList();
         }
 
-        private static RevenuePoint Point(DateOnly period, IEnumerable<DailyRevenue> days)
+        /// <summary>Money spent per gym-local day (expenses are stored by local day, so SQL groups them directly).</summary>
+        private async Task<Dictionary<DateOnly, decimal>> GetDailyExpensesAsync(DateOnly from, DateOnly to, CancellationToken ct)
+            => await _unitOfWork.GetRepository<Expense>().Query()
+                .Where(e => e.SpentOn >= from && e.SpentOn <= to)
+                .GroupBy(e => e.SpentOn)
+                .Select(g => new { Day = g.Key, Amount = g.Sum(e => e.Amount) })
+                .ToDictionaryAsync(x => x.Day, x => x.Amount, ct);
+
+        private static RevenuePoint Point(DateOnly period, IEnumerable<DailyRevenue> days, decimal expenses)
         {
             var income = days.Sum(d => d.Income);
             var refunds = days.Sum(d => d.Refunds);
-            return new RevenuePoint(period, income, refunds, income - refunds);
+            var net = income - refunds;
+            return new RevenuePoint(period, income, refunds, net, expenses, net - expenses);
         }
 
         /// <summary>The range the user asked for, or the default one (the validator makes sure both or neither are sent).</summary>

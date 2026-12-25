@@ -119,6 +119,7 @@ namespace GymManagementAPI.Extensions
                 // Secure by default: every endpoint needs a logged-in user unless it says [AllowAnonymous].
                 .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
                 .AddPolicy(AppPolicies.SuperAdminOnly, p => p.RequireRole(AppRoles.SuperAdmin))
+                .AddPolicy(AppPolicies.FinanceAccess, p => p.RequireRole(AppRoles.SuperAdmin))
                 .AddPolicy(AppPolicies.AdminAccess, p => p.RequireRole(AppRoles.SuperAdmin, AppRoles.Admin))
                 .AddPolicy(AppPolicies.TrainerAccess, p => p.RequireRole(AppRoles.SuperAdmin, AppRoles.Admin, AppRoles.Trainer))
                 .AddPolicy(AppPolicies.TrainerOnly, p => p.RequireRole(AppRoles.Trainer))

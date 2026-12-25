@@ -7,8 +7,10 @@ namespace GymManagementBLL.DTOs.Analytics
         int FrozenMembers,
         int NewMembersThisMonth,
         int ExpiringSoon,
-        decimal RevenueToday,
-        decimal RevenueThisMonth,
+        decimal? RevenueToday,
+        decimal? RevenueThisMonth,
+        decimal? ExpensesThisMonth,
+        decimal? ProfitThisMonth,
         int CheckInsToday,
         int OngoingSessions,
         int UpcomingSessions,
@@ -33,7 +35,7 @@ namespace GymManagementBLL.DTOs.Analytics
     }
 
     /// <summary>One bar of the revenue chart. Period = the day, or the first day of the month.</summary>
-    public sealed record RevenuePoint(DateOnly Period, decimal Income, decimal Refunds, decimal Net);
+    public sealed record RevenuePoint(DateOnly Period, decimal Income, decimal Refunds, decimal Net, decimal Expenses, decimal Profit);
 
     /// <summary>Every day/month of the range is listed, also those without payments (0), so charts have no gaps.</summary>
     public sealed record RevenueResponse(
@@ -43,6 +45,8 @@ namespace GymManagementBLL.DTOs.Analytics
         decimal TotalIncome,
         decimal TotalRefunds,
         decimal TotalNet,
+        decimal TotalExpenses,
+        decimal TotalProfit,
         IReadOnlyList<RevenuePoint> Points);
 
     /// <summary>From/To are gym-local days (inclusive). Empty = the last 30 days.</summary>

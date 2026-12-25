@@ -250,6 +250,62 @@ namespace GymManagementDAL.Data.Migrations
                     b.ToTable("CheckIns");
                 });
 
+            modelBuilder.Entity("GymManagementDAL.Entities.Expense", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateOnly>("SpentOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("SpentOn");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("SpentOn"), new[] { "Amount", "Category", "IsDeleted" });
+
+                    b.ToTable("Expenses", t =>
+                        {
+                            t.HasCheckConstraint("CK_Expenses_Amount", "Amount > 0");
+                        });
+                });
+
             modelBuilder.Entity("GymManagementDAL.Entities.GymSettings", b =>
                 {
                     b.Property<int>("Id")
@@ -1709,6 +1765,16 @@ namespace GymManagementDAL.Data.Migrations
                     b.Navigation("Member");
 
                     b.Navigation("Membership");
+                });
+
+            modelBuilder.Entity("GymManagementDAL.Entities.Expense", b =>
+                {
+                    b.HasOne("GymManagementDAL.Entities.Identity.ApplicationUser", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CreatedByUser");
                 });
 
             modelBuilder.Entity("GymManagementDAL.Entities.HealthRecord", b =>

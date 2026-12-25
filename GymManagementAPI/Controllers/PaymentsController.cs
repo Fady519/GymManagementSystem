@@ -9,13 +9,17 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace GymManagementAPI.Controllers
 {
-    /// <summary>The gym's cash book (admins only). Payments are created by memberships and never edited.</summary>
+    /// <summary>
+    /// The gym's cash book (gym owner only). Payments are created by memberships and never edited.
+    /// The receipt of one payment stays open to staff (they hand it to the member).
+    /// Each action has its own policy (policies on the class and the action would BOTH have to pass).
+    /// </summary>
     [Route("api/payments")]
-    [Authorize(Policy = AppPolicies.AdminAccess)]
     public sealed class PaymentsController(IPaymentService paymentService) : ApiControllerBase
     {
         /// <summary>Lists payments, newest first, filtered by date range (UTC, "to" is exclusive), method, type or member.</summary>
         [HttpGet]
+        [Authorize(Policy = AppPolicies.FinanceAccess)]
         [ProducesResponseType<PagedResult<PaymentResponse>>(StatusCodes.Status200OK)]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
         public async Task<ActionResult<PagedResult<PaymentResponse>>> GetAll([FromQuery] PaymentQuery query, CancellationToken ct)
@@ -26,6 +30,7 @@ namespace GymManagementAPI.Controllers
         /// Covers every matching payment, not only one page (page and pageSize are ignored).
         /// </summary>
         [HttpGet("summary")]
+        [Authorize(Policy = AppPolicies.FinanceAccess)]
         [ProducesResponseType<PaymentSummaryResponse>(StatusCodes.Status200OK)]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
         public async Task<ActionResult<PaymentSummaryResponse>> GetSummary([FromQuery] PaymentQuery query, CancellationToken ct)
@@ -33,6 +38,7 @@ namespace GymManagementAPI.Controllers
 
         /// <summary>The printable receipt of one payment (gym details, member, plan, method, amount, refunds, received by).</summary>
         [HttpGet("{id:int}/receipt")]
+        [Authorize(Policy = AppPolicies.AdminAccess)]
         [ProducesResponseType<ReceiptResponse>(StatusCodes.Status200OK)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
         public async Task<ActionResult<ReceiptResponse>> GetReceipt(int id, [FromServices] IDocumentService documentService, CancellationToken ct)

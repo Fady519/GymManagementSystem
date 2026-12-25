@@ -8,8 +8,10 @@ import {
   ClipboardList,
   CreditCard,
   FileSpreadsheet,
+  HandCoins,
   Loader2,
   Percent,
+  PiggyBank,
   Printer,
   RefreshCcw,
   RotateCcw,
@@ -47,6 +49,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { StatCard, StatCardSkeleton } from "@/components/shared/stat-card";
 import { useGymName } from "@/features/gym/gym-context";
+import { EXPENSE_CATEGORY_ICON } from "@/features/expenses/expense-meta";
 import { PAYMENT_METHOD_ICON, usePaymentLabels } from "@/features/payments/payment-meta";
 import type { ReportPeriod } from "@/features/reports/api";
 import { useReport } from "@/features/reports/queries";
@@ -139,7 +142,7 @@ function KpiSkeleton() {
   );
 }
 
-/** The 12 key numbers, grouped: revenue, memberships, attendance. */
+/** The key numbers, grouped: money (in, out and profit), memberships, attendance. */
 function Kpis({ report }: { report: ReportResponse }) {
   const t = useTranslations("Reports.kpi");
   const f = useFormat();
@@ -150,13 +153,29 @@ function Kpis({ report }: { report: ReportResponse }) {
     <div className="space-y-6 print:space-y-3">
       <section className="space-y-3 print:break-inside-avoid">
         <SectionTitle>{t("revenueTitle")}</SectionTitle>
-        <div className={KPI_GRID}>
+        <div className="grid gap-4 sm:grid-cols-3 print:grid-cols-3 print:gap-2">
           <StatCard
             icon={Wallet}
             label={t("net")}
             value={f.money(revenue.net)}
             hint={t("netHint")}
           />
+          <StatCard
+            icon={HandCoins}
+            tone="warning"
+            label={t("expenses")}
+            value={f.money(revenue.expenses)}
+            hint={t("expensesHint")}
+          />
+          <StatCard
+            icon={PiggyBank}
+            tone={revenue.profit < 0 ? "destructive" : "success"}
+            label={t("profit")}
+            value={f.money(revenue.profit)}
+            hint={t("profitHint")}
+          />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3 print:grid-cols-3 print:gap-2">
           <StatCard
             icon={TrendingUp}
             tone="success"
@@ -256,7 +275,9 @@ function LegendDot({ color, label }: { color: string; label: string }) {
 function RevenueChartCard({ report, printing }: { report: ReportResponse; printing: boolean }) {
   const t = useTranslations("Reports.chart");
   const monthly = daysInclusive(report.from, report.to) > DAILY_CHART_MAX_DAYS;
-  const empty = report.revenueByDay.every((d) => d.income === 0 && d.refunds === 0);
+  const empty = report.revenueByDay.every(
+    (d) => d.income === 0 && d.refunds === 0 && d.expenses === 0,
+  );
 
   return (
     <Card className={PRINT_BLOCK}>
@@ -269,6 +290,7 @@ function RevenueChartCard({ report, printing }: { report: ReportResponse; printi
           <div className="flex items-center gap-4">
             <LegendDot color="var(--chart-1)" label={t("income")} />
             <LegendDot color="var(--destructive)" label={t("refunds")} />
+            <LegendDot color="var(--warning)" label={t("expenses")} />
           </div>
         </div>
       </CardHeader>
@@ -397,6 +419,50 @@ const ROW = "print:break-inside-avoid";
 type PlanRow = ReportResponse["revenueByPlan"][number];
 type MethodRow = ReportResponse["revenueByMethod"][number];
 type TrainerRow = ReportResponse["trainers"][number];
+type ExpenseRow = ReportResponse["expensesByCategory"][number];
+
+function ExpensesByCategoryTable({ report }: { report: ReportResponse }) {
+  const t = useTranslations("Reports.tables");
+  const tEnums = useTranslations("Enums");
+  const f = useFormat();
+  const total = report.revenue.expenses;
+  const columns: ReportColumn<ExpenseRow>[] = [
+    {
+      label: t("category"),
+      cell: (row) => {
+        const Icon = EXPENSE_CATEGORY_ICON[row.category];
+        return (
+          <span className="flex items-center gap-2">
+            <Icon className="size-4 text-muted-foreground" aria-hidden />
+            {tEnums(`ExpenseCategory.${row.category}`)}
+          </span>
+        );
+      },
+    },
+    { label: t("expensesCount"), num: true, cell: (row) => f.number(row.count) },
+    {
+      label: t("share"),
+      num: true,
+      cell: (row) => f.percent(total > 0 ? Math.round((row.amount / total) * 100) : 0),
+    },
+    { label: t("spent"), num: true, strong: true, cell: (row) => f.money(row.amount) },
+  ];
+  return (
+    <TableCard
+      title={t("byCategory")}
+      description={t("byCategoryDescription")}
+      empty={report.expensesByCategory.length === 0}
+      emptyText={t("byCategoryEmpty")}
+      className={PRINT_BLOCK}
+    >
+      <ReportTable
+        columns={columns}
+        rows={report.expensesByCategory}
+        rowKey={(row) => row.category}
+      />
+    </TableCard>
+  );
+}
 
 function RevenueByPlanTable({ report }: { report: ReportResponse }) {
   const t = useTranslations("Reports.tables");
@@ -641,6 +707,7 @@ export function ReportsAdmin() {
             <RevenueByPlanTable report={report.data} />
             <RevenueByMethodTable report={report.data} />
           </div>
+          <ExpensesByCategoryTable report={report.data} />
           <TrainersTable report={report.data} />
         </div>
       )}

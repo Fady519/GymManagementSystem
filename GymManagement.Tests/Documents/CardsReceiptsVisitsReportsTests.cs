@@ -195,14 +195,22 @@ namespace GymManagement.Tests.Documents
                 db.Bookings.Add(new Booking { SessionId = session.Id, MemberId = member.Id, Status = BookingStatus.Attended });
                 db.CheckIns.Add(new CheckIn { MemberId = member.Id, CheckedInAt = new DateTime(2021, 3, 10, 15, 0, 0, DateTimeKind.Utc),
                     Day = new DateOnly(2021, 3, 10), Result = CheckInResult.Allowed });
+                db.Expenses.Add(new Expense { Category = ExpenseCategory.Electricity, Amount = 150m, SpentOn = new DateOnly(2021, 3, 5) });
                 await db.SaveChangesAsync();
             });
 
-            var report = await Admin.GetFromJsonAsync<ReportResponse>($"/api/reports?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}", Json);
+            var report = await Owner.GetFromJsonAsync<ReportResponse>($"/api/reports?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}", Json);
 
             Assert.Equal(500m, report!.Revenue.Income);
             Assert.Equal(100m, report.Revenue.Refunds);
             Assert.Equal(400m, report.Revenue.Net);
+            // Money out: the profit is the net revenue minus the expenses.
+            Assert.Equal(150m, report.Revenue.Expenses);
+            Assert.Equal(250m, report.Revenue.Profit);
+            Assert.Equal(150m, report.RevenueByDay.Single(d => d.Day == new DateOnly(2021, 3, 5)).Expenses);
+            var category = Assert.Single(report.ExpensesByCategory);
+            Assert.Equal(ExpenseCategory.Electricity, category.Category);
+            Assert.Equal(1, category.Count);
             Assert.Equal(31, report.RevenueByDay.Count);
             Assert.Equal(500m, report.RevenueByDay.Single(d => d.Day == new DateOnly(2021, 3, 3)).Income);
             Assert.Contains(report.RevenueByMethod, m => m.Method == PaymentMethod.Card && m.Refunds == 100m);
@@ -221,12 +229,12 @@ namespace GymManagement.Tests.Documents
         [InlineData("from=2025-01-01&to=2026-06-01")]
         [InlineData("to=2026-03-01")]
         public async Task Report_InvalidRange_Returns400(string query)
-            => await AssertProblemAsync(await Admin.GetAsync($"/api/reports?{query}"), HttpStatusCode.BadRequest, "Validation.Failed");
+            => await AssertProblemAsync(await Owner.GetAsync($"/api/reports?{query}"), HttpStatusCode.BadRequest, "Validation.Failed");
 
         [Fact]
         public async Task ReportExport_IsAnExcelWorkbook()
         {
-            var response = await Admin.GetAsync("/api/exports/report?from=2021-03-01&to=2021-03-31");
+            var response = await Owner.GetAsync("/api/exports/report?from=2021-03-01&to=2021-03-31");
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Equal("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", response.Content.Headers.ContentType?.MediaType);
@@ -237,7 +245,8 @@ namespace GymManagement.Tests.Documents
         [Theory]
         [InlineData(AppRoles.Member)]
         [InlineData(AppRoles.Trainer)]
-        public async Task Report_AsNonAdmin_Returns403(string role)
+        [InlineData(AppRoles.Admin)] // staff: the gym's money is the owner's
+        public async Task Report_AsNotTheOwner_Returns403(string role)
         {
             var client = await Factory.CreateClientForRoleAsync(role);
             await AssertProblemAsync(await client.GetAsync("/api/reports?from=2021-03-01&to=2021-03-31"), HttpStatusCode.Forbidden, "Auth.Forbidden");

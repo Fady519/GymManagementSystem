@@ -26,8 +26,7 @@ namespace GymManagement.Tests.Data
     /// </summary>
     public sealed class DemoDataFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
-        private const string ConnectionString =
-            "Server=.;Database=GymManagement_DemoTests;Trusted_Connection=true;TrustServerCertificate=true";
+        private static readonly string ConnectionString = TestSql.ConnectionString("GymManagement_DemoTests");
 
         public const string DemoPassword = "Demo@12345";
 
@@ -196,8 +195,11 @@ namespace GymManagement.Tests.Data
             var summary = await client.GetFromJsonAsync<JsonElement>("/api/analytics/summary");
             Assert.True(summary.GetProperty("activeMembers").GetInt32() > 10);
             Assert.Equal(2, summary.GetProperty("frozenMembers").GetInt32());
+            // The demo admin is staff: the money is the owner's.
+            Assert.Equal(JsonValueKind.Null, summary.GetProperty("revenueThisMonth").ValueKind);
 
-            var revenue = await client.GetFromJsonAsync<JsonElement>("/api/analytics/revenue?period=Monthly");
+            var owner = await factory.LoginAsync(ApiFactory.SuperAdminEmail);
+            var revenue = await owner.GetFromJsonAsync<JsonElement>("/api/analytics/revenue?period=Monthly");
             Assert.True(revenue.GetProperty("totalNet").GetDecimal() > 0);
         }
 

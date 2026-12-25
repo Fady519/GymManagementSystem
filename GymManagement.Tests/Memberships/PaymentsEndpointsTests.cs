@@ -35,7 +35,7 @@ namespace GymManagement.Tests.Memberships
             var card = await BuyAsync(await NewMemberAsync(), (await NewPlanAsync()).Id, PaymentMethod.Card);
 
             var from = Uri.EscapeDataString(DateTime.UtcNow.AddMinutes(-5).ToString("O"));
-            var page = (await Admin.GetFromJsonAsync<PagedResult<PaymentResponse>>(
+            var page = (await Owner.GetFromJsonAsync<PagedResult<PaymentResponse>>(
                 $"/api/payments?method=Card&type=Purchase&from={from}&pageSize=100", Json))!;
 
             Assert.Contains(page.Items, p => p.MembershipId == card.Id);
@@ -43,14 +43,14 @@ namespace GymManagement.Tests.Memberships
             Assert.All(page.Items, p => Assert.Equal(PaymentMethod.Card, p.Method));
 
             var future = Uri.EscapeDataString(DateTime.UtcNow.AddDays(1).ToString("O"));
-            var empty = (await Admin.GetFromJsonAsync<PagedResult<PaymentResponse>>($"/api/payments?from={future}", Json))!;
+            var empty = (await Owner.GetFromJsonAsync<PagedResult<PaymentResponse>>($"/api/payments?from={future}", Json))!;
             Assert.Empty(empty.Items);
         }
 
         [Fact]
         public async Task GetAll_ToBeforeFrom_Returns400()
         {
-            var response = await Admin.GetAsync("/api/payments?from=2026-10-10T00:00:00Z&to=2026-10-01T00:00:00Z");
+            var response = await Owner.GetAsync("/api/payments?from=2026-10-10T00:00:00Z&to=2026-10-01T00:00:00Z");
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
@@ -66,7 +66,7 @@ namespace GymManagement.Tests.Memberships
             Assert.Equal(HttpStatusCode.OK, (await CancelAsync(renewal.Id, refund: 100, method: PaymentMethod.Cash)).StatusCode);
 
             // pageSize is ignored by the summary: the totals cover every matching row.
-            var summary = (await Admin.GetFromJsonAsync<PaymentSummaryResponse>(
+            var summary = (await Owner.GetFromJsonAsync<PaymentSummaryResponse>(
                 $"/api/payments/summary?memberId={current.MemberId}&pageSize=1", Json))!;
 
             Assert.Equal(3, summary.PaymentCount);
@@ -82,7 +82,7 @@ namespace GymManagement.Tests.Memberships
             var renewal = await InsertQueuedRenewalAsync(current); // a renewal row (sold before the one-membership rule)
             Assert.Equal(HttpStatusCode.OK, (await CancelAsync(renewal.Id, refund: 100, method: PaymentMethod.Cash)).StatusCode);
 
-            var summary = (await Admin.GetFromJsonAsync<PaymentSummaryResponse>(
+            var summary = (await Owner.GetFromJsonAsync<PaymentSummaryResponse>(
                 $"/api/payments/summary?memberId={current.MemberId}&type=Refund", Json))!;
 
             Assert.Equal(1, summary.PaymentCount);
@@ -94,7 +94,7 @@ namespace GymManagement.Tests.Memberships
         [Fact]
         public async Task Summary_NothingMatches_ReturnsZeros()
         {
-            var summary = (await Admin.GetFromJsonAsync<PaymentSummaryResponse>("/api/payments/summary?memberId=999999", Json))!;
+            var summary = (await Owner.GetFromJsonAsync<PaymentSummaryResponse>("/api/payments/summary?memberId=999999", Json))!;
 
             Assert.Equal(new PaymentSummaryResponse(0, 0m, 0m, 0m), summary);
         }
@@ -102,9 +102,24 @@ namespace GymManagement.Tests.Memberships
         [Fact]
         public async Task Summary_ToBeforeFrom_Returns400()
         {
-            var response = await Admin.GetAsync("/api/payments/summary?from=2026-10-10T00:00:00Z&to=2026-10-01T00:00:00Z");
+            var response = await Owner.GetAsync("/api/payments/summary?from=2026-10-10T00:00:00Z&to=2026-10-01T00:00:00Z");
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task CashBook_IsTheOwnersOnly_ButStaffStillPrintReceipts()
+        {
+            var current = await NewRunningMembershipAsync();
+
+            // The payments log and its totals show what the gym earns: owner only.
+            await AssertProblemAsync(await Admin.GetAsync("/api/payments"), HttpStatusCode.Forbidden, "Auth.Forbidden");
+            await AssertProblemAsync(await Admin.GetAsync("/api/payments/summary"), HttpStatusCode.Forbidden, "Auth.Forbidden");
+            Assert.Equal(HttpStatusCode.Forbidden, (await Admin.GetAsync("/api/exports/payments")).StatusCode);
+
+            // One member's payments and a receipt are the reception's daily work.
+            var payments = (await Admin.GetFromJsonAsync<List<PaymentResponse>>($"/api/members/{current.MemberId}/payments", Json))!;
+            Assert.Equal(HttpStatusCode.OK, (await Admin.GetAsync($"/api/payments/{payments[0].Id}/receipt")).StatusCode);
         }
 
         [Fact]

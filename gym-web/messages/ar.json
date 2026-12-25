@@ -53,7 +53,8 @@
     "reports": "التقارير",
     "payForPlan": "ادفع اشتراكك",
     "paymentRequests": "طلبات الدفع",
-    "auditLog": "سجل التدقيق"
+    "auditLog": "سجل التدقيق",
+    "expenses": "المصروفات"
   },
   "Areas": {
     "admin": "إدارة النادي",
@@ -61,7 +62,7 @@
     "member": "منطقة الأعضاء"
   },
   "Roles": {
-    "superAdmin": "مدير عام",
+    "superAdmin": "صاحب النادي",
     "admin": "مدير",
     "trainer": "مدرب",
     "member": "عضو"
@@ -884,6 +885,17 @@
       "Admin": "مدير",
       "Member": "عضو",
       "Trainer": "مدرب"
+    },
+    "ExpenseCategory": {
+      "Maintenance": "صيانة",
+      "Electricity": "كهرباء",
+      "Water": "مياه",
+      "Internet": "إنترنت",
+      "Rent": "إيجار",
+      "Salaries": "رواتب",
+      "Equipment": "معدات",
+      "Cleaning": "نظافة",
+      "Other": "أخرى"
     }
   },
   "Dashboard": {
@@ -926,7 +938,11 @@
       "checkInsToday": "عمليات الدخول اليوم",
       "checkInsHint": "الأعضاء الذين دخلوا النادي",
       "upcomingClasses": "الحصص القادمة",
-      "ongoing": "{count, plural, =0 {لا توجد حصص جارية الآن} one {حصة واحدة جارية الآن} two {حصتان جاريتان الآن} few {{count, number, latn} حصص جارية الآن} many {{count, number, latn} حصة جارية الآن} other {{count, number, latn} حصة جارية الآن}}"
+      "ongoing": "{count, plural, =0 {لا توجد حصص جارية الآن} one {حصة واحدة جارية الآن} two {حصتان جاريتان الآن} few {{count, number, latn} حصص جارية الآن} many {{count, number, latn} حصة جارية الآن} other {{count, number, latn} حصة جارية الآن}}",
+      "profitMonth": "صافي الربح هذا الشهر",
+      "expensesMonth": "{amount} مصروفات هذا الشهر",
+      "renewalsDue": "اشتراكات توشك على الانتهاء",
+      "renewalsDueHint": "أعضاء يجب التواصل معهم هذا الأسبوع"
     },
     "health": {
       "title": "حالة الاشتراكات",
@@ -956,12 +972,14 @@
       "attended": "الحضور",
       "noShows": "الغياب",
       "active": "اشتراك نشط",
-      "showedUp": "نسبة الحضور"
+      "showedUp": "نسبة الحضور",
+      "expenses": "المصروفات",
+      "profit": "الربح"
     },
     "revenue": {
       "title": "الإيرادات",
       "description": "صافي الدخل بعد خصم المبالغ المستردة {range}.",
-      "breakdown": "{income} دخل · {refunds} مستردة",
+      "breakdown": "{income} دخل · {refunds} مستردة · {expenses} مصروفات · {profit} ربح",
       "comparePrevious": "مقارنةً بالفترة السابقة",
       "compareLastYear": "مقارنةً بالفترة نفسها من العام الماضي",
       "noComparePrevious": "لا توجد إيرادات في الفترة السابقة للمقارنة",
@@ -1587,14 +1605,18 @@
     },
     "User": {
       "AlreadyActivated": "هذا الحساب مفعّل بالفعل. يُرجى استخدام «نسيت كلمة المرور» بدلًا من ذلك.",
-      "CannotDisableSuperAdmin": "لا يمكن تعطيل حساب المدير العام.",
+      "CannotDisableSuperAdmin": "لا يمكن تعطيل حساب صاحب النادي.",
       "EmailTaken": "يوجد حساب مسجّل بهذا البريد الإلكتروني بالفعل.",
       "NotFound": "لم يتم العثور على هذا الحساب.",
       "UnknownRole": "الدور المختار غير موجود.",
-      "CannotChangeSuperAdminPassword": "لا يمكن تعيين كلمة مرور المدير العام من هنا."
+      "CannotChangeSuperAdminPassword": "لا يمكن تعيين كلمة مرور صاحب النادي من هنا."
     },
     "Validation": {
       "Failed": "بعض البيانات المدخلة غير صحيحة. يُرجى مراجعة النموذج والمحاولة مرة أخرى."
+    },
+    "Expense": {
+      "NotFound": "لم يتم العثور على هذا المصروف. ربما تم حذفه.",
+      "EditNotAllowed": "يمكنك تعديل المصروف الذي أدخلته بنفسك في اليوم نفسه فقط. اطلب من صاحب النادي تعديله."
     }
   },
   "Sessions": {
@@ -1949,8 +1971,8 @@
       "failed": "تعذّر إرسال الدعوة إلى {name}"
     },
     "forbidden": {
-      "title": "للمدير العام فقط",
-      "description": "إدارة حسابات الدخول متاحة للمدير العام وحده. تواصل معه إذا احتجت إلى مدير جديد."
+      "title": "لصاحب النادي فقط",
+      "description": "إدارة حسابات الدخول متاحة لصاحب النادي وحده. تواصل معه إذا احتجت إلى مدير جديد."
     },
     "form": {
       "title": "إضافة مدير",
@@ -2716,8 +2738,8 @@
   },
   "Reports": {
     "title": "التقارير",
-    "intro": "الإيرادات والاشتراكات والحضور لأي فترة.",
-    "description": "الإيرادات والاشتراكات والحضور للفترة {period}.",
+    "intro": "الإيرادات والمصروفات والأرباح والاشتراكات والحضور لأي فترة.",
+    "description": "الإيرادات والمصروفات والأرباح والاشتراكات والحضور عن {period}.",
     "period": "{from} – {to}",
     "printedOn": "طُبع في {date}",
     "periodLabel": "فترة التقرير",
@@ -2744,7 +2766,7 @@
     "exportItems": "التقرير",
     "print": "طباعة",
     "kpi": {
-      "revenueTitle": "الإيرادات",
+      "revenueTitle": "الأموال",
       "net": "صافي الإيرادات",
       "netHint": "الدخل مطروحًا منه المبالغ المستردة",
       "income": "الدخل",
@@ -2763,17 +2785,23 @@
       "uniqueVisitors": "زوار مختلفون",
       "attendanceRate": "نسبة حضور الحصص",
       "attendanceHint": "الحضور: {attended} من أصل {bookings} حجز · الغياب: {noShows}",
-      "noClasses": "لا توجد حصص محجوزة في هذه الفترة"
+      "noClasses": "لا توجد حصص محجوزة في هذه الفترة",
+      "expenses": "المصروفات",
+      "expensesHint": "الصيانة والفواتير والإيجار وغيرها",
+      "profit": "صافي الربح",
+      "profitHint": "صافي الإيرادات مطروحًا منه المصروفات"
     },
     "chart": {
       "titleDaily": "الإيرادات حسب اليوم",
       "titleMonthly": "الإيرادات حسب الشهر",
-      "description": "الدخل والمبالغ المستردة خلال الفترة.",
+      "description": "الدخل والمبالغ المستردة والمصروفات خلال الفترة.",
       "income": "الدخل",
       "refunds": "المبالغ المستردة",
       "net": "الصافي",
-      "emptyTitle": "لا توجد مدفوعات في هذه الفترة",
-      "empty": "ستظهر هنا الاشتراكات المُباعة والمُجدَّدة."
+      "emptyTitle": "لا توجد مدفوعات أو مصروفات في هذه الفترة",
+      "empty": "ستظهر هنا الاشتراكات المُباعة والمُجدَّدة والمصروفات المسجّلة.",
+      "expenses": "المصروفات",
+      "profit": "الربح"
     },
     "tables": {
       "byPlan": "الإيرادات حسب الباقة",
@@ -2795,7 +2823,14 @@
       "bookings": "الحجوزات",
       "attended": "الحضور",
       "noShows": "الغياب",
-      "rate": "نسبة الحضور"
+      "rate": "نسبة الحضور",
+      "byCategory": "المصروفات حسب النوع",
+      "byCategoryDescription": "أين ذهبت الأموال خلال هذه الفترة.",
+      "byCategoryEmpty": "لم تُسجَّل مصروفات في هذه الفترة.",
+      "category": "النوع",
+      "expensesCount": "العدد",
+      "share": "النسبة",
+      "spent": "المبلغ"
     }
   },
   "PaymentSettings": {
@@ -3161,8 +3196,8 @@
     "openDetails": "تفاصيل «{action}» بتاريخ {date}",
     "loadError": "تعذّر تحميل سجل التدقيق",
     "forbidden": {
-      "title": "للمدير العام فقط",
-      "description": "سجل التدقيق هو متابعة المالك لإجراءات الموظفين، ولا يفتحه إلا المدير العام."
+      "title": "لصاحب النادي فقط",
+      "description": "سجل التدقيق هو متابعة المالك لإجراءات الموظفين، ولا يفتحه إلا صاحب النادي."
     },
     "columns": {
       "time": "الوقت",
@@ -3220,7 +3255,8 @@
       "PaymentRequest": "طلب دفع",
       "Member": "عضو",
       "Trainer": "مدرب",
-      "Session": "حصة"
+      "Session": "حصة",
+      "Expense": "مصروف"
     },
     "actions": {
       "Membership_Cancelled": "إلغاء اشتراك",
@@ -3246,7 +3282,10 @@
       "PaymentRequest_Rejected": "رفض طلب دفع",
       "Member_Deleted": "حذف عضو",
       "Trainer_Deleted": "حذف مدرب",
-      "Session_Cancelled": "إلغاء حصة"
+      "Session_Cancelled": "إلغاء حصة",
+      "Expense_Created": "إضافة مصروف",
+      "Expense_Updated": "تعديل مصروف",
+      "Expense_Deleted": "حذف مصروف"
     }
   },
   "StartDate": {
@@ -3280,5 +3319,103 @@
       "requestedPastMember": "طُلب {date} — يبدأ يوم الموافقة"
     },
     "inDays": "{count, plural, =0 {اليوم} one {غدًا} two {بعد يومين} few {بعد {count, number, latn} أيام} many {بعد {count, number, latn} يومًا} other {بعد {count, number, latn} يوم}}"
+  },
+  "Expenses": {
+    "title": "المصروفات",
+    "descriptionOwner": "كل ما ينفقه النادي: الصيانة والفواتير والإيجار. تطرحه التقارير من الإيرادات لحساب صافي الربح.",
+    "descriptionStaff": "سجّل أعمال الصيانة والفواتير التي دفعها النادي. يرى صاحب النادي الإجماليات.",
+    "staffNote": "ترى المصروفات التي أدخلتها أنت فقط. يمكنك تصحيح المصروف في يوم إدخاله، وبعد ذلك اطلب من صاحب النادي.",
+    "add": "إضافة مصروف",
+    "itemLabel": "المصروفات",
+    "loadError": "تعذّر تحميل المصروفات",
+    "totalsError": "تعذّر تحميل الإجماليات",
+    "locked": "صاحب النادي وحده يستطيع تعديل هذا المصروف الآن",
+    "ranges": {
+      "month": "هذا الشهر",
+      "lastMonth": "الشهر الماضي",
+      "year": "هذا العام",
+      "all": "كل الفترات",
+      "custom": "تواريخ مخصّصة"
+    },
+    "period": {
+      "month": "هذا الشهر",
+      "lastMonth": "الشهر الماضي",
+      "year": "هذا العام",
+      "all": "منذ افتتاح النادي",
+      "custom": "خلال التواريخ المحددة",
+      "between": "من {from} إلى {to}"
+    },
+    "filters": {
+      "period": "الفترة",
+      "from": "من",
+      "to": "إلى",
+      "toLabel": "إلى",
+      "category": "النوع",
+      "allCategories": "جميع الأنواع",
+      "reset": "إعادة الضبط",
+      "resetAll": "إعادة ضبط عوامل التصفية",
+      "badRange": "يجب أن يكون تاريخ النهاية في يوم البداية أو بعده."
+    },
+    "stats": {
+      "total": "إجمالي المصروفات",
+      "totalHint": "المسجّل {period}",
+      "count": "عدد المصروفات",
+      "top": "الأكبر: {category} ({amount})",
+      "noneYet": "لم يُسجَّل شيء بعد"
+    },
+    "byCategory": {
+      "title": "أين ذهبت الأموال",
+      "description": "المصروف حسب النوع خلال هذه الفترة.",
+      "empty": "لا توجد مصروفات في هذه الفترة.",
+      "share": "نسبة {category} من الإجمالي"
+    },
+    "columns": {
+      "day": "اليوم",
+      "category": "المصروف",
+      "amount": "المبلغ",
+      "enteredBy": "أدخله",
+      "actions": "الإجراءات"
+    },
+    "actions": {
+      "label": "إجراءات مصروف يوم {day}",
+      "edit": "تعديل",
+      "delete": "حذف"
+    },
+    "emptyTitle": "لا توجد مصروفات بعد",
+    "emptyBody": "أضف أعمال الصيانة وفواتير الكهرباء والمياه والإنترنت والإيجار وغيرها عند دفعها.",
+    "noMatchTitle": "لا توجد مصروفات مطابقة",
+    "noMatchBody": "لم يُسجَّل شيء {period} بهذه الفلاتر.",
+    "delete": {
+      "title": "حذف هذا المصروف؟",
+      "description": "{category} · {amount} · {day}. لن يُحسب بعد الآن في الإجماليات والتقارير، ويحتفظ سجل التدقيق بنسخة منه.",
+      "done": "تم حذف المصروف",
+      "failed": "تعذّر حذف المصروف"
+    },
+    "form": {
+      "titleNew": "إضافة مصروف",
+      "titleEdit": "تعديل المصروف",
+      "descriptionNew": "مبلغ دفعه النادي: صيانة أو فاتورة أو إيجار...",
+      "descriptionEdit": "صحّح بيانات هذا المصروف.",
+      "category": "ما الغرض منه؟",
+      "categoryPlaceholder": "اختر النوع",
+      "amount": "المبلغ (ج.م)",
+      "amountHint": "المبلغ الذي دُفع.",
+      "day": "اليوم",
+      "dayHint": "اليوم الذي دُفع فيه.",
+      "description": "التفاصيل (اختياري)",
+      "descriptionHint": "مثل الجهاز الذي تم إصلاحه أو شهر الفاتورة.",
+      "descriptionPlaceholder": "إصلاح موتور جهاز المشي",
+      "submitNew": "إضافة المصروف",
+      "submitEdit": "حفظ التغييرات",
+      "added": "تمت إضافة المصروف",
+      "saved": "تم حفظ المصروف",
+      "savedDescription": "{category} · {amount}"
+    },
+    "errors": {
+      "categoryRequired": "اختر النوع.",
+      "dayRequired": "اختر اليوم.",
+      "dayInFuture": "لا يمكن أن يكون اليوم في المستقبل.",
+      "descriptionMax": "استخدم {max} حرفًا على الأكثر."
+    }
   }
 }

@@ -27,9 +27,8 @@ namespace GymManagement.Tests.Infrastructure
         /// GymManagement_Tests by default. Set GYM_TEST_DB to use another database name, so two test runs on the
         /// same machine (e.g. two branches or two people) don't drop each other's database.
         /// </summary>
-        public static readonly string ConnectionString =
-            $"Server=.;Database={(Environment.GetEnvironmentVariable("GYM_TEST_DB") is { Length: > 0 } db ? db : "GymManagement_Tests")};" +
-            "Trusted_Connection=true;TrustServerCertificate=true";
+        public static readonly string ConnectionString = TestSql.ConnectionString(
+            Environment.GetEnvironmentVariable("GYM_TEST_DB") is { Length: > 0 } db ? db : "GymManagement_Tests");
 
         public const string SuperAdminEmail = "superadmin@test.com";
         public const string DefaultPassword = "Test@12345";

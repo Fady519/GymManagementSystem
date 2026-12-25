@@ -10,8 +10,10 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { QueryError } from "@/components/shared/query-error";
 import { PrintToolbar } from "@/features/documents/components/print-toolbar";
 import { Receipt } from "@/features/documents/components/receipt";
+import { useAuth } from "@/features/auth/hooks";
 import { useMyPaymentReceipt, usePaymentReceipt } from "@/features/documents/queries";
 import { ApiError } from "@/lib/api-error";
+import { isOwner } from "@/lib/roles";
 import type { ReceiptResponse } from "@/types";
 
 function ReceiptSkeleton() {
@@ -86,8 +88,11 @@ function usePaymentId(): number | null {
 export function PaymentReceiptPage() {
   const paymentId = usePaymentId();
   const receipt = usePaymentReceipt(paymentId ?? 0, paymentId !== null);
+  const { user } = useAuth();
   if (paymentId === null) return <NotFound />;
-  return <ReceiptDocument receipt={receipt} fallbackHref="/dashboard/payments" />;
+  // "Back" without history: the payments log is the owner's; staff go back to the members.
+  const fallbackHref = user && isOwner(user.roles) ? "/dashboard/payments" : "/dashboard/members";
+  return <ReceiptDocument receipt={receipt} fallbackHref={fallbackHref} />;
 }
 
 /** /me/payments/[id]/receipt: only the member's own payments (the API answers 404 otherwise). */

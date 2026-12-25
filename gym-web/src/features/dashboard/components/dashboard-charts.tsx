@@ -228,6 +228,7 @@ export function RevenueCard({
           <div className="flex items-center gap-4">
             <LegendDot color="var(--chart-1)" label={t("charts.income")} />
             <LegendDot color="var(--destructive)" label={t("charts.refunds")} />
+            <LegendDot color="var(--warning)" label={t("charts.expenses")} />
           </div>
         </div>
         {data && (
@@ -249,6 +250,8 @@ export function RevenueCard({
             {t("revenue.breakdown", {
               income: f.money(data.totalIncome),
               refunds: f.money(data.totalRefunds),
+              expenses: f.money(data.totalExpenses),
+              profit: f.money(data.totalProfit),
             })}
           </p>
         )}
@@ -257,7 +260,9 @@ export function RevenueCard({
         <ChartBody
           query={revenue}
           errorTitle={t("revenue.loadError")}
-          isEmpty={(d) => d.points.every((p) => p.income === 0 && p.refunds === 0)}
+          isEmpty={(d) =>
+            d.points.every((p) => p.income === 0 && p.refunds === 0 && p.expenses === 0)
+          }
           empty={{
             icon: Wallet,
             title: t("revenue.emptyTitle"),

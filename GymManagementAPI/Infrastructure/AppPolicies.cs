@@ -9,6 +9,12 @@ namespace GymManagementAPI.Infrastructure
         /// <summary>SuperAdmin only (manage admin accounts).</summary>
         public const string SuperAdminOnly = nameof(SuperAdminOnly);
 
+        /// <summary>
+        /// The gym owner (the SuperAdmin account) only: the gym's money as a whole (revenue, expenses, profit,
+        /// the payments log, reports). Staff still see the single payment or expense they handle.
+        /// </summary>
+        public const string FinanceAccess = nameof(FinanceAccess);
+
         /// <summary>SuperAdmin or Admin (reception / back office).</summary>
         public const string AdminAccess = nameof(AdminAccess);
 

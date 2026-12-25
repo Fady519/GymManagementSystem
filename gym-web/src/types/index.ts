@@ -83,6 +83,14 @@ export type PaymentSummaryResponse = Schemas["PaymentSummaryResponse"];
 export type PaymentMethod = Schemas["PaymentMethod"];
 export type PaymentType = Schemas["PaymentType"];
 
+// Expenses (money out; totals for the owner only)
+export type ExpenseCategory = Schemas["ExpenseCategory"];
+export type ExpenseResponse = Schemas["ExpenseResponse"];
+export type ExpenseResponsePagedResult = Schemas["ExpenseResponsePagedResult"];
+export type ExpenseSummaryResponse = Schemas["ExpenseSummaryResponse"];
+export type ExpenseCategoryTotal = Schemas["ExpenseCategoryTotal"];
+export type SaveExpenseRequest = Schemas["SaveExpenseRequest"];
+
 // Sessions and bookings
 export type SessionState = Schemas["SessionState"];
 export type SaveSessionRequest = Schemas["SaveSessionRequest"];
@@ -132,6 +140,7 @@ export type ReportResponse = Schemas["ReportResponse"];
 export type RevenueByDay = Schemas["RevenueByDay"];
 export type RevenueByPlan = Schemas["RevenueByPlan"];
 export type RevenueByMethod = Schemas["RevenueByMethod"];
+export type ExpenseByCategory = Schemas["ExpenseByCategory"];
 export type TrainerReportRow = Schemas["TrainerReportRow"];
 
 // Exports

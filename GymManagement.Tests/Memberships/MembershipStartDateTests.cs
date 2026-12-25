@@ -93,7 +93,7 @@ namespace GymManagement.Tests.Memberships
             Assert.Contains(list!.Items, m => m.Id == memberId && m.UpcomingStartsAt == GymTime.StartOfDayUtc(day));
 
             // The receipt shows the real period.
-            var payment = (await Admin.GetFromJsonAsync<PagedResult<PaymentResponse>>($"/api/payments?memberId={memberId}", Json))!.Items.Single();
+            var payment = (await Owner.GetFromJsonAsync<PagedResult<PaymentResponse>>($"/api/payments?memberId={memberId}", Json))!.Items.Single();
             var receipt = await Admin.GetFromJsonAsync<ReceiptResponse>($"/api/payments/{payment.Id}/receipt", Json);
             Assert.Equal(membership.StartDate, receipt!.MembershipStartDate);
             Assert.Equal(membership.EndDate, receipt.MembershipEndDate);

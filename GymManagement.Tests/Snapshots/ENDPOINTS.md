@@ -3,7 +3,7 @@
 Generated from the running API by `EndpointSecurityTests`. Do not edit by hand.
 The tests fail if an endpoint is anonymous or open to every role by mistake.
 
-Total: 148 endpoints.
+Total: 155 endpoints.
 
 | Method | Route | Access | Roles | Rate limit |
 |---|---|---|---|---|
@@ -15,7 +15,7 @@ Total: 148 endpoints.
 | GET | `/api/analytics/attendance-rate` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/analytics/members-growth` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/analytics/plans-distribution` | AdminAccess | SuperAdmin, Admin |  |
-| GET | `/api/analytics/revenue` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/analytics/revenue` | FinanceAccess | SuperAdmin |  |
 | GET | `/api/analytics/summary` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/analytics/top-categories` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/audit-logs` | SuperAdminOnly | SuperAdmin |  |
@@ -40,11 +40,18 @@ Total: 148 endpoints.
 | PUT | `/api/categories/{id:int}` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/check-ins` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/check-ins` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/expenses` | AdminAccess | SuperAdmin, Admin |  |
+| POST | `/api/expenses` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/expenses/summary` | FinanceAccess | SuperAdmin |  |
+| DELETE | `/api/expenses/{id:int}` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/expenses/{id:int}` | AdminAccess | SuperAdmin, Admin |  |
+| PUT | `/api/expenses/{id:int}` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/exports/check-ins` | AdminAccess | SuperAdmin, Admin | expensive |
+| GET | `/api/exports/expenses` | FinanceAccess | SuperAdmin | expensive |
 | GET | `/api/exports/members` | AdminAccess | SuperAdmin, Admin | expensive |
 | GET | `/api/exports/memberships` | AdminAccess | SuperAdmin, Admin | expensive |
-| GET | `/api/exports/payments` | AdminAccess | SuperAdmin, Admin | expensive |
-| GET | `/api/exports/report` | AdminAccess | SuperAdmin, Admin | expensive |
+| GET | `/api/exports/payments` | FinanceAccess | SuperAdmin | expensive |
+| GET | `/api/exports/report` | FinanceAccess | SuperAdmin | expensive |
 | GET | `/api/me` | MemberAccess | Member |  |
 | PUT | `/api/me` | MemberAccess | Member |  |
 | GET | `/api/me/bookings` | MemberAccess | Member |  |
@@ -99,10 +106,10 @@ Total: 148 endpoints.
 | POST | `/api/payment-requests/{id:int}/approve` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/payment-requests/{id:int}/proof` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/payment-requests/{id:int}/reject` | AdminAccess | SuperAdmin, Admin |  |
-| GET | `/api/payments` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/payments` | FinanceAccess | SuperAdmin |  |
 | POST | `/api/payments/gateway/fake/complete` | MemberAccess | Member |  |
 | POST | `/api/payments/gateway/webhook` | Anonymous |  | refresh |
-| GET | `/api/payments/summary` | AdminAccess | SuperAdmin, Admin |  |
+| GET | `/api/payments/summary` | FinanceAccess | SuperAdmin |  |
 | GET | `/api/payments/{id:int}/receipt` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/plans` | Anonymous |  |  |
 | POST | `/api/plans` | AdminAccess | SuperAdmin, Admin |  |
@@ -114,7 +121,7 @@ Total: 148 endpoints.
 | GET | `/api/public/rules` | Anonymous |  |  |
 | GET | `/api/public/stats` | Anonymous |  |  |
 | GET | `/api/public/trainers` | Anonymous |  |  |
-| GET | `/api/reports` | AdminAccess | SuperAdmin, Admin | expensive |
+| GET | `/api/reports` | FinanceAccess | SuperAdmin | expensive |
 | GET | `/api/sessions` | Anonymous |  |  |
 | POST | `/api/sessions` | AdminAccess | SuperAdmin, Admin |  |
 | DELETE | `/api/sessions/{id:int}` | AdminAccess | SuperAdmin, Admin |  |

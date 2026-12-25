@@ -70,7 +70,7 @@ namespace GymManagement.Tests.Exports
             var membership = await BuyAsync(memberId, (await NewPlanAsync(price: 400)).Id);
             Assert.Equal(HttpStatusCode.OK, (await CancelAsync(membership.Id, refund: 100, method: PaymentMethod.Cash)).StatusCode);
 
-            var response = await Admin.GetAsync($"/api/exports/payments?memberId={memberId}&format=csv");
+            var response = await Owner.GetAsync($"/api/exports/payments?memberId={memberId}&format=csv");
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Equal("text/csv", response.Content.Headers.ContentType?.MediaType);

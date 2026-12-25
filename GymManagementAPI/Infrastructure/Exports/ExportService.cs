@@ -2,6 +2,7 @@ using GymManagementBLL.Abstractions;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.Common;
 using GymManagementBLL.DTOs.CheckIns;
+using GymManagementBLL.DTOs.Expenses;
 using GymManagementBLL.DTOs.Members;
 using GymManagementBLL.DTOs.Memberships;
 using GymManagementBLL.DTOs.Payments;
@@ -33,6 +34,7 @@ namespace GymManagementAPI.Infrastructure.Exports
         IMemberService memberService,
         IMembershipService membershipService,
         IPaymentService paymentService,
+        IExpenseService expenseService,
         ICheckInService checkInService,
         IReportService reportService,
         IAuditLogService auditLogService,
@@ -107,6 +109,25 @@ namespace GymManagementAPI.Infrastructure.Exports
             ]);
         }
 
+        /// <summary>Every expense that matches the filters (gym owner only; the controller enforces it).</summary>
+        public async Task<Result<ExportFile>> ExpensesAsync(ExpenseQuery query, ExportFormat format, CancellationToken ct)
+        {
+            var rows = await expenseService.GetForExportAsync(query, MaxRows, ct);
+            if (rows.IsFailure)
+                return rows.Error;
+
+            return Build("Expenses", format, rows.Value,
+            [
+                new("Id", e => e.Id),
+                new("Day", e => e.SpentOn),
+                new("Category", e => e.Category.ToString()),
+                new("Amount", e => e.Amount),
+                new("Description", e => e.Description),
+                new("Entered By", e => e.CreatedBy),
+                new("Entered At", e => gymTime.ToLocal(e.CreatedAt)),
+            ]);
+        }
+
         public async Task<Result<ExportFile>> CheckInsAsync(CheckInQuery query, ExportFormat format, CancellationToken ct)
         {
             var rows = await checkInService.GetForExportAsync(query, MaxRows, ct);
@@ -139,6 +160,8 @@ namespace GymManagementAPI.Infrastructure.Exports
                 ("Refunds", report.Revenue.Refunds),
                 ("Net revenue", report.Revenue.Net),
                 ("Payments", report.Revenue.Payments),
+                ("Expenses", report.Revenue.Expenses),
+                ("Profit", report.Revenue.Profit),
                 ("New members", report.Memberships.NewMembers),
                 ("Memberships sold", report.Memberships.Sold),
                 ("Renewals", report.Memberships.Renewed),
@@ -167,6 +190,14 @@ namespace GymManagementAPI.Infrastructure.Exports
                     new("Income", r => r.Income),
                     new("Refunds", r => r.Refunds),
                     new("Net", r => r.Net),
+                    new("Expenses", r => r.Expenses),
+                    new("Profit", r => r.Profit),
+                ]);
+                TableExporter.AddSheet(workbook, "Expenses by category", report.ExpensesByCategory,
+                [
+                    new("Category", r => r.Category.ToString()),
+                    new("Count", r => r.Count),
+                    new("Amount", r => r.Amount),
                 ]);
                 TableExporter.AddSheet(workbook, "Revenue by plan", report.RevenueByPlan,
                 [

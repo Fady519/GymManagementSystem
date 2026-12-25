@@ -27,8 +27,7 @@ namespace GymManagement.Tests.Data
     /// </summary>
     public sealed class DemoDataExtrasFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
-        private const string ConnectionString =
-            "Server=.;Database=GymManagement_DemoExtrasTests;Trusted_Connection=true;TrustServerCertificate=true";
+        private static readonly string ConnectionString = TestSql.ConnectionString("GymManagement_DemoExtrasTests");
 
         public const string DemoPassword = "Demo@12345";
 

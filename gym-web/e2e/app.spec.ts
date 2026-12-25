@@ -30,10 +30,60 @@ test.describe("admin", () => {
     await expect(page).toHaveURL(/\/members\/new$/);
   });
 
-  test("reports page shows this month's figures with an Excel export", async () => {
+  test("the gym's money is the owner's: reports and the payments log send staff back", async () => {
+    for (const path of ["/en/dashboard/reports", "/en/dashboard/payments"]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/dashboard$/);
+    }
+    // No revenue on the staff dashboard, and no money links in the menu.
+    await expect(page.getByText("Revenue this month")).toHaveCount(0);
+    await expect(page.locator('a[href$="/dashboard/reports"]')).toHaveCount(0);
+  });
+
+  test("staff can open the expenses form", async () => {
+    await page.goto("/en/dashboard/expenses");
+    await expect(page.getByRole("heading", { name: "Expenses", level: 1 })).toBeVisible();
+    await page.getByRole("button", { name: "Add expense" }).first().click();
+    await expect(page.getByRole("heading", { name: "Add an expense" })).toBeVisible();
+  });
+
+  test("payment requests inbox lists the requests waiting for review", async () => {
+    await page.goto("/en/dashboard/payment-requests");
+    await expect(page.getByRole("heading", { name: "Payment requests", level: 1 })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Pending review/ })).toBeVisible();
+    await expect(page.locator("tbody tr").first()).toBeVisible();
+  });
+
+  test("payment settings section loads", async () => {
+    await page.goto("/en/dashboard/settings?section=payments");
+    await expect(page.getByRole("tab", { name: /Payments/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+});
+
+/** The QA gym owner (the Super admin account of the test environment, see role-access.spec.ts). */
+const OWNER = { email: "superadmin@qa.local", password: "QaSuper@2026" };
+
+test.describe("gym owner", () => {
+  test.describe.configure({ mode: "serial" });
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await browser.newPage();
+    await logIn(page, OWNER.email, OWNER.password);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test("reports page shows this month's money in, out and the profit, with an Excel export", async () => {
     await page.goto("/en/dashboard/reports");
     await expect(page.getByRole("heading", { name: "Reports", level: 1 })).toBeVisible();
     await expect(page.getByText("Net revenue").first()).toBeVisible();
+    await expect(page.getByText("Net profit").first()).toBeVisible();
     await expect(page.getByRole("button", { name: /Export to Excel/ })).toBeVisible();
   });
 
@@ -47,16 +97,10 @@ test.describe("admin", () => {
     await expect(page.getByRole("button", { name: "Print receipt" })).toBeVisible();
   });
 
-  test("payment requests inbox lists the requests waiting for review", async () => {
-    await page.goto("/en/dashboard/payment-requests");
-    await expect(page.getByRole("heading", { name: "Payment requests", level: 1 })).toBeVisible();
-    await expect(page.getByRole("tab", { name: /Pending review/ })).toBeVisible();
-    await expect(page.locator("tbody tr").first()).toBeVisible();
-  });
-
-  test("payment settings section loads", async () => {
-    await page.goto("/en/dashboard/settings?section=payments");
-    await expect(page.getByRole("tab", { name: /Payments/ })).toHaveAttribute("aria-selected", "true");
+  test("the expenses page shows the totals", async () => {
+    await page.goto("/en/dashboard/expenses");
+    await expect(page.getByText("Total spent")).toBeVisible();
+    await expect(page.getByText("Where the money went")).toBeVisible();
   });
 });
 

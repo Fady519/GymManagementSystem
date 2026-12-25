@@ -200,7 +200,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The cards on top of the dashboard (members, revenue, check-ins and sessions right now). */
+        /**
+         * The cards on top of the dashboard (members, check-ins and sessions right now). Revenue, expenses and
+         *     profit are filled only for the gym owner; staff get null.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -256,7 +259,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Income, refunds and net revenue per day (default: last 30 days) or per month (default: last 12 months). */
+        /**
+         * Income, refunds, net revenue, expenses and profit per day (default: last 30 days) or per month
+         *     (default: last 12 months). Gym owner only.
+         */
         get: {
             parameters: {
                 query?: {
@@ -2000,6 +2006,385 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Expenses, newest day first. The owner gets every expense; staff only the ones they entered. */
+        get: {
+            parameters: {
+                query?: {
+                    From?: string;
+                    To?: string;
+                    Category?: components["schemas"]["ExpenseCategory"];
+                    Search?: string;
+                    Page?: number;
+                    PageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExpenseResponsePagedResult"];
+                        "application/json": components["schemas"]["ExpenseResponsePagedResult"];
+                        "text/json": components["schemas"]["ExpenseResponsePagedResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Adds an expense (a repair, this month's electricity bill...). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveExpenseRequest"];
+                    "text/json": components["schemas"]["SaveExpenseRequest"];
+                    "application/*+json": components["schemas"]["SaveExpenseRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExpenseResponse"];
+                        "application/json": components["schemas"]["ExpenseResponse"];
+                        "text/json": components["schemas"]["ExpenseResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/expenses/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Total spent and the total per category, for the same filters as the list (gym owner only). */
+        get: {
+            parameters: {
+                query?: {
+                    From?: string;
+                    To?: string;
+                    Category?: components["schemas"]["ExpenseCategory"];
+                    Search?: string;
+                    Page?: number;
+                    PageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExpenseSummaryResponse"];
+                        "application/json": components["schemas"]["ExpenseSummaryResponse"];
+                        "text/json": components["schemas"]["ExpenseSummaryResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/expenses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One expense (staff: only one they entered). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExpenseResponse"];
+                        "application/json": components["schemas"]["ExpenseResponse"];
+                        "text/json": components["schemas"]["ExpenseResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        /** Changes an expense. Staff: only their own, on the day they entered it (403 after that). */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveExpenseRequest"];
+                    "text/json": components["schemas"]["SaveExpenseRequest"];
+                    "application/*+json": components["schemas"]["SaveExpenseRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExpenseResponse"];
+                        "application/json": components["schemas"]["ExpenseResponse"];
+                        "text/json": components["schemas"]["ExpenseResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Deletes an expense (soft delete; the audit log keeps it). Same rule as editing. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exports/members": {
         parameters: {
             query?: never;
@@ -2241,6 +2626,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exports/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Expenses with the filters of the expenses page (gym owner only). */
+        get: {
+            parameters: {
+                query?: {
+                    From?: string;
+                    To?: string;
+                    Category?: components["schemas"]["ExpenseCategory"];
+                    Search?: string;
+                    Page?: number;
+                    PageSize?: number;
+                    format?: components["schemas"]["ExportFormat"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                        "text/csv": string;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too many attempts. Wait a minute and try again. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exports/check-ins": {
         parameters: {
             query?: never;
@@ -2328,7 +2794,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The reports page (GET /api/reports) as an Excel workbook: summary, revenue by day / plan / method and trainers. */
+        /** The reports page (GET /api/reports) as an Excel workbook: summary, revenue and expenses by day, expenses by category, revenue by plan / method and trainers (gym owner only). */
         get: {
             parameters: {
                 query?: {
@@ -9627,9 +10093,13 @@ export interface components {
             /** Format: int32 */
             expiringSoon: number;
             /** Format: double */
-            revenueToday: number;
+            revenueToday: number | null;
             /** Format: double */
-            revenueThisMonth: number;
+            revenueThisMonth: number | null;
+            /** Format: double */
+            expensesThisMonth: number | null;
+            /** Format: double */
+            profitThisMonth: number | null;
             /** Format: int32 */
             checkInsToday: number;
             /** Format: int32 */
@@ -9917,6 +10387,56 @@ export interface components {
         };
         /** @enum {string} */
         DayOfWeek: "Sunday" | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday";
+        ExpenseByCategory: {
+            category: components["schemas"]["ExpenseCategory"];
+            /** Format: double */
+            amount: number;
+            /** Format: int32 */
+            count: number;
+        };
+        /** @enum {string} */
+        ExpenseCategory: "Maintenance" | "Electricity" | "Water" | "Internet" | "Rent" | "Salaries" | "Equipment" | "Cleaning" | "Other";
+        ExpenseCategoryTotal: {
+            category: components["schemas"]["ExpenseCategory"];
+            /** Format: double */
+            total: number;
+            /** Format: int32 */
+            count: number;
+        };
+        ExpenseResponse: {
+            /** Format: int32 */
+            id: number;
+            category: components["schemas"]["ExpenseCategory"];
+            /** Format: double */
+            amount: number;
+            /** Format: date */
+            spentOn: string;
+            description: string | null;
+            createdBy: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            canEdit: boolean;
+        };
+        ExpenseResponsePagedResult: {
+            items: components["schemas"]["ExpenseResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            readonly totalPages: number;
+            readonly hasNextPage: boolean;
+            readonly hasPreviousPage: boolean;
+        };
+        ExpenseSummaryResponse: {
+            /** Format: int32 */
+            count: number;
+            /** Format: double */
+            total: number;
+            byCategory: components["schemas"]["ExpenseCategoryTotal"][];
+        };
         /** @enum {string} */
         ExportFormat: "Xlsx" | "Csv";
         FakeGatewayPaymentRequest: {
@@ -10495,6 +11015,7 @@ export interface components {
             revenueByDay: components["schemas"]["RevenueByDay"][];
             revenueByPlan: components["schemas"]["RevenueByPlan"][];
             revenueByMethod: components["schemas"]["RevenueByMethod"][];
+            expensesByCategory: components["schemas"]["ExpenseByCategory"][];
             memberships: components["schemas"]["MembershipActivity"];
             attendance: components["schemas"]["AttendanceSummary"];
             trainers: components["schemas"]["TrainerReportRow"][];
@@ -10513,6 +11034,10 @@ export interface components {
             refunds: number;
             /** Format: double */
             net: number;
+            /** Format: double */
+            expenses: number;
+            /** Format: double */
+            profit: number;
         };
         RevenueByMethod: {
             method: components["schemas"]["PaymentMethod"];
@@ -10548,6 +11073,10 @@ export interface components {
             refunds: number;
             /** Format: double */
             net: number;
+            /** Format: double */
+            expenses: number;
+            /** Format: double */
+            profit: number;
         };
         RevenueResponse: {
             period: components["schemas"]["RevenuePeriod"];
@@ -10561,6 +11090,10 @@ export interface components {
             totalRefunds: number;
             /** Format: double */
             totalNet: number;
+            /** Format: double */
+            totalExpenses: number;
+            /** Format: double */
+            totalProfit: number;
             points: components["schemas"]["RevenuePoint"][];
         };
         RevenueSummary: {
@@ -10572,12 +11105,24 @@ export interface components {
             net: number;
             /** Format: int32 */
             payments: number;
+            /** Format: double */
+            expenses: number;
+            /** Format: double */
+            profit: number;
         };
         SaveCategoryRequest: {
             name: string;
             nameAr: string | null;
             description: string | null;
             descriptionAr: string | null;
+        };
+        SaveExpenseRequest: {
+            category: components["schemas"]["ExpenseCategory"];
+            /** Format: double */
+            amount: number;
+            /** Format: date */
+            spentOn: string;
+            description: string | null;
         };
         SaveSessionRequest: {
             description: string;

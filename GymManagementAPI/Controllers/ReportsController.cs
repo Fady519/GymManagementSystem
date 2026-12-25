@@ -6,9 +6,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace GymManagementAPI.Controllers
 {
-    /// <summary>The admin reports page (admins only). Excel: GET /api/exports/report with the same dates.</summary>
+    /// <summary>The reports page: money in and out, members, attendance (gym owner only). Excel: GET /api/exports/report with the same dates.</summary>
     [Route("api/reports")]
-    [Authorize(Policy = AppPolicies.AdminAccess)]
+    [Authorize(Policy = AppPolicies.FinanceAccess)]
     [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(AppPolicies.ExpensiveRateLimit)]
     public sealed class ReportsController(IReportService reportService) : ApiControllerBase
     {

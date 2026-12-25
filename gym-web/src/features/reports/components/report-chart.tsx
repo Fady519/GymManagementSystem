@@ -39,7 +39,7 @@ function plain(date: string) {
   return new Date(Date.UTC(y, m - 1, d || 1, 12));
 }
 
-/** Income, refunds and net per day; summed per month for long periods. */
+/** Income, refunds, net, expenses and profit per day; summed per month for long periods. */
 function toRows(data: RevenueByDay[], f: ReturnType<typeof useFormat>): Row[] {
   const locale = intlLocale(f.locale);
   if (data.length <= DAILY_CHART_MAX_DAYS) {
@@ -67,12 +67,16 @@ function toRows(data: RevenueByDay[], f: ReturnType<typeof useFormat>): Row[] {
       income: 0,
       refunds: 0,
       net: 0,
+      expenses: 0,
+      profit: 0,
       label: short.format(plain(key)),
       title: long.format(plain(key)),
     };
     row.income += d.income;
     row.refunds += d.refunds;
     row.net += d.net;
+    row.expenses += d.expenses;
+    row.profit += d.profit;
     months.set(key, row);
   }
   return [...months.values()];
@@ -109,6 +113,10 @@ export function ReportRevenueChart({
           <stop offset="0%" stopColor="var(--destructive)" stopOpacity={0.25} />
           <stop offset="100%" stopColor="var(--destructive)" stopOpacity={0.02} />
         </linearGradient>
+        <linearGradient id="report-expenses" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--warning)" stopOpacity={0.3} />
+          <stop offset="100%" stopColor="var(--warning)" stopOpacity={0.02} />
+        </linearGradient>
       </defs>
       <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
       <XAxis
@@ -138,6 +146,8 @@ export function ReportRevenueChart({
             { label: t("income"), value: f.money(row.income), color: "var(--chart-1)" },
             { label: t("refunds"), value: f.money(row.refunds), color: "var(--destructive)" },
             { label: t("net"), value: f.money(row.net), color: "var(--foreground)" },
+            { label: t("expenses"), value: f.money(row.expenses), color: "var(--warning)" },
+            { label: t("profit"), value: f.money(row.profit), color: "var(--success)" },
           ];
           return (
             <div
@@ -177,6 +187,16 @@ export function ReportRevenueChart({
         stroke="var(--destructive)"
         strokeWidth={2}
         fill="url(#report-refunds)"
+        activeDot={{ r: 4 }}
+        isAnimationActive={!printing}
+      />
+      <Area
+        type="monotone"
+        dataKey="expenses"
+        name={t("expenses")}
+        stroke="var(--warning)"
+        strokeWidth={2}
+        fill="url(#report-expenses)"
         activeDot={{ r: 4 }}
         isAnimationActive={!printing}
       />
