@@ -6,3 +6,4 @@ backups/
 .deploy-history
 .superadmin-created
 .backup.lock
+import/

@@ -1,6 +1,7 @@
 using GymManagementAPI.Extensions;
 using GymManagementAPI.Hubs;
 using GymManagementAPI.Infrastructure;
+using GymManagementAPI.Infrastructure.Import;
 using GymManagementBLL.Options;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.FileProviders;
@@ -11,7 +12,9 @@ using Serilog;
 // "--seed-demo-extras --ConnectionStrings:DefaultConnection=..." would read the next argument as the flag's value
 // and silently use the default database.
 string[] oneOffCommands = ["--seed-demo", "--seed-demo-extras"];
-var builder = WebApplication.CreateBuilder(args.Where(a => !oneOffCommands.Contains(a)).ToArray());
+// The member import takes a file path (and options): see ImportCommand.
+var (importCommand, configArgs) = ImportCommand.Parse(args);
+var builder = WebApplication.CreateBuilder(configArgs.Where(a => !oneOffCommands.Contains(a)).ToArray());
 
 // Don't tell attackers which web server we run ("Server: Kestrel").
 builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
@@ -49,6 +52,13 @@ if (args.Contains("--seed-demo"))
 if (args.Contains("--seed-demo-extras"))
 {
     await app.SeedDemoDataExtrasAsync();
+    return;
+}
+
+// One-off command: import the gym's members from Excel / CSV (dry run unless --commit). See ImportCommand.
+if (importCommand is not null)
+{
+    Environment.ExitCode = await app.RunImportCommandAsync(importCommand);
     return;
 }
 
