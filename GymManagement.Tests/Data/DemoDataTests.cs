@@ -87,10 +87,11 @@ namespace GymManagement.Tests.Data
             return await query(scope.ServiceProvider.GetRequiredService<GymDbContext>());
         }
 
-        public async Task<HttpClient> LoginAsync(string email)
+        /// <summary>Logs in a demo account (the demo password) or, with <paramref name="password"/>, another one such as the owner.</summary>
+        public async Task<HttpClient> LoginAsync(string email, string password = DemoPassword)
         {
             var client = CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = false });
-            var response = await client.PostAsJsonAsync("/api/auth/login", new { email, password = DemoPassword });
+            var response = await client.PostAsJsonAsync("/api/auth/login", new { email, password });
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
             var token = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString();
@@ -198,7 +199,7 @@ namespace GymManagement.Tests.Data
             // The demo admin is staff: the money is the owner's.
             Assert.Equal(JsonValueKind.Null, summary.GetProperty("revenueThisMonth").ValueKind);
 
-            var owner = await factory.LoginAsync(ApiFactory.SuperAdminEmail);
+            var owner = await factory.LoginAsync(ApiFactory.SuperAdminEmail, ApiFactory.DefaultPassword);
             var revenue = await owner.GetFromJsonAsync<JsonElement>("/api/analytics/revenue?period=Monthly");
             Assert.True(revenue.GetProperty("totalNet").GetDecimal() > 0);
         }

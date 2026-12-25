@@ -1,6 +1,7 @@
 using GymManagement.Tests.Infrastructure;
 using System.Net;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace GymManagement.Tests.Security
 {
@@ -47,14 +48,22 @@ namespace GymManagement.Tests.Security
     /// Snapshots/openapi.json is the contract the Next.js frontend generates its TypeScript types from.
     /// </summary>
     [Collection(ApiCollection.Name)]
-    public sealed class OpenApiContractTests(ApiFactory factory)
+    public sealed partial class OpenApiContractTests(ApiFactory factory)
     {
+        /// <summary>A "\n" escape inside a JSON string that is not already part of "\r\n".</summary>
+        [GeneratedRegex(@"(?<!\\r)\\n")]
+        private static partial Regex LinuxLineBreakInString();
+
         private readonly HttpClient _client = factory.CreateClient();
 
         [Fact]
         public async Task OpenApiJson_InTheRepo_MatchesTheCode()
         {
             var json = await _client.GetStringAsync("/swagger/v1/swagger.json");
+
+            // Multi-line <summary> texts come out with the OS's line break inside the JSON strings ("\r\n" on
+            // Windows, "\n" on Linux). The snapshot keeps the Windows form, so the test passes on both (e.g. in Docker).
+            json = LinuxLineBreakInString().Replace(json, @"\r\n");
 
             Snapshot.AssertMatches("GymManagement.Tests/Snapshots/openapi.json", json + Environment.NewLine);
         }
