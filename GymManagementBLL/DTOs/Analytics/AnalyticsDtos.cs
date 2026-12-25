@@ -11,6 +11,10 @@ namespace GymManagementBLL.DTOs.Analytics
         decimal? RevenueThisMonth,
         decimal? ExpensesThisMonth,
         decimal? ProfitThisMonth,
+        // Still owed by members (memberships sold with a part payment, not cancelled). Owner only, like revenue.
+        decimal? AmountDueTotal,
+        // How many members owe something (staff see this, to collect it).
+        int MembersWithDue,
         int CheckInsToday,
         int OngoingSessions,
         int UpcomingSessions,

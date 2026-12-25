@@ -2398,6 +2398,7 @@ export interface paths {
                     Search?: string;
                     Gender?: components["schemas"]["Gender"];
                     MembershipState?: components["schemas"]["MemberMembershipState"];
+                    HasDue?: boolean;
                     SortBy?: components["schemas"]["MemberSortBy"];
                     Descending?: boolean;
                     Page?: number;
@@ -2479,6 +2480,7 @@ export interface paths {
                     State?: components["schemas"]["MembershipState"];
                     MemberId?: number;
                     Search?: string;
+                    HasDue?: boolean;
                     Page?: number;
                     PageSize?: number;
                     format?: components["schemas"]["ExportFormat"];
@@ -3807,6 +3809,7 @@ export interface paths {
                     Search?: string;
                     Gender?: components["schemas"]["Gender"];
                     MembershipState?: components["schemas"]["MemberMembershipState"];
+                    HasDue?: boolean;
                     SortBy?: components["schemas"]["MemberSortBy"];
                     Descending?: boolean;
                     Page?: number;
@@ -4675,6 +4678,15 @@ export interface paths {
                         "text/json": components["schemas"]["MemberWithAccountResponse"];
                     };
                 };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
                 /** @description Missing, invalid or expired access token. */
                 401: {
                     headers: {
@@ -4827,6 +4839,7 @@ export interface paths {
                     State?: components["schemas"]["MembershipState"];
                     MemberId?: number;
                     Search?: string;
+                    HasDue?: boolean;
                     Page?: number;
                     PageSize?: number;
                 };
@@ -5212,6 +5225,100 @@ export interface paths {
                         "text/plain": components["schemas"]["MembershipResponse"];
                         "application/json": components["schemas"]["MembershipResponse"];
                         "text/json": components["schemas"]["MembershipResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Missing, invalid or expired access token. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Your role is not allowed to do this. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/memberships/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Money received for a membership sold with an amount still due (all of it or a part), saved as an
+         *     Installment payment. The answer is the payment, so the reception can print its receipt.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CollectPaymentRequest"];
+                    "text/json": components["schemas"]["CollectPaymentRequest"];
+                    "application/*+json": components["schemas"]["CollectPaymentRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaymentResponse"];
+                        "application/json": components["schemas"]["PaymentResponse"];
+                        "text/json": components["schemas"]["PaymentResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -10100,6 +10207,10 @@ export interface components {
             expensesThisMonth: number | null;
             /** Format: double */
             profitThisMonth: number | null;
+            /** Format: double */
+            amountDueTotal: number | null;
+            /** Format: int32 */
+            membersWithDue: number;
             /** Format: int32 */
             checkInsToday: number;
             /** Format: int32 */
@@ -10322,6 +10433,15 @@ export interface components {
             checkedInAt: string;
             /** Format: date-time */
             startsAt: string | null;
+            /** Format: double */
+            amountDue: number;
+        };
+        CollectPaymentRequest: {
+            /** Format: double */
+            amount: number;
+            paymentMethod: components["schemas"]["PaymentMethod"];
+            reference: string | null;
+            notes: string | null;
         };
         CreateAdminRequest: {
             fullName: string;
@@ -10336,10 +10456,10 @@ export interface components {
         };
         CreateMemberRequest: {
             name: string;
-            email: string;
+            email: string | null;
             phone: string;
             /** Format: date */
-            dateOfBirth: string;
+            dateOfBirth: string | null;
             gender: components["schemas"]["Gender"];
             address: components["schemas"]["AddressDto"];
             healthRecord: components["schemas"]["HealthRecordDto"];
@@ -10354,6 +10474,8 @@ export interface components {
             reference: string | null;
             /** Format: date */
             startDate: string | null;
+            /** Format: double */
+            amountPaid: number | null;
         };
         CreatePlanRequest: {
             name: string;
@@ -10510,7 +10632,7 @@ export interface components {
             /** Format: int32 */
             id: number;
             name: string;
-            email: string;
+            email: string | null;
             phone: string;
             gender: components["schemas"]["Gender"];
             photoUrl: string | null;
@@ -10519,6 +10641,8 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             upcomingStartsAt: string | null;
+            /** Format: double */
+            amountDue: number;
         };
         MemberListItemPagedResult: {
             items: components["schemas"]["MemberListItem"][];
@@ -10539,10 +10663,10 @@ export interface components {
             /** Format: int32 */
             id: number;
             name: string;
-            email: string;
+            email: string | null;
             phone: string;
             /** Format: date */
-            dateOfBirth: string;
+            dateOfBirth: string | null;
             gender: components["schemas"]["Gender"];
             address: components["schemas"]["AddressDto"];
             photoUrl: string | null;
@@ -10630,6 +10754,8 @@ export interface components {
             planNameAr: string | null;
             /** Format: double */
             pricePaid: number;
+            /** Format: double */
+            amountDue: number;
             /** Format: int32 */
             durationDays: number;
             /** Format: date-time */
@@ -10883,7 +11009,7 @@ export interface components {
             totalNet: number;
         };
         /** @enum {string} */
-        PaymentType: "Purchase" | "Renewal" | "Refund";
+        PaymentType: "Purchase" | "Renewal" | "Refund" | "Installment";
         PlanDistributionItem: {
             /** Format: int32 */
             planId: number;
@@ -10983,6 +11109,8 @@ export interface components {
             membershipEndDate: string;
             /** Format: double */
             pricePaid: number;
+            /** Format: double */
+            amountDueAfter: number;
         };
         RegisterRequest: {
             name: string;
@@ -11005,6 +11133,8 @@ export interface components {
             reference: string | null;
             /** Format: date */
             startDate: string | null;
+            /** Format: double */
+            amountPaid: number | null;
         };
         ReportResponse: {
             /** Format: date */
@@ -11333,10 +11463,10 @@ export interface components {
         };
         UpdateMemberRequest: {
             name: string;
-            email: string;
+            email: string | null;
             phone: string;
             /** Format: date */
-            dateOfBirth: string;
+            dateOfBirth: string | null;
             gender: components["schemas"]["Gender"];
             address: components["schemas"]["AddressDto"];
         };

@@ -3,7 +3,7 @@
 Generated from the running API by `EndpointSecurityTests`. Do not edit by hand.
 The tests fail if an endpoint is anonymous or open to every role by mistake.
 
-Total: 155 endpoints.
+Total: 156 endpoints.
 
 | Method | Route | Access | Roles | Rate limit |
 |---|---|---|---|---|
@@ -94,6 +94,7 @@ Total: 155 endpoints.
 | GET | `/api/memberships/{id:int}` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/memberships/{id:int}/cancel` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/memberships/{id:int}/freeze` | AdminAccess | SuperAdmin, Admin |  |
+| POST | `/api/memberships/{id:int}/payments` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/memberships/{id:int}/renew` | AdminAccess | SuperAdmin, Admin |  |
 | POST | `/api/memberships/{id:int}/unfreeze` | AdminAccess | SuperAdmin, Admin |  |
 | GET | `/api/notifications` | AdminAccess | SuperAdmin, Admin |  |

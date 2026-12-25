@@ -11,7 +11,11 @@ import { FormSheet } from "@/components/shared/form-sheet";
 import { AddressFieldset, GenderField } from "@/components/shared/person-fields";
 import { isolate } from "@/lib/bidi";
 import { useUpdateMember } from "@/features/members/queries";
-import { editMemberSchema, type EditMemberValues } from "@/features/members/schemas";
+import {
+  editMemberSchema,
+  optionalPersonal,
+  type EditMemberValues,
+} from "@/features/members/schemas";
 import { applyServerErrors } from "@/lib/form-errors";
 import { addressToFields, toAddressDto } from "@/lib/validation";
 import type { MemberResponse } from "@/types";
@@ -43,9 +47,9 @@ function MemberEditForm({ member, update, onSaved }: MemberEditFormProps) {
     resolver: zodResolver(editMemberSchema(tErrors)),
     defaultValues: {
       name: member.name,
-      email: member.email,
+      email: member.email ?? "",
       phone: member.phone,
-      dateOfBirth: member.dateOfBirth,
+      dateOfBirth: member.dateOfBirth ?? "",
       gender: member.gender,
       address: addressToFields(member.address),
     },
@@ -63,10 +67,8 @@ function MemberEditForm({ member, update, onSaved }: MemberEditFormProps) {
         id: member.id,
         body: {
           name: values.name,
-          email: values.email,
           phone: values.phone,
-          dateOfBirth: values.dateOfBirth,
-          gender: values.gender,
+          ...optionalPersonal(values),
           address: toAddressDto(values.address),
         },
       });
@@ -76,7 +78,11 @@ function MemberEditForm({ member, update, onSaved }: MemberEditFormProps) {
       onSaved();
     } catch (error) {
       applyServerErrors(error, setError, FIELDS, {
-        codes: { "Member.EmailTaken": "email", "Member.PhoneTaken": "phone" },
+        codes: {
+          "Member.EmailTaken": "email",
+          "Member.PhoneTaken": "phone",
+          "Member.EmailRequiredForAccount": "email",
+        },
       });
     }
   };
@@ -95,7 +101,7 @@ function MemberEditForm({ member, update, onSaved }: MemberEditFormProps) {
         </FormField>
         <FormField
           id="edit-email"
-          label={t("email")}
+          label={member.hasAccount ? t("email") : t("emailOptional")}
           error={errors.email?.message}
           description={member.hasAccount ? tEdit("emailIsLogin") : undefined}
         >
@@ -118,7 +124,11 @@ function MemberEditForm({ member, update, onSaved }: MemberEditFormProps) {
               {...register("phone")}
             />
           </FormField>
-          <FormField id="edit-dob" label={t("dateOfBirth")} error={errors.dateOfBirth?.message}>
+          <FormField
+            id="edit-dob"
+            label={t("dateOfBirthOptional")}
+            error={errors.dateOfBirth?.message}
+          >
             <Input
               {...fieldProps("edit-dob", errors.dateOfBirth?.message)}
               type="date"
@@ -126,7 +136,7 @@ function MemberEditForm({ member, update, onSaved }: MemberEditFormProps) {
             />
           </FormField>
         </div>
-        <GenderField />
+        <GenderField optional />
         <Separator />
         <AddressFieldset />
       </form>

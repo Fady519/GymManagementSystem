@@ -6,6 +6,7 @@ import {
   CalendarCheck2,
   CalendarPlus,
   Clock,
+  HandCoins,
   ListChecks,
   QrCode,
   Snowflake,
@@ -30,6 +31,7 @@ import { useNow } from "@/hooks/use-now";
 import { Link } from "@/i18n/navigation";
 import { daysUntil, firstName } from "@/lib/format";
 import { useLocalized } from "@/lib/localized";
+import { AmountDueNote } from "@/features/memberships/components/amount-due";
 import type { MembershipResponse } from "@/types";
 
 /** Days left at or below this number show a "renew soon" reminder on the card. */
@@ -140,7 +142,11 @@ function MembershipCard({
         </div>
       )}
 
-      {(shown.state === "Frozen" || (current && upcoming) || endingSoon || isUpcoming) && (
+      {(shown.state === "Frozen" ||
+        (current && upcoming) ||
+        endingSoon ||
+        isUpcoming ||
+        shown.amountDue > 0) && (
         <div className="relative mt-6 flex flex-col gap-2 border-t border-white/15 pt-4 text-sm text-white/85">
           {isUpcoming && (
             <p className="flex items-center gap-2" data-testid="membership-upcoming-note">
@@ -167,6 +173,12 @@ function MembershipCard({
             <p className="flex items-center gap-2">
               <TriangleAlert className="size-4 shrink-0" />
               {t("endingSoon")}
+            </p>
+          )}
+          {shown.amountDue > 0 && (
+            <p className="flex items-center gap-2 font-semibold">
+              <HandCoins className="size-4 shrink-0" />
+              {t("amountDue", { amount: f.money(shown.amountDue) })}
             </p>
           )}
         </div>
@@ -295,8 +307,9 @@ function HistoryCard({ memberships }: { memberships: MembershipResponse[] }) {
                   <p className="font-medium">{l(m.planName, m.planNameAr) || m.planName}</p>
                   <p className="text-sm text-muted-foreground">
                     {f.date(m.startDate)} – {f.date(m.endDate)} ·{" "}
-                    {t("paid", { amount: f.money(m.pricePaid) })}
+                    {t("paid", { amount: f.money(m.pricePaid - m.amountDue) })}
                   </p>
+                  {m.state !== "Cancelled" && <AmountDueNote amount={m.amountDue} />}
                 </div>
                 <MembershipStateBadge state={m.state} />
               </li>

@@ -13,6 +13,11 @@ namespace GymManagementDAL.Data.Configurations
         {
             base.Configure(builder);
 
+            // Optional for members only (see GymUser): a trainer always has them.
+            builder.Property(x => x.Email).IsRequired();
+            builder.Property(x => x.DateOfBirth).IsRequired();
+            builder.Property(x => x.Gender).IsRequired();
+
             builder.Property(x => x.Photo).HasMaxLength(200);
             builder.Property(x => x.BioEn).HasMaxLength(300).IsUnicode();
             builder.Property(x => x.BioAr).HasMaxLength(300).IsUnicode();

@@ -1,5 +1,6 @@
 using GymManagementBLL.Common;
 using GymManagementBLL.DTOs.Memberships;
+using GymManagementBLL.DTOs.Payments;
 
 namespace GymManagementBLL.BusinessServices.Interfaces
 {
@@ -24,6 +25,9 @@ namespace GymManagementBLL.BusinessServices.Interfaces
         Task<Result<MembershipResponse>> RenewAsync(int id, RenewMembershipRequest request, int staffUserId, CancellationToken ct = default);
 
         Task<Result<MembershipResponse>> CancelAsync(int id, CancelMembershipRequest request, int staffUserId, CancellationToken ct = default);
+
+        /// <summary>Records money received for an amount still due (an Installment payment) and lowers the amount due.</summary>
+        Task<Result<PaymentResponse>> CollectAsync(int id, CollectPaymentRequest request, int staffUserId, CancellationToken ct = default);
 
         Task<Result<MembershipResponse>> FreezeAsync(int id, FreezeMembershipRequest request, CancellationToken ct = default);
 

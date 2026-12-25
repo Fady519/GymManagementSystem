@@ -51,7 +51,9 @@ namespace GymManagementBLL.DTOs.Documents
         string? PlanNameAr,
         DateTime MembershipStartDate,
         DateTime MembershipEndDate,
-        decimal PricePaid);
+        decimal PricePaid,
+        // What was still due for the membership right after this payment (0 = paid in full).
+        decimal AmountDueAfter);
 
     public static class DocumentNumbers
     {

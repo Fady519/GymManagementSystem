@@ -2,6 +2,7 @@ using GymManagementAPI.Infrastructure;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.Common;
 using GymManagementBLL.DTOs.Memberships;
+using GymManagementBLL.DTOs.Payments;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -77,6 +78,23 @@ namespace GymManagementAPI.Controllers
         {
             var result = await membershipService.CancelAsync(id, request, CurrentUserId, ct);
             return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
+        }
+
+        /// <summary>
+        /// Money received for a membership sold with an amount still due (all of it or a part), saved as an
+        /// Installment payment. The answer is the payment, so the reception can print its receipt.
+        /// </summary>
+        [HttpPost("{id:int}/payments")]
+        [ProducesResponseType<PaymentResponse>(StatusCodes.Status201Created)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+        public async Task<ActionResult<PaymentResponse>> Collect(int id, CollectPaymentRequest request, CancellationToken ct)
+        {
+            var result = await membershipService.CollectAsync(id, request, CurrentUserId, ct);
+            return result.IsSuccess
+                ? CreatedAtAction(nameof(GetById), new { id }, result.Value)
+                : Problem(result.Error);
         }
 
         /// <summary>Freezes from now for N days. The end date moves by N days; bookings during the freeze are cancelled.</summary>

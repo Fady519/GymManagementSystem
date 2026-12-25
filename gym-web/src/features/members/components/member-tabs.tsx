@@ -5,6 +5,7 @@ import {
   CalendarDays,
   HeartPulse,
   Mail,
+  MessageCircle,
   MapPin,
   Pencil,
   Phone,
@@ -33,6 +34,7 @@ import {
 import { MembershipStateBadge } from "@/components/shared/membership-state-badge";
 import { StartsOnNote } from "@/features/memberships/components/starts-on-note";
 import { bmiOf } from "@/features/member-profile/bmi";
+import { AmountDueNote } from "@/features/memberships/components/amount-due";
 import { useMembershipActions } from "@/features/memberships/components/membership-actions";
 import { SellMembershipSheet } from "@/features/memberships/components/sell-membership-sheet";
 import { PAYMENT_TYPE_STYLE } from "@/features/payments/payment-meta";
@@ -76,7 +78,7 @@ export function OverviewTab({ member }: { member: MemberResponse }) {
   const f = useFormat();
   // The clock is read after the page loads (null before), never during rendering.
   const now = useNow();
-  const age = now ? ageOn(now, member.dateOfBirth) : null;
+  const age = now && member.dateOfBirth ? ageOn(now, member.dateOfBirth) : null;
   const address = member.address;
 
   return (
@@ -88,22 +90,45 @@ export function OverviewTab({ member }: { member: MemberResponse }) {
         <CardContent>
           <dl className="divide-y">
             <InfoRow icon={Mail} label={tForm("email")}>
-              <a href={`mailto:${member.email}`} dir="ltr" className="hover:underline">
-                {member.email}
-              </a>
+              {member.email ? (
+                <a href={`mailto:${member.email}`} dir="ltr" className="hover:underline">
+                  {member.email}
+                </a>
+              ) : (
+                <span className="text-muted-foreground">{t("notGiven")}</span>
+              )}
             </InfoRow>
             <InfoRow icon={Phone} label={t("mobile")}>
-              <a href={`tel:${member.phone}`} dir="ltr" className="tabular-nums hover:underline">
-                {member.phone}
-              </a>
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <a href={`tel:${member.phone}`} dir="ltr" className="tabular-nums hover:underline">
+                  {member.phone}
+                </a>
+                {/* Egyptian mobile 01XXXXXXXXX -> wa.me/201XXXXXXXXX (country code, no leading 0). */}
+                <a
+                  href={`https://wa.me/2${member.phone}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-success hover:underline"
+                >
+                  <MessageCircle className="size-3.5" /> {t("whatsapp")}
+                </a>
+              </span>
             </InfoRow>
             <InfoRow icon={CalendarDays} label={tForm("dateOfBirth")}>
-              {age === null
-                ? f.date(member.dateOfBirth)
-                : t("birthday", { date: f.date(member.dateOfBirth), age })}
+              {!member.dateOfBirth ? (
+                <span className="text-muted-foreground">{t("notGiven")}</span>
+              ) : age === null ? (
+                f.date(member.dateOfBirth)
+              ) : (
+                t("birthday", { date: f.date(member.dateOfBirth), age })
+              )}
             </InfoRow>
             <InfoRow icon={UserRound} label={tForm("gender")}>
-              {tEnums(`Gender.${member.gender}`)}
+              {member.gender ? (
+                tEnums(`Gender.${member.gender}`)
+              ) : (
+                <span className="text-muted-foreground">{t("notGiven")}</span>
+              )}
             </InfoRow>
           </dl>
         </CardContent>
@@ -180,7 +205,14 @@ export function MembershipsTab({ member }: { member: MemberResponse }) {
         membershipCol.accessor("pricePaid", {
           header: tCols("paid"),
           meta: { className: "hidden sm:table-cell" },
-          cell: ({ getValue }) => <span className="tabular-nums">{f.money(getValue())}</span>,
+          cell: ({ row }) => (
+            <span className="tabular-nums">
+              {f.money(row.original.pricePaid)}
+              <AmountDueNote
+                amount={row.original.state === "Cancelled" ? 0 : row.original.amountDue}
+              />
+            </span>
+          ),
         }),
         membershipCol.accessor("state", {
           header: tCols("status"),

@@ -39,7 +39,11 @@ import {
   useSetMemberTemporaryPassword,
   useUploadMemberPhoto,
 } from "@/features/members/queries";
-import { createMemberSchema, type CreateMemberValues } from "@/features/members/schemas";
+import {
+  createMemberSchema,
+  optionalPersonal,
+  type CreateMemberValues,
+} from "@/features/members/schemas";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { applyServerErrors } from "@/lib/form-errors";
@@ -95,7 +99,7 @@ const STEPS: Step[] = [
   { key: "account", icon: KeyRound, optional: false, fields: ["account.mode", "account.password"] },
 ];
 
-/** Members always have an email, so they can get an online account; skipping is still possible. */
+/** An online account needs the member's email; without one, choose "no account" (it can be added later). */
 const MEMBER_ACCOUNT_MODES = ["invite", "password", "none"] as const;
 
 const ALL_FIELDS = STEPS.flatMap((step) => step.fields);
@@ -312,10 +316,8 @@ export function MemberCreateWizard() {
     try {
       const member = await create.mutateAsync({
         name: values.name,
-        email: values.email,
         phone: values.phone,
-        dateOfBirth: values.dateOfBirth,
-        gender: values.gender,
+        ...optionalPersonal(values),
         address: toAddressDto(values.address),
         healthRecord: toHealthDto(values.healthRecord),
       });
@@ -346,7 +348,7 @@ export function MemberCreateWizard() {
         const result = await invite.mutateAsync(memberId);
         const shown = inviteLink.report(result, {
           name: result.member.name,
-          email: result.member.email,
+          email: result.member.email ?? "",
           phone: result.member.phone,
         });
         // The email didn't go out: stay here with the link dialog, open the profile when it closes.
@@ -442,7 +444,7 @@ export function MemberCreateWizard() {
                     </FormField>
                     <FormField
                       id="member-email"
-                      label={tForm("email")}
+                      label={tForm("emailOptional")}
                       error={errors.email?.message}
                       description={tForm("emailHint")}
                     >
@@ -473,7 +475,7 @@ export function MemberCreateWizard() {
                       </FormField>
                       <FormField
                         id="member-dob"
-                        label={tForm("dateOfBirth")}
+                        label={tForm("dateOfBirthOptional")}
                         error={errors.dateOfBirth?.message}
                       >
                         <Input
@@ -483,7 +485,7 @@ export function MemberCreateWizard() {
                         />
                       </FormField>
                     </div>
-                    <GenderField />
+                    <GenderField optional />
                   </div>
                 )}
 

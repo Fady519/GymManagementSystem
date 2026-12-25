@@ -158,6 +158,18 @@ export function Receipt({ receipt }: { receipt: ReceiptResponse }) {
             </Line>
           </>
         )}
+        {!refund && receipt.amountDueAfter > 0 && (
+          <>
+            <Line label={t("price")}>
+              <span className="whitespace-nowrap tabular-nums">{f.money(receipt.pricePaid)}</span>
+            </Line>
+            <Line label={t("stillDue")}>
+              <span className="font-semibold whitespace-nowrap tabular-nums">
+                {f.money(receipt.amountDueAfter)}
+              </span>
+            </Line>
+          </>
+        )}
       </dl>
 
       {(receipt.notes || receipt.receivedBy) && <Divider />}

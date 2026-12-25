@@ -105,6 +105,27 @@ namespace GymManagement.Tests.Members
         }
 
         [Fact]
+        public async Task Create_NameAndPhoneOnly_Works_ButAnAccountNeedsAnEmail()
+        {
+            // Many gyms keep only a name and a phone number: email, birth date and gender are optional.
+            var request = new CreateMemberRequest(TestData.UniquePersonName("Phone Only"), "  ", TestData.UniquePhone(), null, null, null, null);
+
+            var created = await CreateMemberAsync(request);
+            Assert.Null(created.Email);
+            Assert.Null(created.DateOfBirth);
+            Assert.Null(created.Gender);
+
+            // Two members without an email don't clash (the unique index leaves NULL out).
+            await CreateMemberAsync(request with { Phone = TestData.UniquePhone() });
+
+            var account = await _admin.PostAsync($"/api/members/{created.Id}/account", null);
+            await AssertProblemAsync(account, HttpStatusCode.BadRequest, "Member.EmailRequiredForAccount");
+
+            var bad = await _admin.PostAsJsonAsync("/api/members", NewRequest(email: "not-an-email"));
+            await AssertProblemAsync(bad, HttpStatusCode.BadRequest, "Validation.Failed");
+        }
+
+        [Fact]
         public async Task Create_InvalidHealthRecord_Returns400()
         {
             var request = NewRequest(healthRecord: new HealthRecordDto(178, 80, "Z+", null));

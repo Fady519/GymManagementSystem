@@ -25,6 +25,7 @@ namespace GymManagementBLL.Mapping
                 m.PlanName,
                 m.PlanNameAr,
                 m.PricePaid,
+                m.AmountDue,
                 m.DurationDays,
                 m.StartDate,
                 m.EndDate,

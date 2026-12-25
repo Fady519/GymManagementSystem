@@ -30,10 +30,10 @@ namespace GymManagementBLL.Mapping
         public static TrainerResponse ToResponse(this Trainer trainer, string? photoUrl) => new(
             trainer.Id,
             trainer.Name,
-            trainer.Email,
+            trainer.Email!,
             trainer.Phone,
-            trainer.DateOfBirth,
-            trainer.Gender,
+            trainer.DateOfBirth!.Value,
+            trainer.Gender!.Value,
             trainer.Address.ToDto(),
             trainer.CategoryId,
             trainer.Category.Name,

@@ -96,6 +96,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
                     p.Membership.EndDate,
                     p.Membership.PricePaid,
                     Refunded = p.Membership.Payments.Where(r => r.Type == PaymentType.Refund).Sum(r => (decimal?)r.Amount) ?? 0,
+                    // Paid for this membership up to and including this payment (to show what was still due after it).
+                    PaidSoFar = p.Membership.Payments.Where(r => r.Type != PaymentType.Refund && r.Id <= p.Id).Sum(r => (decimal?)r.Amount) ?? 0,
                 })
                 .FirstOrDefaultAsync(ct);
 
@@ -123,7 +125,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 payment.PlanNameAr,
                 payment.StartDate,
                 payment.EndDate,
-                payment.PricePaid);
+                payment.PricePaid,
+                payment.Type == PaymentType.Refund ? 0 : Math.Max(0, payment.PricePaid - payment.PaidSoFar));
         }
 
         private async Task<GymHeaderDto> HeaderAsync(CancellationToken ct)

@@ -109,10 +109,19 @@ export function MembershipDetailsSheet({
                 {[
                   { label: t("starts"), value: f.date(current.startDate) },
                   { label: t("ends"), value: f.date(current.endDate) },
-                  { label: t("paid"), value: f.money(current.pricePaid) },
+                  { label: t("price"), value: f.money(current.pricePaid) },
                   { label: t("length"), value: f.duration(current.durationDays) },
+                  ...(current.amountDue > 0 && current.state !== "Cancelled"
+                    ? [{ label: t("due"), value: f.money(current.amountDue), due: true }]
+                    : []),
                 ].map((tile) => (
-                  <div key={tile.label} className="rounded-xl border bg-muted/30 p-3">
+                  <div
+                    key={tile.label}
+                    className={cn(
+                      "rounded-xl border bg-muted/30 p-3",
+                      "due" in tile && "border-amber-500/40 bg-amber-500/10",
+                    )}
+                  >
                     <p className="text-xs text-muted-foreground">{tile.label}</p>
                     <p className="mt-0.5 font-semibold tabular-nums">{tile.value}</p>
                   </div>

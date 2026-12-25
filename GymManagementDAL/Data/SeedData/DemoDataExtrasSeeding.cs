@@ -190,7 +190,7 @@ namespace GymManagementDAL.Data.SeedData
 
                 _phones.UnionWith(await db.Members.IgnoreQueryFilters().Select(m => m.Phone)
                     .Concat(db.Trainers.IgnoreQueryFilters().Select(t => t.Phone)).ToListAsync(ct));
-                _emails.UnionWith(await db.Members.IgnoreQueryFilters().Select(m => m.Email).ToListAsync(ct));
+                _emails.UnionWith(await db.Members.IgnoreQueryFilters().Where(m => m.Email != null).Select(m => m.Email!).ToListAsync(ct));
                 _names.UnionWith(_members.Select(m => m.Name));
 
                 var from = Utc(_today.AddDays(-7), 0);
@@ -694,7 +694,7 @@ namespace GymManagementDAL.Data.SeedData
 
             /// <summary>Demo members (never the demo login) that didn't get an extra yet, in a stable order.</summary>
             private IEnumerable<Member> Candidates()
-                => _members.Where(m => m != demoMember && !_touched.Contains(m) && m.Email.EndsWith("@" + DemoDataSeeding.EmailDomain, StringComparison.OrdinalIgnoreCase));
+                => _members.Where(m => m != demoMember && !_touched.Contains(m) && m.Email != null && m.Email.EndsWith("@" + DemoDataSeeding.EmailDomain, StringComparison.OrdinalIgnoreCase));
 
             private IEnumerable<Membership> Live(Member member) => _memberships[member].Where(m => m.Status != MembershipStatus.Cancelled);
 

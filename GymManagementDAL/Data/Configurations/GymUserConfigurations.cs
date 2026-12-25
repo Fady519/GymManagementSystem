@@ -32,7 +32,8 @@ namespace GymManagementDAL.Data.Configurations
             });
 
             // Unique only among non-deleted rows, so a deleted person's email can be reused.
-            builder.HasIndex(x => x.Email).IsUnique().HasFilter("[IsDeleted] = 0");
+            // (NULL is left out: members without an email don't clash with each other.)
+            builder.HasIndex(x => x.Email).IsUnique().HasFilter("[IsDeleted] = 0 AND [Email] IS NOT NULL");
             builder.HasIndex(x => x.Phone).IsUnique().HasFilter("[IsDeleted] = 0");
 
             builder.OwnsOne(x => x.Address, address =>

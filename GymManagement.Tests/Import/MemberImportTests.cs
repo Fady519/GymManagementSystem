@@ -87,6 +87,15 @@ namespace GymManagement.Tests.Import
         [InlineData("نوع الاشتراك", ImportColumn.Plan)]
         public void Header_IsRecognized(string header, ImportColumn expected) => Assert.Equal(expected, ImportColumns.Find(header));
 
+        [Theory]
+        [InlineData("الباقي", ImportColumn.Remaining)]
+        [InlineData("المتبقي عليه", ImportColumn.Remaining)]
+        [InlineData("السعر", ImportColumn.Price)]
+        [InlineData("النوع", ImportColumn.PlanType)]
+        [InlineData("الجنس", ImportColumn.Gender)]
+        [InlineData("المدفوع", ImportColumn.Amount)]
+        public void Header_GymSheetWords(string header, ImportColumn expected) => Assert.Equal(expected, ImportColumns.Find(header));
+
         [Fact]
         public void Header_Unknown_IsIgnored() => Assert.Null(ImportColumns.Find("Locker number"));
 
@@ -99,11 +108,12 @@ namespace GymManagement.Tests.Import
             {
                 var sheet = ImportSheetReader.Read(path);
 
-                Assert.Equal(Enum.GetValues<ImportColumn>().Length, sheet.Columns.Count);
+                Assert.Equal(ImportColumns.TemplateHeaders.Count, sheet.Columns.Count);
                 Assert.Empty(sheet.IgnoredHeaders);
                 Assert.Equal(2, sheet.Rows.Count); // the two example rows
                 Assert.Equal("01012345678", ImportValues.Phone(sheet.Rows[0][ImportColumn.Phone]));
-                Assert.Equal(new DateOnly(1995, 3, 14), ImportValues.Date(sheet.Rows[0][ImportColumn.BirthDate]));
+                Assert.Equal("200", sheet.Rows[0][ImportColumn.Remaining]);
+                Assert.Equal(new DateOnly(2000, 7, 2), ImportValues.Date(sheet.Rows[1][ImportColumn.BirthDate]));
                 Assert.Equal("Monthly", sheet.Rows[1][ImportColumn.Plan]);
             }
             finally
@@ -179,18 +189,18 @@ namespace GymManagement.Tests.Import
                 Row(2, "Ali Hassan", a, Email(), "1/1/1990", "ذكر", plan.Name, "1/1/2025", "31/1/2025", "300"),
                 Row(3, "Ali Hassan", a, Email(), "1/1/1990", "ذكر", plan.Name, "1/2/2025", null, "300"),        // his 2nd membership
                 Row(4, "Mona", "12345", Email(), "1/1/1990", "أنثى", null, null, null, null),                    // bad phone
-                Row(5, "Sara", b, null, "1/1/1990", "أنثى", null, null, null, null),                              // no email
+                Row(5, "Sara", b, null, null, null, null, null, null, null),                                      // name + phone only: fine
                 Row(6, "Omar", c, Email(), "1/1/1990", "Male", "Platinum forever", "1/1/2025", null, null));     // no such plan
             var before = await CountAsync();
 
             var summary = await RunAsync(sheet, commit: false);
 
             Assert.False(summary.Committed);
-            Assert.Equal(1, summary.NewMembers);
+            Assert.Equal(2, summary.NewMembers);
             Assert.Equal(2, summary.NewMemberships);
-            Assert.Equal(3, summary.RowsWithErrors);
+            Assert.Equal(2, summary.RowsWithErrors);
             Assert.Contains(summary.Results.Single(r => r.RowNumber == 4).Problems, p => p.Contains("not an Egyptian mobile"));
-            Assert.Contains(summary.Results.Single(r => r.RowNumber == 5).Problems, p => p.Contains("Email is empty"));
+            Assert.Equal(ImportRowStatus.Ready, summary.Results.Single(r => r.RowNumber == 5).Status);
             Assert.Contains(summary.Results.Single(r => r.RowNumber == 6).Problems, p => p.Contains("No plan named"));
             Assert.Equal(before, await CountAsync());
         }
@@ -242,6 +252,51 @@ namespace GymManagement.Tests.Import
             Assert.Equal(ImportRowStatus.AlreadyExists, again.Results.Single(r => r.RowNumber == 2).Status);
             Assert.Equal(0, again.NewMembers);
             Assert.Equal(before.Members + 1, (await CountAsync()).Members);
+        }
+
+        [Fact]
+        public async Task PaidAndRemaining_GiveThePrice_TheTypeNamesThePlan_AndTheRestStaysDue()
+        {
+            var name = "Fitness Test" + Random.Shared.Next(1000, 9999);
+            Plan plan = null!;
+            await factory.WithDbAsync(async db =>
+            {
+                plan = await TestData.AddPlanAsync(db, price: 600, durationDays: 30);
+                var tracked = await db.Plans.SingleAsync(p => p.Id == plan.Id);
+                tracked.Name = name; // "<type> <plan>" in the file: "Fitness" + "Test1234"
+                await db.SaveChangesAsync();
+            });
+            var parts = name.Split(' ');
+            var (a, b, c) = (NewPhone(), NewPhone(), NewPhone());
+            var start = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-5).ToString("d/M/yyyy");
+            var sheet = Sheet(
+                Row(2, "Nour", a, null, null, null, parts[1], start, null, "250", type: parts[0], remaining: "350"),
+                Row(3, "Mai", b, null, null, null, parts[1], start, null, null, type: parts[0], remaining: "100"),     // plan price - 100 paid
+                Row(4, "Hoda", c, null, null, null, parts[1], start, null, "700", type: parts[0], price: "600"));     // paid more than the price
+
+            var summary = await RunAsync(sheet, commit: true, skipErrors: true);
+
+            Assert.True(summary.Committed, MemberImporter.Describe(summary));
+            Assert.Equal(450m, summary.AmountDueTotal);
+            Assert.Contains(summary.Results.Single(r => r.RowNumber == 4).Problems, p => p.Contains("don't add up"));
+            await factory.WithDbAsync(async db =>
+            {
+                var nour = await db.Memberships.Include(m => m.Payments).SingleAsync(m => m.Member.Phone == a);
+                Assert.Equal(plan.Id, nour.PlanId);
+                Assert.Equal(600m, nour.PricePaid);
+                Assert.Equal(350m, nour.AmountDue);
+                Assert.Equal(250m, Assert.Single(nour.Payments).Amount);
+
+                var mai = await db.Memberships.Include(m => m.Payments).SingleAsync(m => m.Member.Phone == b);
+                Assert.Equal(600m, mai.PricePaid);
+                Assert.Equal(100m, mai.AmountDue);
+                Assert.Equal(500m, Assert.Single(mai.Payments).Amount);
+
+                var member = await db.Members.SingleAsync(m => m.Phone == a);
+                Assert.Null(member.Email);
+                Assert.Null(member.DateOfBirth);
+                Assert.Null(member.Gender);
+            });
         }
 
         [Fact]
@@ -309,10 +364,14 @@ namespace GymManagement.Tests.Import
 
         private static ImportSheet Sheet(params ImportRow[] rows) => new(rows, Enum.GetValues<ImportColumn>(), []);
 
-        private static ImportRow Row(int number, string name, string phone, string? email, string birth, string gender,
-            string? plan, string? start, string? end, string? amount, string? method = null)
+        private static ImportRow Row(int number, string name, string phone, string? email, string? birth, string? gender,
+            string? plan, string? start, string? end, string? amount, string? method = null,
+            string? type = null, string? remaining = null, string? price = null)
             => new(number, new Dictionary<ImportColumn, string?>
             {
+                [ImportColumn.PlanType] = type,
+                [ImportColumn.Remaining] = remaining,
+                [ImportColumn.Price] = price,
                 [ImportColumn.Name] = name,
                 [ImportColumn.Phone] = phone,
                 [ImportColumn.Email] = email,

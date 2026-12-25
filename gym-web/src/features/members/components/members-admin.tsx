@@ -24,6 +24,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { MemberAvatar } from "@/features/members/components/member-avatar";
 import { MEMBER_STATES, MemberStateBadge } from "@/features/members/components/member-state-badge";
+import { AmountDueNote } from "@/features/memberships/components/amount-due";
 import { StartsOnNote } from "@/features/memberships/components/starts-on-note";
 import { isolate } from "@/lib/bidi";
 import { useDeleteMember, useMembers } from "@/features/members/queries";
@@ -52,7 +53,9 @@ export function MembersAdmin() {
   const params = useListParams();
   const search = params.string("search");
   const gender = oneOf<Gender>(params.string("gender"), GENDERS);
-  const state = oneOf<MemberMembershipState>(params.string("state"), MEMBER_STATES);
+  // "Owes money" is its own tab: members with an amount still due on a membership.
+  const due = params.string("due") === "1";
+  const state = due ? null : oneOf<MemberMembershipState>(params.string("state"), MEMBER_STATES);
   const sortBy = oneOf<MemberSortBy>(params.string("sortBy"), ["Name", "CreatedAt"]) ?? "CreatedAt";
   // Default: newest first. Name defaults to A→Z.
   const dir = params.string("dir");
@@ -60,7 +63,16 @@ export function MembersAdmin() {
   const page = params.number("page", 1);
   const pageSize = pageSizeFrom(params, DEFAULT_PAGE_SIZE);
 
-  const members = useMembers({ search, gender, state, sortBy, descending, page, pageSize });
+  const members = useMembers({
+    search,
+    gender,
+    state,
+    hasDue: due,
+    sortBy,
+    descending,
+    page,
+    pageSize,
+  });
   const deleteMember = useDeleteMember();
   const confirmDelete = useDialogState<MemberListItem>();
   const { show: showDelete } = confirmDelete;
@@ -96,9 +108,11 @@ export function MembersAdmin() {
                 >
                   <bdi>{row.original.name}</bdi>
                 </Link>
-                <p className="truncate text-xs text-muted-foreground">
-                  <span dir="ltr">{row.original.email}</span>
-                </p>
+                {row.original.email && (
+                  <p className="truncate text-xs text-muted-foreground">
+                    <span dir="ltr">{row.original.email}</span>
+                  </p>
+                )}
               </div>
             </div>
           ),
@@ -115,9 +129,14 @@ export function MembersAdmin() {
         col.accessor("gender", {
           header: t("columns.gender"),
           meta: { className: "hidden xl:table-cell" },
-          cell: ({ getValue }) => (
-            <span className="text-muted-foreground">{tEnums(`Gender.${getValue()}`)}</span>
-          ),
+          cell: ({ getValue }) => {
+            const gender = getValue();
+            return (
+              <span className="text-muted-foreground">
+                {gender ? tEnums(`Gender.${gender}`) : "—"}
+              </span>
+            );
+          },
         }),
         col.accessor("membershipState", {
           header: t("columns.membership"),
@@ -127,6 +146,7 @@ export function MembersAdmin() {
               {row.original.membershipState === "Upcoming" && row.original.upcomingStartsAt && (
                 <StartsOnNote startsAt={row.original.upcomingStartsAt} />
               )}
+              <AmountDueNote amount={row.original.amountDue} />
             </div>
           ),
         }),
@@ -165,8 +185,8 @@ export function MembersAdmin() {
   );
 
   const data = members.data;
-  const filtered = Boolean(search || gender || state);
-  const clearFilters = () => params.set({ search: null, gender: null, state: null });
+  const filtered = Boolean(search || gender || state || due);
+  const clearFilters = () => params.set({ search: null, gender: null, state: null, due: null });
   const toDelete = confirmDelete.item;
 
   return (
@@ -185,7 +205,14 @@ export function MembersAdmin() {
             <ExportButton
               name="members"
               itemLabel={t("itemLabel")}
-              filters={{ search, gender, membershipState: state, sortBy, descending }}
+              filters={{
+                search,
+                gender,
+                membershipState: state,
+                hasDue: due || null,
+                sortBy,
+                descending,
+              }}
               disabled={data?.totalCount === 0}
             />
             <Button asChild>
@@ -198,8 +225,12 @@ export function MembersAdmin() {
       />
 
       <Tabs
-        value={state ?? "all"}
-        onValueChange={(value) => params.set({ state: value === "all" ? null : value })}
+        value={due ? "due" : (state ?? "all")}
+        onValueChange={(value) =>
+          value === "due"
+            ? params.set({ state: null, due: "1" })
+            : params.set({ state: value === "all" ? null : value, due: null })
+        }
       >
         <TabsList className="h-auto! flex-wrap">
           <TabsTrigger value="all">{t("all")}</TabsTrigger>
@@ -208,6 +239,7 @@ export function MembersAdmin() {
               {tEnums(`MemberMembershipState.${s}`)}
             </TabsTrigger>
           ))}
+          <TabsTrigger value="due">{t("due")}</TabsTrigger>
         </TabsList>
       </Tabs>
 

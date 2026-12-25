@@ -48,7 +48,7 @@ namespace GymManagementDAL.Data.SeedData
                 return "Demo data not seeded: set DemoData:Password.";
 
             if (await userManager.FindByEmailAsync(AdminEmail) is not null
-                || await db.Members.IgnoreQueryFilters().AnyAsync(m => m.Email.EndsWith("@" + EmailDomain), ct))
+                || await db.Members.IgnoreQueryFilters().AnyAsync(m => m.Email!.EndsWith("@" + EmailDomain), ct))
                 return "Demo data already exists.";
 
             var plans = await db.Plans.Where(p => p.IsActive).OrderBy(p => p.Price).ToListAsync(ct);

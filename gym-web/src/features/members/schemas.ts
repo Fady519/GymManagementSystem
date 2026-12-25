@@ -26,7 +26,10 @@ const MIN_AGE = 12;
 const DECIMAL = /^\d+(\.\d{1,2})?$/;
 export const NOTE_MAX = 500;
 
-/** Name, email, phone, date of birth and gender: required for every member (12+ years old). */
+/**
+ * Name and phone are required. Email, date of birth and gender are optional (many gyms keep only a
+ * name and a phone number); when given they are checked (12+ years old). Same as the API.
+ */
 function personalFields(t: MemberErrorText) {
   const nameLength = t("nameLength", { min: NAME_MIN, max: NAME_MAX });
   return {
@@ -39,17 +42,30 @@ function personalFields(t: MemberErrorText) {
     email: z
       .string()
       .trim()
-      .min(1, t("emailRequired"))
       .max(EMAIL_MAX, t("emailMax", { max: EMAIL_MAX }))
-      .pipe(z.email(t("email"))),
+      .refine((v) => v === "" || z.email().safeParse(v).success, t("email")),
     phone: z.string().trim().regex(PHONE_PATTERN, t("phone")),
     dateOfBirth: z
       .string()
-      .min(1, t("dobRequired"))
       // The clock is read while checking (on submit), not while rendering.
-      .refine((v) => ageOn(new Date(), v) >= MIN_AGE, t("dobMinAge", { min: MIN_AGE }))
-      .refine((v) => ageOn(new Date(), v) < MAX_AGE, t("dobInvalid")),
-    gender: z.enum(GENDERS, t("gender")),
+      .refine((v) => v === "" || ageOn(new Date(), v) >= MIN_AGE, t("dobMinAge", { min: MIN_AGE }))
+      .refine((v) => v === "" || ageOn(new Date(), v) < MAX_AGE, t("dobInvalid")),
+    gender: z.enum(GENDERS, t("gender")).nullish(),
+  };
+}
+
+/** The values for the API: an empty box = not given (null). */
+export function optionalPersonal(values: {
+  email: string;
+  dateOfBirth: string;
+  gender?: (typeof GENDERS)[number] | null;
+}) {
+  return {
+    email: values.email.trim() || null,
+    dateOfBirth: values.dateOfBirth || null,
+    // The API takes null ("not given"); the generated type says Gender because Swashbuckle drops
+    // "nullable" on enum references.
+    gender: (values.gender ?? null) as (typeof GENDERS)[number],
   };
 }
 
@@ -121,6 +137,14 @@ export function createMemberSchema(t: MemberErrorText, tValidation: ValidationTe
       account: accountSetupSchema(tValidation),
     })
     .superRefine((values, ctx) => {
+      // The online account signs in with the email.
+      if (values.account.mode !== "none" && values.email.trim() === "") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["account", "mode"],
+          message: t("accountNeedsEmail"),
+        });
+      }
       checkSection(ctx, "address", values.address, address, !isAddressEmpty(values.address));
       checkSection(
         ctx,

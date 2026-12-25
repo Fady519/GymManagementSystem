@@ -172,6 +172,7 @@ namespace GymManagementAPI.Controllers
         /// </summary>
         [HttpPost("{id:int}/account")]
         [ProducesResponseType<MemberWithAccountResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
         public async Task<ActionResult<MemberWithAccountResponse>> CreateAccount(int id, CancellationToken ct)

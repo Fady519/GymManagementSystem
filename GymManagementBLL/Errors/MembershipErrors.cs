@@ -50,8 +50,17 @@ namespace GymManagementBLL.Errors
             Error.Conflict("Membership.FreezeLimitReached",
                 $"A membership can be frozen for {maxDays} days in total. {usedDays} days are already used.");
 
-        public static Error RefundTooHigh(decimal pricePaid) =>
-            Error.Validation("Membership.RefundTooHigh", $"The refund can't be more than the amount paid ({pricePaid:0.00}).");
+        public static Error RefundTooHigh(decimal paid) =>
+            Error.Validation("Membership.RefundTooHigh", $"The refund can't be more than the amount paid ({paid:0.00}).");
+
+        public static Error AmountPaidTooHigh(decimal price) =>
+            Error.Validation("Membership.AmountPaidTooHigh", $"The amount paid can't be more than the price ({price:0.00}).");
+
+        public static readonly Error NothingDue =
+            Error.Conflict("Membership.NothingDue", "This membership is paid in full.");
+
+        public static Error CollectTooHigh(decimal due) =>
+            Error.Validation("Membership.CollectTooHigh", $"The amount can't be more than what is still due ({due:0.00}).");
     }
 
     public static class PaymentErrors

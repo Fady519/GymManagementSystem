@@ -57,7 +57,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             // The cached copy always has the money; staff get it without (the gym's income is the owner's business).
             return includeMoney
                 ? summary
-                : summary with { RevenueToday = null, RevenueThisMonth = null, ExpensesThisMonth = null, ProfitThisMonth = null };
+                : summary with { RevenueToday = null, RevenueThisMonth = null, ExpensesThisMonth = null, ProfitThisMonth = null, AmountDueTotal = null };
         }
 
         private async Task<AnalyticsSummaryResponse> GetFullSummaryAsync(CancellationToken ct)
@@ -125,6 +125,11 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 .Where(e => e.SpentOn >= monthStart && e.SpentOn <= today)
                 .SumAsync(e => e.Amount, ct);
 
+            var due = _unitOfWork.GetRepository<Membership>().Query()
+                .Where(m => m.AmountDue > 0 && m.Status != MembershipStatus.Cancelled);
+            var amountDueTotal = await due.SumAsync(m => m.AmountDue, ct);
+            var membersWithDue = await due.Select(m => m.MemberId).Distinct().CountAsync(ct);
+
             var checkInsToday = await _unitOfWork.GetRepository<CheckIn>()
                 .CountAsync(c => c.Day == today && c.Result == CheckInResult.Allowed, ct);
 
@@ -140,6 +145,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             return new AnalyticsSummaryResponse(
                 totalMembers, activeMembers, frozenMembers, newMembersThisMonth, expiringSoon,
                 revenueToday, revenueThisMonth, expensesThisMonth, revenueThisMonth - expensesThisMonth,
+                amountDueTotal, membersWithDue,
                 checkInsToday, ongoingSessions, upcomingSessions, totalTrainers, now);
         }
 

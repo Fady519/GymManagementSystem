@@ -22,22 +22,24 @@ namespace GymManagementBLL.DTOs.Members
     public sealed record MemberListItem(
         int Id,
         string Name,
-        string Email,
+        string? Email,
         string Phone,
-        Gender Gender,
+        Gender? Gender,
         string? PhotoUrl,
         MemberMembershipState MembershipState,
         DateTime CreatedAt,
         // When the next membership starts (UTC), if one starts later; null otherwise.
-        DateTime? UpcomingStartsAt = null);
+        DateTime? UpcomingStartsAt = null,
+        // What the member still owes (memberships sold with a part payment, not cancelled).
+        decimal AmountDue = 0);
 
     public sealed record MemberResponse(
         int Id,
         string Name,
-        string Email,
+        string? Email,
         string Phone,
-        DateOnly DateOfBirth,
-        Gender Gender,
+        DateOnly? DateOfBirth,
+        Gender? Gender,
         AddressDto? Address,
         string? PhotoUrl,
         HealthRecordDto? HealthRecord,
@@ -50,22 +52,23 @@ namespace GymManagementBLL.DTOs.Members
         // When the next membership starts (UTC), if one starts later; null otherwise.
         DateTime? UpcomingStartsAt = null);
 
+    /// <summary>Email, birth date and gender are optional (the email is needed only for a login account).</summary>
     public sealed record CreateMemberRequest(
         string Name,
-        string Email,
+        string? Email,
         string Phone,
-        DateOnly DateOfBirth,
-        Gender Gender,
+        DateOnly? DateOfBirth,
+        Gender? Gender,
         AddressDto? Address,
         HealthRecordDto? HealthRecord);
 
     /// <summary>Health data is changed with its own endpoint (PUT /members/{id}/health-record).</summary>
     public sealed record UpdateMemberRequest(
         string Name,
-        string Email,
+        string? Email,
         string Phone,
-        DateOnly DateOfBirth,
-        Gender Gender,
+        DateOnly? DateOfBirth,
+        Gender? Gender,
         AddressDto? Address);
 
     /// <summary>
@@ -98,6 +101,9 @@ namespace GymManagementBLL.DTOs.Members
         public Gender? Gender { get; set; }
 
         public MemberMembershipState? MembershipState { get; set; }
+
+        /// <summary>true = only members who still owe money for a membership.</summary>
+        public bool? HasDue { get; set; }
 
         public MemberSortBy SortBy { get; set; } = MemberSortBy.CreatedAt;
 

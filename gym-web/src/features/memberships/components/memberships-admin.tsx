@@ -20,6 +20,7 @@ import { MembershipStateBadge } from "@/components/shared/membership-state-badge
 import { StartsOnNote } from "@/features/memberships/components/starts-on-note";
 import { MemberAvatar } from "@/features/members/components/member-avatar";
 import { isolate } from "@/lib/bidi";
+import { AmountDueNote } from "@/features/memberships/components/amount-due";
 import { useMembershipActions } from "@/features/memberships/components/membership-actions";
 import { useExpiringSoon, useMemberships } from "@/features/memberships/queries";
 import { useDialogState } from "@/hooks/use-dialog-state";
@@ -124,12 +125,15 @@ export function MembershipsAdmin() {
   const now = useNow();
   const params = useListParams();
   const rawState = params.string("state");
-  const state = (STATES as string[]).includes(rawState) ? (rawState as MembershipState) : null;
+  // "Owes money" is its own tab: memberships with an amount still due, whatever their state.
+  const due = params.string("due") === "1";
+  const state =
+    !due && (STATES as string[]).includes(rawState) ? (rawState as MembershipState) : null;
   const search = params.string("search");
   const page = params.number("page", 1);
   const pageSize = pageSizeFrom(params, DEFAULT_PAGE_SIZE);
 
-  const memberships = useMemberships({ state, search, page, pageSize });
+  const memberships = useMemberships({ state, search, hasDue: due, page, pageSize });
   const { set: setParams } = params;
   const setPage = useCallback((next: number) => setParams({ page: next }), [setParams]);
   useClampPage(memberships.data, page, setPage);
@@ -188,7 +192,14 @@ export function MembershipsAdmin() {
         col.accessor("pricePaid", {
           header: tCols("paid"),
           meta: { className: "hidden lg:table-cell" },
-          cell: ({ getValue }) => <span className="tabular-nums">{f.money(getValue())}</span>,
+          cell: ({ row }) => (
+            <span className="tabular-nums">
+              {f.money(row.original.pricePaid)}
+              <AmountDueNote
+                amount={row.original.state === "Cancelled" ? 0 : row.original.amountDue}
+              />
+            </span>
+          ),
         }),
         col.accessor("state", {
           header: tCols("status"),
@@ -222,10 +233,11 @@ export function MembershipsAdmin() {
   );
 
   const data = memberships.data;
-  const filtered = Boolean(search || state);
+  const filtered = Boolean(search || state || due);
 
   // "No frozen membership belongs to a member matching «Ali»." The state word is translated.
   const noMatchText = () => {
+    if (due) return t("noMatchDue");
     const stateWord = state ? tEnums(state) : null;
     if (search) {
       const term = isolate(search);
@@ -252,7 +264,7 @@ export function MembershipsAdmin() {
             <ExportButton
               name="memberships"
               itemLabel={t("itemLabel")}
-              filters={{ state, search }}
+              filters={{ state, search, hasDue: due || null }}
               disabled={data?.totalCount === 0}
             />
             <Button onClick={() => sell.show(null)}>
@@ -266,8 +278,12 @@ export function MembershipsAdmin() {
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <Tabs
-          value={state ?? "all"}
-          onValueChange={(value) => params.set({ state: value === "all" ? null : value })}
+          value={due ? "due" : (state ?? "all")}
+          onValueChange={(value) =>
+            value === "due"
+              ? params.set({ state: null, due: "1" })
+              : params.set({ state: value === "all" ? null : value, due: null })
+          }
         >
           <TabsList className="h-auto! flex-wrap">
             <TabsTrigger value="all">{t("all")}</TabsTrigger>
@@ -276,6 +292,7 @@ export function MembershipsAdmin() {
                 {tEnums(value)}
               </TabsTrigger>
             ))}
+            <TabsTrigger value="due">{t("due")}</TabsTrigger>
           </TabsList>
         </Tabs>
         <SearchInput
@@ -312,7 +329,7 @@ export function MembershipsAdmin() {
                 action={
                   <Button
                     variant="outline"
-                    onClick={() => params.set({ search: null, state: null })}
+                    onClick={() => params.set({ search: null, state: null, due: null })}
                   >
                     {t("clearFilters")}
                   </Button>

@@ -40,7 +40,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             if (!string.IsNullOrWhiteSpace(query.Search))
             {
                 var term = query.Search.Trim();
-                trainers = trainers.Where(t => t.Name.Contains(term) || t.Email.Contains(term) || t.Phone.Contains(term));
+                trainers = trainers.Where(t => t.Name.Contains(term) || t.Email!.Contains(term) || t.Phone.Contains(term));
             }
 
             if (query.CategoryId is not null)
@@ -50,7 +50,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
             var page = await trainers
                 .OrderBy(t => t.Name).ThenBy(t => t.Id) // Id: two trainers with the same name keep a stable page order
                 .Select(t => new TrainerResponse(
-                    t.Id, t.Name, t.Email, t.Phone, t.DateOfBirth, t.Gender,
+                    t.Id, t.Name, t.Email!, t.Phone, t.DateOfBirth!.Value, t.Gender!.Value,
                     t.Address == null ? null : new DTOs.Common.AddressDto(t.Address.BuildingNumber, t.Address.Street, t.Address.City),
                     t.CategoryId, t.Category.Name, t.Category.NameAr,
                     t.Photo, // file name; turned into a URL below
@@ -290,7 +290,7 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
             await using var transaction = await _unitOfWork.BeginTransactionAsync(ct);
 
-            var account = await _userService.CreateAccountAsync(trainer.Email, trainer.Name, AppRoles.Trainer, ct);
+            var account = await _userService.CreateAccountAsync(trainer.Email!, trainer.Name, AppRoles.Trainer, ct);
             if (account.IsFailure)
                 return account.Error == UserErrors.EmailTaken ? TrainerErrors.EmailTaken : account.Error;
 

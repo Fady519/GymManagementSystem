@@ -28,18 +28,26 @@ import {
 } from "@/features/memberships/components/membership-pickers";
 import {
   useCancelMembership,
+  useCollectPayment,
   useFreezeMembership,
   useRenewMembership,
   useUnfreezeMembership,
 } from "@/features/memberships/queries";
 import {
+  AmountPaidField,
+  amountPaidTooHigh,
+} from "@/features/memberships/components/amount-paid-field";
+import {
+  amountPaidForApi,
   cancelMembershipSchema,
+  collectSchema,
   freezeAllowance,
   freezeMaxDays,
   freezeSchema,
   REFERENCE_MAX,
   renewSchema,
   type CancelMembershipValues,
+  type CollectValues,
   type FreezeValues,
   type RenewValues,
 } from "@/features/memberships/schemas";
@@ -56,6 +64,7 @@ import {
   startDateSchema,
   useStartDateWindow,
 } from "@/features/memberships/start-date";
+import { useRouter } from "@/i18n/navigation";
 import { applyServerErrors } from "@/lib/form-errors";
 import { firstName } from "@/lib/format";
 import { toastError } from "@/lib/notify";
@@ -125,6 +134,7 @@ function RenewFormFields({
   const tCommon = useTranslations("Common");
   const tStart = useTranslations("StartDate");
   const tStartErrors = useTranslations("StartDate.errors");
+  const tPaid = useTranslations("Memberships.amountPaid");
   const f = useFormat();
   const gt = useGymTime();
   const range = useStartDateWindow();
@@ -141,18 +151,26 @@ function RenewFormFields({
     defaultValues: {
       planId: initialPlan ? String(initialPlan.id) : "",
       startDate: range.today,
+      amountPaid: "",
       reference: "",
       notes: "",
     },
   });
   const paymentMethod = useWatch({ control, name: "paymentMethod" });
   const startDate = useWatch({ control, name: "startDate" });
+  const amountPaidText = useWatch({ control, name: "amountPaid" }) ?? "";
 
   // One membership at a time: only an ended membership is renewed; the new one starts today or on
   // the picked day (up to MaxStartDelayDays ahead).
   const start = startDateProblem(startDate, range) === null ? startDate : range.today;
 
   const onSubmit = async (values: RenewValues) => {
+    if (plan && amountPaidTooHigh(values.amountPaid, plan.price)) {
+      setError("amountPaid", {
+        message: tErrors("amountPaidTooHigh", { amount: f.money(plan.price) }),
+      });
+      return;
+    }
     try {
       const saved = await renew.mutateAsync({
         id: membership.id,
@@ -162,8 +180,11 @@ function RenewFormFields({
           reference: values.paymentMethod !== "Cash" ? values.reference || null : null,
           notes: values.notes || null,
           startDate: startDateForApi(values.startDate, range.today),
+          amountPaid: amountPaidForApi(values.amountPaid),
         },
       });
+      const dueNote =
+        saved.amountDue > 0 ? ` ${tPaid("stillDue", { amount: f.money(saved.amountDue) })}` : "";
       const texts = {
         name: isolate(saved.memberName),
         plan: isolate(l(saved.planName, saved.planNameAr)),
@@ -172,23 +193,24 @@ function RenewFormFields({
       };
       toast.success(t("done"), {
         description:
-          saved.state === "Upcoming"
+          (saved.state === "Upcoming"
             ? t("doneBodyUpcoming", {
                 ...texts,
                 when: tStart("inDays", {
                   count: daysBetween(range.today, gt.dayKey(saved.startDate)),
                 }),
               })
-            : t("doneBody", texts),
+            : t("doneBody", texts)) + dueNote,
       });
       onDone();
     } catch (error) {
       applyServerErrors(
         error,
         setError,
-        ["planId", "startDate", "paymentMethod", "reference", "notes"],
+        ["planId", "startDate", "amountPaid", "paymentMethod", "reference", "notes"],
         {
           codes: {
+            "Membership.AmountPaidTooHigh": "amountPaid",
             "Membership.PlanInactive": "planId",
             "Membership.PlanNotFound": "planId",
             ...Object.fromEntries(START_DATE_CODES.map((code) => [code, "startDate" as const])),
@@ -240,6 +262,13 @@ function RenewFormFields({
           )}
         />
       </FormField>
+      <AmountPaidField
+        id="renew-amount"
+        price={plan?.price ?? null}
+        value={amountPaidText}
+        error={errors.amountPaid?.message}
+        registration={register("amountPaid")}
+      />
       <FormField id="renew-method" label={tForm("paidBy")} error={errors.paymentMethod?.message}>
         <Controller
           control={control}
@@ -579,6 +608,8 @@ function CancelForm({
   const tEnums = useTranslations("Enums.PaymentMethod");
   const f = useFormat();
   const cancel = useCancelMembership();
+  // Only what was paid can be given back: the price minus what is still due.
+  const paid = membership.pricePaid - membership.amountDue;
   const {
     control,
     handleSubmit,
@@ -587,9 +618,7 @@ function CancelForm({
     setValue,
     formState: { errors },
   } = useForm<CancelMembershipValues>({
-    resolver: zodResolver(
-      cancelMembershipSchema(tErrors, membership.pricePaid, f.money(membership.pricePaid)),
-    ),
+    resolver: zodResolver(cancelMembershipSchema(tErrors, paid, f.money(paid))),
     defaultValues: { refundAmount: "", refundMethod: "", refundReference: "", reason: "" },
   });
   const refundText = useWatch({ control, name: "refundAmount" });
@@ -636,7 +665,7 @@ function CancelForm({
         id="cancel-refund"
         label={t("refund")}
         error={errors.refundAmount?.message}
-        description={t("refundHint", { amount: f.money(membership.pricePaid) })}
+        description={t("refundHint", { amount: f.money(paid) })}
       >
         <div className="flex flex-wrap items-center gap-2">
           <Input
@@ -651,9 +680,7 @@ function CancelForm({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() =>
-              setValue("refundAmount", String(membership.pricePaid), { shouldValidate: true })
-            }
+            onClick={() => setValue("refundAmount", String(paid), { shouldValidate: true })}
           >
             {t("fullRefund")}
           </Button>
@@ -741,6 +768,166 @@ export function CancelMembershipDialog({ open, onOpenChange, membership }: Dialo
               </DialogDescription>
             </DialogHeader>
             <CancelForm membership={membership} onDone={() => onOpenChange(false)} />
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ---------- Collect an amount due ----------
+
+function CollectForm({
+  membership,
+  onDone,
+}: {
+  membership: MembershipResponse;
+  onDone: () => void;
+}) {
+  const t = useTranslations("Memberships.collect");
+  const tForm = useTranslations("Memberships.form");
+  const tErrors = useTranslations("Memberships.errors");
+  const tEnums = useTranslations("Enums.PaymentMethod");
+  const f = useFormat();
+  const router = useRouter();
+  const collect = useCollectPayment();
+  const due = membership.amountDue;
+  const {
+    control,
+    handleSubmit,
+    register,
+    setError,
+    formState: { errors },
+  } = useForm<CollectValues>({
+    resolver: zodResolver(collectSchema(tErrors, due, f.money(due))),
+    defaultValues: { amount: String(due), reference: "", notes: "" },
+  });
+  const paymentMethod = useWatch({ control, name: "paymentMethod" });
+  const amount = Number(useWatch({ control, name: "amount" })) || 0;
+  const left = amount > 0 && amount <= due ? due - amount : due;
+
+  const onSubmit = async (values: CollectValues) => {
+    try {
+      const payment = await collect.mutateAsync({
+        id: membership.id,
+        body: {
+          amount: Number(values.amount),
+          paymentMethod: values.paymentMethod,
+          reference: values.paymentMethod !== "Cash" ? values.reference || null : null,
+          notes: values.notes || null,
+        },
+      });
+      const stillDue = due - payment.amount;
+      toast.success(
+        t("done", { amount: f.money(payment.amount), method: tEnums(values.paymentMethod) }),
+        {
+          description:
+            stillDue > 0 ? t("doneLeft", { amount: f.money(stillDue) }) : t("donePaidOff"),
+          action: {
+            label: t("receipt"),
+            onClick: () => router.push(`/dashboard/payments/${payment.id}/receipt`),
+          },
+        },
+      );
+      onDone();
+    } catch (error) {
+      applyServerErrors(error, setError, ["amount", "paymentMethod", "reference", "notes"], {
+        codes: { "Membership.CollectTooHigh": "amount", "Membership.NothingDue": "amount" },
+      });
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-5">
+      <FormError message={errors.root?.server?.message} />
+      <FormField
+        id="collect-amount"
+        label={t("amount")}
+        error={errors.amount?.message}
+        description={left > 0 ? t("leftAfter", { amount: f.money(left) }) : t("paysOff")}
+      >
+        <Input
+          {...fieldProps("collect-amount", errors.amount?.message, true)}
+          inputMode="decimal"
+          maxLength={9}
+          className="w-40"
+          autoComplete="off"
+          {...register("amount")}
+        />
+      </FormField>
+      <FormField id="collect-method" label={tForm("paidBy")} error={errors.paymentMethod?.message}>
+        <Controller
+          control={control}
+          name="paymentMethod"
+          render={({ field }) => (
+            <PaymentMethodPicker
+              id="collect-method"
+              value={field.value}
+              onChange={field.onChange}
+              invalid={Boolean(errors.paymentMethod)}
+            />
+          )}
+        />
+      </FormField>
+      {paymentMethod && paymentMethod !== "Cash" && (
+        <FormField
+          id="collect-reference"
+          label={tForm("reference")}
+          error={errors.reference?.message}
+          description={tForm("referenceHint")}
+        >
+          <Input
+            {...fieldProps("collect-reference", errors.reference?.message)}
+            maxLength={REFERENCE_MAX}
+            dir="auto"
+            autoComplete="off"
+            placeholder={tForm("referencePlaceholder")}
+            {...register("reference")}
+          />
+        </FormField>
+      )}
+      <FormField id="collect-notes" label={tForm("notes")} error={errors.notes?.message}>
+        <Input
+          {...fieldProps("collect-notes", errors.notes?.message)}
+          maxLength={500}
+          dir="auto"
+          {...register("notes")}
+        />
+      </FormField>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onDone} disabled={collect.isPending}>
+          {t("close")}
+        </Button>
+        <Button type="submit" disabled={collect.isPending}>
+          {collect.isPending && <Loader2 className="animate-spin" />}
+          {amount > 0 ? t("confirm", { amount: f.money(amount) }) : t("confirmEmpty")}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+/** Money received for a membership that was sold with an amount still due (all of it or a part). */
+export function CollectPaymentDialog({ open, onOpenChange, membership }: DialogProps) {
+  const l = useLocalized();
+  const t = useTranslations("Memberships.collect");
+  const f = useFormat();
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+        {membership && (
+          <>
+            <DialogHeader>
+              <DialogTitle>{t("title", { name: isolate(membership.memberName) })}</DialogTitle>
+              <DialogDescription>
+                {t("description", {
+                  plan: isolate(l(membership.planName, membership.planNameAr)),
+                  price: f.money(membership.pricePaid),
+                  due: f.money(membership.amountDue),
+                })}
+              </DialogDescription>
+            </DialogHeader>
+            <CollectForm membership={membership} onDone={() => onOpenChange(false)} />
           </>
         )}
       </DialogContent>

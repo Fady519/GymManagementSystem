@@ -56,7 +56,7 @@ namespace GymManagementAPI.Infrastructure.Exports
                 new("Name", m => m.Name),
                 new("Email", m => m.Email),
                 new("Phone", m => m.Phone),
-                new("Gender", m => m.Gender.ToString()),
+                new("Gender", m => m.Gender?.ToString()),
                 new("Membership", m => m.MembershipState.ToString()),
                 new("Joined", m => gymTime.ToLocal(m.CreatedAt)),
             ]);
@@ -75,7 +75,8 @@ namespace GymManagementAPI.Infrastructure.Exports
                 new("Member", m => m.MemberName),
                 new("Plan", m => m.PlanName),
                 new("Plan (Arabic)", m => m.PlanNameAr),
-                new("Price Paid", m => m.PricePaid),
+                new("Price", m => m.PricePaid),
+                new("Amount Due", m => m.AmountDue),
                 new("Start", m => gymTime.ToLocal(m.StartDate)),
                 new("End", m => gymTime.ToLocal(m.EndDate)),
                 new("State", m => m.State.ToString()),

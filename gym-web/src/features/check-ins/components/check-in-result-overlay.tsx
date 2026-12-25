@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { CalendarCheck, Check, Hourglass, IdCard, UserRound, X } from "lucide-react";
+import { CalendarCheck, Check, HandCoins, Hourglass, IdCard, UserRound, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { MemberAvatar } from "@/features/members/components/member-avatar";
@@ -91,6 +91,15 @@ function ResultDetails({ data }: { data: CheckInResultResponse }) {
       </div>
       {allowed && daysLeft !== null && daysLeft <= 7 && (
         <p className="rounded-lg bg-black/20 px-4 py-2 text-sm font-medium">{t("renewalSoon")}</p>
+      )}
+      {/* Entry isn't refused for money still due: the reception sees it and asks for it. */}
+      {data.amountDue > 0 && (
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-base font-bold text-amber-950"
+        >
+          <HandCoins className="size-5" /> {t("amountDue", { amount: f.money(data.amountDue) })}
+        </p>
       )}
     </>
   );

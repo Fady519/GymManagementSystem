@@ -25,10 +25,17 @@ namespace GymManagementDAL.Entities
 
         public string PlanName { get; set; } = null!;
         public string? PlanNameAr { get; set; }
+        /// <summary>The price of this membership (what the member owes in total), paid at once or in parts.</summary>
         public decimal PricePaid { get; set; }
         public int DurationDays { get; set; }
 
         #endregion
+
+        /// <summary>
+        /// What the member still owes for this membership (0 = paid in full). Set when it is sold with a part
+        /// payment, lowered by every Installment payment, and cleared when the membership is cancelled.
+        /// </summary>
+        public decimal AmountDue { get; set; }
 
         #region Cancellation (H12 fix: cancelling keeps the row instead of deleting it)
 

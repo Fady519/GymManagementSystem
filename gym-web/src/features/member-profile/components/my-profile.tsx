@@ -115,10 +115,18 @@ function PersonalDetails({ profile }: { profile: MemberResponse }) {
     {
       icon: Mail,
       label: t("personal.email"),
-      value: <span dir="ltr">{profile.email}</span>,
+      value: <span dir="ltr">{profile.email ?? "—"}</span>,
     },
-    { icon: Cake, label: t("personal.dateOfBirth"), value: f.date(profile.dateOfBirth) },
-    { icon: Users, label: t("personal.gender"), value: t(`genders.${profile.gender}`) },
+    {
+      icon: Cake,
+      label: t("personal.dateOfBirth"),
+      value: profile.dateOfBirth ? f.date(profile.dateOfBirth) : "—",
+    },
+    {
+      icon: Users,
+      label: t("personal.gender"),
+      value: profile.gender ? t(`genders.${profile.gender}`) : "—",
+    },
   ];
 
   return (

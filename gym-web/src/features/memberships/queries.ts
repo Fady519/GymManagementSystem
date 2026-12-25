@@ -9,6 +9,7 @@ import { dashboardKeys } from "@/features/dashboard/queries";
 import { memberKeys } from "@/features/members/queries";
 import {
   cancelMembership,
+  collectPayment,
   createMembership,
   freezeMembership,
   getExpiringSoon,
@@ -19,9 +20,11 @@ import {
   type MembershipListParams,
 } from "@/features/memberships/api";
 import { paymentKeys } from "@/features/payments/queries";
+import { reportKeys } from "@/features/reports/queries";
 import { sessionKeys } from "@/features/sessions/queries";
 import type {
   CancelMembershipRequest,
+  CollectPaymentRequest,
   CreateMembershipRequest,
   MembershipResponse,
   MembershipResponsePagedResult,
@@ -75,6 +78,7 @@ async function applyChange(queryClient: QueryClient, changed: MembershipResponse
     queryClient.invalidateQueries({ queryKey: paymentKeys.all }),
     queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
     queryClient.invalidateQueries({ queryKey: sessionKeys.all }),
+    queryClient.invalidateQueries({ queryKey: reportKeys.all }),
   ]);
 }
 
@@ -101,6 +105,24 @@ export function useCancelMembership() {
     mutationFn: ({ id, body }: { id: number; body: CancelMembershipRequest }) =>
       cancelMembership(id, body),
     onSuccess: (membership) => applyChange(queryClient, membership),
+  });
+}
+
+/** Money received for an amount still due: the membership, the member, payments and the numbers change. */
+export function useCollectPayment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: CollectPaymentRequest }) =>
+      collectPayment(id, body),
+    onSuccess: (payment) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: membershipKeys.all }),
+        queryClient.invalidateQueries({ queryKey: memberKeys.detail(payment.memberId) }),
+        queryClient.invalidateQueries({ queryKey: memberKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: paymentKeys.all }),
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
+        queryClient.invalidateQueries({ queryKey: reportKeys.all }),
+      ]),
   });
 }
 

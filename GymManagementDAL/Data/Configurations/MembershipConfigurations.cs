@@ -16,6 +16,7 @@ namespace GymManagementDAL.Data.Configurations
             builder.Property(x => x.PlanName).HasMaxLength(50).IsUnicode();
             builder.Property(x => x.PlanNameAr).HasMaxLength(50).IsUnicode();
             builder.Property(x => x.PricePaid).HasPrecision(10, 2);
+            builder.Property(x => x.AmountDue).HasPrecision(10, 2).HasDefaultValue(0m);
             builder.Property(x => x.CancellationReason).HasMaxLength(200).IsUnicode();
             builder.Property(x => x.TotalFrozenDays).HasDefaultValue(0);
 
@@ -23,6 +24,7 @@ namespace GymManagementDAL.Data.Configurations
             {
                 t.HasCheckConstraint("CK_Memberships_EndDate", "EndDate > StartDate");
                 t.HasCheckConstraint("CK_Memberships_PricePaid", "PricePaid >= 0");
+                t.HasCheckConstraint("CK_Memberships_AmountDue", "AmountDue >= 0 AND AmountDue <= PricePaid");
                 t.HasCheckConstraint("CK_Memberships_DurationDays", "DurationDays BETWEEN 1 AND 365");
                 t.HasCheckConstraint("CK_Memberships_TotalFrozenDays", "TotalFrozenDays >= 0");
 
@@ -51,6 +53,10 @@ namespace GymManagementDAL.Data.Configurations
             builder.HasIndex(x => x.EndDate)
                 .IncludeProperties(x => new { x.MemberId, x.Status, x.StartDate, x.FrozenUntil, x.PlanId });
             builder.HasIndex(x => x.CreatedAt);
+
+            // "Who owes money" (list filter, owner's total): only the few rows with something due.
+            builder.HasIndex(x => x.MemberId).HasFilter("[AmountDue] > 0").HasDatabaseName("IX_Memberships_Due")
+                .IncludeProperties(x => new { x.AmountDue, x.Status });
         }
     }
 }

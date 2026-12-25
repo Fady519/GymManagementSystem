@@ -765,20 +765,18 @@ namespace GymManagementDAL.Data.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
 
-                    b.Property<DateOnly>("DateOfBirth")
+                    b.Property<DateOnly?>("DateOfBirth")
                         .HasColumnType("date");
 
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .IsUnicode(false)
                         .HasColumnType("varchar(100)");
 
                     b.Property<string>("Gender")
-                        .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
 
@@ -817,7 +815,7 @@ namespace GymManagementDAL.Data.Migrations
 
                     b.HasIndex("Email")
                         .IsUnique()
-                        .HasFilter("[IsDeleted] = 0");
+                        .HasFilter("[IsDeleted] = 0 AND [Email] IS NOT NULL");
 
                     b.HasIndex("Name")
                         .HasFilter("[IsDeleted] = 0");
@@ -845,6 +843,12 @@ namespace GymManagementDAL.Data.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("AmountDue")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)")
+                        .HasDefaultValue(0m);
 
                     b.Property<string>("CancellationReason")
                         .HasMaxLength(200)
@@ -916,6 +920,12 @@ namespace GymManagementDAL.Data.Migrations
 
                     SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("EndDate"), new[] { "MemberId", "Status", "StartDate", "FrozenUntil", "PlanId" });
 
+                    b.HasIndex("MemberId")
+                        .HasDatabaseName("IX_Memberships_Due")
+                        .HasFilter("[AmountDue] > 0");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("MemberId"), new[] { "AmountDue", "Status" });
+
                     b.HasIndex("PlanId");
 
                     b.HasIndex("MemberId", "EndDate");
@@ -924,6 +934,8 @@ namespace GymManagementDAL.Data.Migrations
 
                     b.ToTable("Memberships", t =>
                         {
+                            t.HasCheckConstraint("CK_Memberships_AmountDue", "AmountDue >= 0 AND AmountDue <= PricePaid");
+
                             t.HasCheckConstraint("CK_Memberships_DurationDays", "DurationDays BETWEEN 1 AND 365");
 
                             t.HasCheckConstraint("CK_Memberships_EndDate", "EndDate > StartDate");
@@ -1553,7 +1565,7 @@ namespace GymManagementDAL.Data.Migrations
 
                     b.HasIndex("Email")
                         .IsUnique()
-                        .HasFilter("[IsDeleted] = 0");
+                        .HasFilter("[IsDeleted] = 0 AND [Email] IS NOT NULL");
 
                     b.HasIndex("Phone")
                         .IsUnique()

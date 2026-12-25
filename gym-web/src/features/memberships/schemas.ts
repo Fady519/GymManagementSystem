@@ -33,9 +33,26 @@ const reference = (t: MembershipErrorText) =>
     .trim()
     .max(REFERENCE_MAX, t("referenceMax", { max: REFERENCE_MAX }));
 
+/** A money amount typed in a box: up to 2 decimals. */
+const MONEY = /^\d+(\.\d{1,2})?$/;
+
+/**
+ * "Paid now" when selling or renewing: empty = the full price. Less leaves the rest due on the
+ * membership (collected later); more than the price is checked in the form (it needs the plan).
+ */
+const amountPaid = (t: MembershipErrorText) =>
+  z
+    .string()
+    .trim()
+    .refine((v) => v === "" || MONEY.test(v), t("amountFormat"));
+
+/** The amount for the API: null = the full price. */
+export const amountPaidForApi = (value: string) => (value.trim() === "" ? null : Number(value));
+
 /** How they paid + an optional reference and note: the same in the sell and renew forms. */
 function paymentFields(t: MembershipErrorText) {
   return {
+    amountPaid: amountPaid(t),
     paymentMethod: z.enum(PAYMENT_METHODS, t("paymentMethod")),
     reference: reference(t),
     notes: z
@@ -84,6 +101,25 @@ export function renewSchema(
 }
 export type RenewValues = z.infer<ReturnType<typeof renewSchema>>;
 
+/** Mirrors CollectPaymentRequestValidator.cs: more than 0 and at most what is still due. */
+export function collectSchema(t: MembershipErrorText, due: number, dueText: string) {
+  return z.object({
+    amount: z
+      .string()
+      .trim()
+      .min(1, t("amountRequired"))
+      .refine((v) => MONEY.test(v) && Number(v) > 0, t("amountFormat"))
+      .refine((v) => Number(v) <= due, t("collectTooHigh", { amount: dueText })),
+    paymentMethod: z.enum(PAYMENT_METHODS, t("paymentMethod")),
+    reference: reference(t),
+    notes: z
+      .string()
+      .trim()
+      .max(NOTES_MAX, t("notesMax", { max: NOTES_MAX })),
+  });
+}
+export type CollectValues = z.infer<ReturnType<typeof collectSchema>>;
+
 /** Days left in the freeze allowance of a membership. */
 export function freezeAllowance(totalFrozenDays: number, rules: FreezeRules): number {
   return Math.max(0, rules.maxTotalFreezeDays - totalFrozenDays);
@@ -115,7 +151,8 @@ export type FreezeValues = z.infer<ReturnType<typeof freezeSchema>>;
 
 /**
  * Mirrors CancelMembershipRequestValidator.cs: a refund needs a method and can't be more than
- * was paid. `paidText` is the paid amount already formatted for the message (e.g. "EGP 1,200").
+ * was paid (the price minus what is still due). `paidText` is that amount already formatted for
+ * the message (e.g. "EGP 1,200").
  */
 export function cancelMembershipSchema(
   t: MembershipErrorText,

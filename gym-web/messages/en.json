@@ -504,7 +504,8 @@
       "noneTitle": "You don't have an active membership",
       "noneBody": "Compare our plans, then pay online below or at the front desk. Your membership appears here as soon as it's activated.",
       "compare": "Compare memberships",
-      "upcomingNote": "Your membership starts on {date}. You can check in and book classes from that day."
+      "upcomingNote": "Your membership starts on {date}. You can check in and book classes from that day.",
+      "amountDue": "{amount} still to pay at the reception."
     },
     "qr": {
       "title": "Check-in code",
@@ -602,7 +603,8 @@
     "types": {
       "Purchase": "New membership",
       "Renewal": "Renewal",
-      "Refund": "Refund"
+      "Refund": "Refund",
+      "Installment": "Remaining amount"
     },
     "methods": {
       "Cash": "Cash",
@@ -861,7 +863,8 @@
     "PaymentType": {
       "Purchase": "New membership",
       "Renewal": "Renewal",
-      "Refund": "Refund"
+      "Refund": "Refund",
+      "Installment": "Remaining amount"
     },
     "SessionState": {
       "Upcoming": "Upcoming",
@@ -1030,6 +1033,11 @@
       "endsIn": "{count, plural, one {Ends in # day} other {Ends in # days}}",
       "renew": "View",
       "more": "{count, plural, one {And # more on the memberships page.} other {And # more on the memberships page.}}"
+    },
+    "due": {
+      "ownerText": "{count, plural, one {# member owes} other {# members owe}} {amount} in total.",
+      "staffText": "{count, plural, one {# member still owes money.} other {# members still owe money.}}",
+      "view": "View them"
     }
   },
   "CheckIns": {
@@ -1106,7 +1114,8 @@
       "unknownText": "This QR code doesn't belong to any member. Ask them to open the latest code in the member app and scan again.",
       "next": "Next member",
       "openProfile": "Open profile",
-      "dismiss": "Tap anywhere or press Esc to continue."
+      "dismiss": "Tap anywhere or press Esc to continue.",
+      "amountDue": "Still owes {amount}"
     },
     "log": {
       "title": "Attendance log",
@@ -1178,7 +1187,8 @@
       "hide": "Hide password"
     },
     "gender": {
-      "legend": "Gender"
+      "legend": "Gender",
+      "legendOptional": "Gender (optional)"
     },
     "address": {
       "legend": "Address",
@@ -1551,7 +1561,8 @@
       "HasActiveMembership": "This member can't be deleted while they have an active or frozen membership. Cancel it first.",
       "HasUpcomingBookings": "This member can't be deleted while they have upcoming class bookings. Cancel them first.",
       "NotFound": "This member was not found.",
-      "PhoneTaken": "Another member already uses this phone number."
+      "PhoneTaken": "Another member already uses this phone number.",
+      "EmailRequiredForAccount": "The member signs in with an email. Add the member's email first."
     },
     "Membership": {
       "AlreadyHasMembership": "This member already has a membership that hasn't ended yet. A member can have one membership at a time.",
@@ -1569,7 +1580,10 @@
       "RenewalAlreadyQueued": "The member already has a renewal waiting to start.",
       "StillRunning": "This membership hasn't ended yet. A member can have one membership at a time: renew it after it ends.",
       "StartDateInPast": "The start date can't be in the past. Choose today or a later day.",
-      "StartDateTooLate": "The start date is too far ahead. Choose a day within the range the gym allows."
+      "StartDateTooLate": "The start date is too far ahead. Choose a day within the range the gym allows.",
+      "AmountPaidTooHigh": "The amount paid can't be more than the price.",
+      "NothingDue": "This membership is paid in full.",
+      "CollectTooHigh": "The amount can't be more than what is still due."
     },
     "Plan": {
       "HasActiveMemberships": "This plan can't be deleted while it has active memberships. Deactivate it instead.",
@@ -2181,7 +2195,8 @@
       "deleteTitle": "Delete {name}?",
       "deleteBody": "They disappear from the members list and can no longer book classes. Their payments and attendance stay in the reports. Members with an active membership or upcoming bookings can't be deleted.",
       "deleted": "{name} was deleted",
-      "deleteError": "Couldn't delete {name}"
+      "deleteError": "Couldn't delete {name}",
+      "due": "Owes money"
     },
     "columns": {
       "member": "Member",
@@ -2204,10 +2219,12 @@
       "name": "Full name",
       "namePlaceholder": "e.g. Mariam Adel",
       "email": "Email",
-      "emailHint": "Used for their online account and receipts.",
+      "emailHint": "Needed only for an online account and emailed receipts.",
       "phone": "Mobile number",
       "dateOfBirth": "Date of birth",
-      "gender": "Gender"
+      "gender": "Gender",
+      "emailOptional": "Email (optional)",
+      "dateOfBirthOptional": "Date of birth (optional)"
     },
     "health": {
       "height": "Height (cm)",
@@ -2339,7 +2356,9 @@
       "address": "Address",
       "street": "Street",
       "city": "City",
-      "noAddress": "No address on file. Add one with “Edit details”."
+      "noAddress": "No address on file. Add one with “Edit details”.",
+      "notGiven": "Not given",
+      "whatsapp": "WhatsApp"
     },
     "membershipsTab": {
       "loadError": "We couldn't load the memberships",
@@ -2414,7 +2433,8 @@
       "noteMax": "The note can be at most {max} characters.",
       "photoType": "Choose a JPG, PNG or WEBP image.",
       "photoSize": "The photo is larger than 2 MB. Choose a smaller one.",
-      "photoRead": "We couldn't read that file. Try another one."
+      "photoRead": "We couldn't read that file. Try another one.",
+      "accountNeedsEmail": "An online account needs the member's email. Add it, or choose no account for now."
     },
     "account": {
       "title": "Online account",
@@ -2449,7 +2469,9 @@
       "noMatchState": "There are no memberships with the status “{state}” right now.",
       "clearFilters": "Clear filters",
       "emptyTitle": "No memberships yet",
-      "emptyBody": "Sell the first plan to a member. Their payment is recorded and they can book classes right away."
+      "emptyBody": "Sell the first plan to a member. Their payment is recorded and they can book classes right away.",
+      "due": "Owes money",
+      "noMatchDue": "No membership has money still due."
     },
     "expiring": {
       "title": "Ending soon",
@@ -2463,7 +2485,8 @@
       "renew": "Renew",
       "freeze": "Freeze",
       "unfreeze": "Unfreeze",
-      "cancel": "Cancel membership"
+      "cancel": "Cancel membership",
+      "collect": "Collect remaining"
     },
     "details": {
       "starts": "Starts",
@@ -2481,7 +2504,9 @@
       "freezes": "Freezes ({used} used)",
       "neverFrozen": "Never frozen.",
       "endedEarly": "ended early · {used} of {total} used",
-      "openProfile": "Open member profile"
+      "openProfile": "Open member profile",
+      "price": "Price",
+      "due": "Still due"
     },
     "form": {
       "member": "Member",
@@ -2586,7 +2611,31 @@
       "refundFormat": "Enter the refund as a number, e.g. 500.",
       "refundTooHigh": "The refund can't be more than the {amount} paid.",
       "refundMethod": "Choose how the refund is paid back.",
-      "referenceMax": "The reference can be at most {max} characters."
+      "referenceMax": "The reference can be at most {max} characters.",
+      "amountFormat": "Enter an amount, like 250 or 99.50.",
+      "amountPaidTooHigh": "The amount paid can't be more than the price ({amount}).",
+      "amountRequired": "Enter the amount received.",
+      "collectTooHigh": "The amount can't be more than what is still due ({amount})."
+    },
+    "amountPaid": {
+      "label": "Paid now",
+      "hint": "Leave it empty when they pay the full price. Less leaves the rest due, to collect later.",
+      "stillDue": "{amount} still due",
+      "placeholder": "Full price"
+    },
+    "collect": {
+      "title": "Collect from {name}",
+      "description": "{plan} · price {price} · still due {due}",
+      "amount": "Amount received",
+      "leftAfter": "{amount} will still be due after this.",
+      "paysOff": "This pays the membership in full.",
+      "confirm": "Receive {amount}",
+      "confirmEmpty": "Receive",
+      "close": "Close",
+      "done": "Received {amount} by {method}",
+      "doneLeft": "{amount} is still due.",
+      "donePaidOff": "The membership is paid in full.",
+      "receipt": "Receipt"
     }
   },
   "Payments": {
@@ -2709,7 +2758,9 @@
       "loadError": "We couldn't load the receipt.",
       "notFoundTitle": "Receipt not found",
       "notFoundBody": "This payment doesn't exist or isn't yours.",
-      "reference": "Reference"
+      "reference": "Reference",
+      "price": "Membership price",
+      "stillDue": "Still due after this payment"
     }
   },
   "Visits": {
@@ -3285,7 +3336,8 @@
       "Session_Cancelled": "Class cancelled",
       "Expense_Created": "Expense added",
       "Expense_Updated": "Expense edited",
-      "Expense_Deleted": "Expense deleted"
+      "Expense_Deleted": "Expense deleted",
+      "Membership_PaymentCollected": "Remaining amount received"
     }
   },
   "StartDate": {

@@ -21,10 +21,11 @@ namespace GymManagementAPI.Infrastructure.Import
                 var cell = sheet.Cell(1, i + 1);
                 cell.Value = header;
                 cell.Style.Font.Bold = true;
-                cell.Style.Fill.BackgroundColor = column is ImportColumn.Name or ImportColumn.Phone or ImportColumn.Email
-                    or ImportColumn.BirthDate or ImportColumn.Gender
+                cell.Style.Fill.BackgroundColor = column is ImportColumn.Name or ImportColumn.Phone
                     ? XLColor.FromHtml("#FDE68A")   // required
-                    : XLColor.FromHtml("#DCFCE7");  // membership (optional)
+                    : column is ImportColumn.Email or ImportColumn.BirthDate or ImportColumn.Gender
+                        ? XLColor.FromHtml("#E5E7EB") // optional
+                        : XLColor.FromHtml("#DCFCE7"); // membership
 
                 var data = sheet.Range(2, i + 1, 10_001, i + 1);
                 if (column is ImportColumn.Phone)
@@ -36,8 +37,8 @@ namespace GymManagementAPI.Infrastructure.Import
             var plan = plans.FirstOrDefault()?.Name ?? "Monthly";
             object?[][] examples =
             [
-                ["أحمد محمد علي", "01012345678", "ahmed@example.com", new DateTime(1995, 3, 14), "ذكر", plan, new DateTime(2026, 12, 1), null, 500, "كاش"],
-                ["Sara Hassan", "01123456789", "sara@example.com", new DateTime(2000, 7, 2), "Female", plan, new DateTime(2026, 11, 15), new DateTime(2026, 12, 14), 450, "InstaPay"],
+                ["أحمد محمد علي", "01012345678", null, null, null, plan, new DateTime(2026, 12, 1), null, 300, 200, "كاش"],
+                ["Sara Hassan", "01123456789", "sara@example.com", new DateTime(2000, 7, 2), "Female", plan, new DateTime(2026, 11, 15), new DateTime(2026, 12, 14), 450, null, "InstaPay"],
             ];
             for (var r = 0; r < examples.Length; r++)
             {
@@ -79,14 +80,16 @@ namespace GymManagementAPI.Infrastructure.Import
                 "إزاي تملا الملف",
                 "",
                 "• كل صف = عضو. امسح الصفين الرماديين (أمثلة) قبل ما تبعت الملف.",
-                "• الأعمدة الصفرا لازم تتملي: الاسم، الموبايل، الإيميل، تاريخ الميلاد، النوع.",
+                "• الأعمدة الصفرا لازم تتملي: الاسم والموبايل بس.",
+                "• الإيميل وتاريخ الميلاد والجنس (الرمادي) اختياري. الإيميل مطلوب بس لو العضو هيعمل حساب على الموقع.",
                 "• الأعمدة الخضرا للاشتراك: لو العضو ملوش اشتراك سيبها فاضية.",
                 "• الموبايل: رقم مصري 11 رقم (01xxxxxxxxx). المسافات و+20 مش مشكلة.",
                 "• التواريخ: يوم/شهر/سنة، زي 31/12/2026.",
-                "• النوع: ذكر أو أنثى (أو Male / Female).",
+                "• الجنس: ذكر أو أنثى (أو Male / Female).",
                 "• الباقة: بنفس الاسم اللي في شيت Plans بالظبط (عربي أو إنجليزي).",
                 "• نهاية الاشتراك: آخر يوم العضو يقدر يدخل فيه. لو فاضية بتتحسب من مدة الباقة.",
-                "• المدفوع: المبلغ اللي دفعه في الاشتراك ده. لو فاضي مش بيتسجل دفع.",
+                "• المدفوع: المبلغ اللي دفعه في الاشتراك ده. الباقي: اللي لسه عليه (السعر = المدفوع + الباقي).",
+                "• لو المدفوع والباقي فاضيين: الاشتراك بيتسجل بسعر الباقة ومن غير دفعة.",
                 "• طريقة الدفع: كاش، فيزا، InstaPay، محفظة، تحويل بنكي. لو فاضية = كاش.",
                 "• عضو ليه أكتر من اشتراك قديم: كرر الصف بنفس الموبايل، صف لكل اشتراك، من غير تداخل في التواريخ.",
             ];

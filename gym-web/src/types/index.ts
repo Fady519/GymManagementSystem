@@ -78,6 +78,7 @@ export type SaveCategoryRequest = Schemas["SaveCategoryRequest"];
 
 // Payments
 export type PaymentResponse = Schemas["PaymentResponse"];
+export type CollectPaymentRequest = Schemas["CollectPaymentRequest"];
 export type PaymentResponsePagedResult = Schemas["PaymentResponsePagedResult"];
 export type PaymentSummaryResponse = Schemas["PaymentSummaryResponse"];
 export type PaymentMethod = Schemas["PaymentMethod"];

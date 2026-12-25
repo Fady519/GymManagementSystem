@@ -11,6 +11,7 @@ namespace GymManagementBLL.Auditing
         public const string MembershipRefunded = "Membership.Refunded";
         public const string MembershipFrozen = "Membership.Frozen";
         public const string MembershipUnfrozen = "Membership.Unfrozen";
+        public const string MembershipPaymentCollected = "Membership.PaymentCollected";
 
         // Plans (prices)
         public const string PlanCreated = "Plan.Created";
@@ -49,7 +50,7 @@ namespace GymManagementBLL.Auditing
 
         public static readonly IReadOnlyList<string> All =
         [
-            MembershipCancelled, MembershipRefunded, MembershipFrozen, MembershipUnfrozen,
+            MembershipCancelled, MembershipRefunded, MembershipFrozen, MembershipUnfrozen, MembershipPaymentCollected,
             PlanCreated, PlanUpdated, PlanPriceChanged, PlanActivated, PlanDeactivated, PlanDeleted,
             SettingsGymUpdated, SettingsHoursUpdated, SettingsRulesUpdated, SettingsPaymentsUpdated, SettingsBrandingUpdated,
             UserCreated, UserDisabled, UserEnabled, UserTemporaryPasswordSet,

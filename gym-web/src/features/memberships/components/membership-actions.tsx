@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import dynamic from "next/dynamic";
-import { Eye, RefreshCcw, Snowflake, Sun, XCircle } from "lucide-react";
+import { Eye, HandCoins, RefreshCcw, Snowflake, Sun, XCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { RowAction } from "@/components/data-table/row-actions";
 import { useDialogState } from "@/hooks/use-dialog-state";
@@ -26,6 +26,9 @@ const UnfreezeMembershipDialog = dynamic(
 const CancelMembershipDialog = dynamic(() => loadDialogs().then((m) => m.CancelMembershipDialog), {
   ssr: false,
 });
+const CollectPaymentDialog = dynamic(() => loadDialogs().then((m) => m.CollectPaymentDialog), {
+  ssr: false,
+});
 const MembershipDetailsSheet = dynamic(
   () =>
     import("@/features/memberships/components/membership-details-sheet").then(
@@ -34,10 +37,16 @@ const MembershipDetailsSheet = dynamic(
   { ssr: false },
 );
 
-type Kind = "renew" | "freeze" | "unfreeze" | "cancel";
+type Kind = "collect" | "renew" | "freeze" | "unfreeze" | "cancel";
 
 /** What can be done with a membership in each state (the API enforces the same rules). */
 export function allowedActions(m: MembershipResponse, canRenew = true): Kind[] {
+  // Money still due is collected first, whatever the state (an ended membership can still be owed).
+  const collect: Kind[] = m.amountDue > 0 && m.state !== "Cancelled" ? ["collect"] : [];
+  return [...collect, ...stateActions(m, canRenew)];
+}
+
+function stateActions(m: MembershipResponse, canRenew: boolean): Kind[] {
   switch (m.state) {
     // One membership at a time: a running membership (active or frozen) can't be renewed until it ends.
     case "Active":
@@ -56,6 +65,7 @@ export function allowedActions(m: MembershipResponse, canRenew = true): Kind[] {
 
 /** Icon and style per action (the label is under Memberships.actions.<kind>). */
 const META: Record<Kind, { icon: typeof Eye; destructive?: boolean }> = {
+  collect: { icon: HandCoins },
   renew: { icon: RefreshCcw },
   freeze: { icon: Snowflake },
   unfreeze: { icon: Sun },
@@ -78,21 +88,27 @@ export function useMembershipActions({ canRenew = true }: { canRenew?: boolean }
   const freeze = useDialogState<MembershipResponse>();
   const unfreeze = useDialogState<MembershipResponse>();
   const cancel = useDialogState<MembershipResponse>();
+  const collect = useDialogState<MembershipResponse>();
   const { show: showDetails, setOpen: setDetailsOpen } = details;
   const { show: showRenew } = renew;
   const { show: showFreeze } = freeze;
   const { show: showUnfreeze } = unfreeze;
   const { show: showCancel } = cancel;
+  const { show: showCollect } = collect;
 
   const run = useCallback(
     (kind: Kind, membership: MembershipResponse) => {
       // The dialogs open on top of the details panel's page, not inside it.
       setDetailsOpen(false);
-      ({ renew: showRenew, freeze: showFreeze, unfreeze: showUnfreeze, cancel: showCancel })[kind](
-        membership,
-      );
+      ({
+        collect: showCollect,
+        renew: showRenew,
+        freeze: showFreeze,
+        unfreeze: showUnfreeze,
+        cancel: showCancel,
+      })[kind](membership);
     },
-    [setDetailsOpen, showRenew, showFreeze, showUnfreeze, showCancel],
+    [setDetailsOpen, showCollect, showRenew, showFreeze, showUnfreeze, showCancel],
   );
 
   const rowActions = useCallback(
@@ -125,7 +141,11 @@ export function useMembershipActions({ canRenew = true }: { canRenew?: boolean }
                 type="button"
                 size="sm"
                 variant={
-                  META[kind].destructive ? "outline" : kind === "renew" ? "default" : "outline"
+                  META[kind].destructive
+                    ? "outline"
+                    : kind === "renew" || kind === "collect"
+                      ? "default"
+                      : "outline"
                 }
                 className={
                   META[kind].destructive ? "text-destructive hover:text-destructive" : undefined
@@ -157,6 +177,11 @@ export function useMembershipActions({ canRenew = true }: { canRenew?: boolean }
         open={cancel.open}
         onOpenChange={cancel.setOpen}
         membership={cancel.item}
+      />
+      <CollectPaymentDialog
+        open={collect.open}
+        onOpenChange={collect.setOpen}
+        membership={collect.item}
       />
     </>
   );

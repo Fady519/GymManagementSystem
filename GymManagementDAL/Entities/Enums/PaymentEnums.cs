@@ -27,7 +27,10 @@ namespace GymManagementDAL.Entities.Enums
     {
         Purchase = 0,
         Renewal = 1,
-        Refund = 2
+        Refund = 2,
+
+        /// <summary>Part of the price paid later, for a membership that was sold with an amount still due.</summary>
+        Installment = 3
     }
 
     /// <summary>Where a member's self-service payment request is.</summary>

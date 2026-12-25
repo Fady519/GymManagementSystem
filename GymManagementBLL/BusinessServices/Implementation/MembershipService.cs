@@ -3,6 +3,7 @@ using GymManagementBLL.Auditing;
 using GymManagementBLL.BusinessServices.Interfaces;
 using GymManagementBLL.Common;
 using GymManagementBLL.DTOs.Memberships;
+using GymManagementBLL.DTOs.Payments;
 using GymManagementBLL.Errors;
 using GymManagementBLL.Mapping;
 using GymManagementBLL.Options;
@@ -68,6 +69,9 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 var search = query.Search.Trim();
                 memberships = memberships.Where(m => m.Member.Name.Contains(search) || m.Member.Phone.Contains(search));
             }
+
+            if (query.HasDue == true)
+                memberships = memberships.Where(m => m.AmountDue > 0 && m.Status != MembershipStatus.Cancelled);
 
             // Same rules as the CASE in MembershipMappings.ToResponse, written as filters.
             memberships = query.State switch
@@ -160,9 +164,13 @@ namespace GymManagementBLL.BusinessServices.Implementation
             if (startCheck.IsFailure)
                 return startCheck.Error;
 
+            var paid = request.AmountPaid ?? plan.Price;
+            if (paid > plan.Price)
+                return MembershipErrors.AmountPaidTooHigh(plan.Price);
+
             // Now, or 00:00 (gym time) of the chosen later day; the end is always start + the plan's days.
             var membership = NewMembership(request.MemberId, plan, start: MembershipStart.Resolve(request.StartDate, now, _gymTime));
-            membership.Payments.Add(NewPayment(plan.Price, request.PaymentMethod, PaymentType.Purchase, staffUserId, request.Notes, now, request.Reference));
+            AddFirstPayment(membership, paid, request.PaymentMethod, PaymentType.Purchase, staffUserId, request.Notes, now, request.Reference);
 
             // C1 fix: the membership and its payment are saved by ONE SaveChanges call.
             // EF wraps one SaveChanges in a database transaction: both rows are saved, or neither.
@@ -205,10 +213,14 @@ namespace GymManagementBLL.BusinessServices.Implementation
             if (startCheck.IsFailure)
                 return startCheck.Error;
 
+            var paid = request.AmountPaid ?? plan.Price;
+            if (paid > plan.Price)
+                return MembershipErrors.AmountPaidTooHigh(plan.Price);
+
             var start = MembershipStart.Resolve(request.StartDate, now, _gymTime);
 
             var renewal = NewMembership(current.MemberId, plan, start);
-            renewal.Payments.Add(NewPayment(plan.Price, request.PaymentMethod, PaymentType.Renewal, staffUserId, request.Notes, now, request.Reference));
+            AddFirstPayment(renewal, paid, request.PaymentMethod, PaymentType.Renewal, staffUserId, request.Notes, now, request.Reference);
 
             _unitOfWork.GetRepository<Membership>().Add(renewal);
             await _unitOfWork.SaveChangesAsync(ct);
@@ -239,9 +251,11 @@ namespace GymManagementBLL.BusinessServices.Implementation
             if (await FindQueuedRenewalAsync(membership, asTracking: false, ct) is not null)
                 return MembershipErrors.HasQueuedRenewal;
 
+            // Only what was actually paid can be given back (the price minus what is still due).
             var refund = request.RefundAmount ?? 0;
-            if (refund > membership.PricePaid)
-                return MembershipErrors.RefundTooHigh(membership.PricePaid);
+            var paid = membership.PricePaid - membership.AmountDue;
+            if (refund > paid)
+                return MembershipErrors.RefundTooHigh(paid);
 
             // H12 fix: the old code deleted the row (with a GET link). Now we only change the status,
             // so the history and the revenue reports stay correct.
@@ -250,6 +264,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
             membership.CancelledAt = now;
             membership.CancellationReason = request.Reason;
             membership.FrozenUntil = null;
+            // A cancelled membership is not owed anymore.
+            membership.AmountDue = 0;
 
             foreach (var freeze in membership.Freezes.Where(f => f.EndedEarlyAt is null && f.EndDate > now))
                 freeze.EndedEarlyAt = now;
@@ -278,6 +294,44 @@ namespace GymManagementBLL.BusinessServices.Implementation
             await _unitOfWork.SaveChangesAsync(ct);
 
             return (await FindResponseAsync(id, ct))!;
+        }
+
+        #endregion
+
+        #region Collect an amount due
+
+        public async Task<Result<PaymentResponse>> CollectAsync(int id, CollectPaymentRequest request, int staffUserId, CancellationToken ct = default)
+        {
+            var now = _clock.UtcNow;
+
+            var membership = await Memberships(asTracking: true).FirstOrDefaultAsync(m => m.Id == id, ct);
+            if (membership is null)
+                return MembershipErrors.NotFound(id);
+            if (membership.Status == MembershipStatus.Cancelled)
+                return MembershipErrors.Cancelled;
+            if (membership.AmountDue <= 0)
+                return MembershipErrors.NothingDue;
+            if (request.Amount > membership.AmountDue)
+                return MembershipErrors.CollectTooHigh(membership.AmountDue);
+
+            var before = AuditSnapshot(membership);
+            var payment = NewPayment(request.Amount, request.PaymentMethod, PaymentType.Installment, staffUserId, request.Notes, now, request.Reference);
+            membership.Payments.Add(payment);
+            membership.AmountDue -= request.Amount;
+
+            var changes = AuditDiff.Compare(before, AuditSnapshot(membership));
+            changes.Add(AuditDiff.Field("Amount", null, request.Amount));
+            changes.Add(AuditDiff.Field("PaymentMethod", null, request.PaymentMethod));
+            _audit.Record(new AuditEntry(AuditActions.MembershipPaymentCollected, AuditEntities.Membership, membership.Id.ToString(),
+                $"{await MemberNameAsync(membership.MemberId, ct)}: {request.Amount:0.00} received for the {membership.PlanName} membership, {membership.AmountDue:0.00} still due",
+                changes));
+
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            return await _unitOfWork.GetRepository<Payment>().Query().IgnoreQueryFilters()
+                .Where(p => p.Id == payment.Id)
+                .Select(MembershipMappings.PaymentToResponse)
+                .FirstAsync(ct);
         }
 
         #endregion
@@ -493,6 +547,18 @@ namespace GymManagementBLL.BusinessServices.Implementation
             PricePaid = plan.Price,
             DurationDays = plan.DurationDays,
         };
+
+        /// <summary>
+        /// The money received when the membership is sold: all of the price, or a part (the rest stays due).
+        /// Nothing paid yet = no payment row (payments are always positive).
+        /// </summary>
+        private static void AddFirstPayment(Membership membership, decimal paid, PaymentMethod method, PaymentType type,
+            int staffUserId, string? notes, DateTime now, string? reference)
+        {
+            membership.AmountDue = membership.PricePaid - paid;
+            if (paid > 0)
+                membership.Payments.Add(NewPayment(paid, method, type, staffUserId, notes, now, reference));
+        }
 
         private static Payment NewPayment(decimal amount, PaymentMethod method, PaymentType type,
             int staffUserId, string? notes, DateTime now, string? reference) => new()

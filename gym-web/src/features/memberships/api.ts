@@ -1,12 +1,14 @@
 import { apiClient } from "@/lib/api-client";
 import type {
   CancelMembershipRequest,
+  CollectPaymentRequest,
   CreateMembershipRequest,
   FreezeMembershipRequest,
   MembershipDetailsResponse,
   MembershipResponse,
   MembershipResponsePagedResult,
   MembershipState,
+  PaymentResponse,
   RenewMembershipRequest,
 } from "@/types";
 
@@ -14,6 +16,8 @@ export type MembershipListParams = {
   state: MembershipState | null;
   /** Member name or phone. */
   search: string;
+  /** Only memberships with an amount still due. */
+  hasDue?: boolean;
   page: number;
   pageSize: number;
 };
@@ -26,6 +30,7 @@ export async function getMemberships(
     params: {
       state: params.state ?? undefined,
       search: params.search || undefined,
+      hasDue: params.hasDue || undefined,
       page: params.page,
       pageSize: params.pageSize,
     },
@@ -69,6 +74,15 @@ export async function cancelMembership(
   body: CancelMembershipRequest,
 ): Promise<MembershipResponse> {
   const response = await apiClient.post<MembershipResponse>(`/api/memberships/${id}/cancel`, body);
+  return response.data;
+}
+
+/** POST /api/memberships/{id}/payments: money received for an amount still due (all or part of it). */
+export async function collectPayment(
+  id: number,
+  body: CollectPaymentRequest,
+): Promise<PaymentResponse> {
+  const response = await apiClient.post<PaymentResponse>(`/api/memberships/${id}/payments`, body);
   return response.data;
 }
 

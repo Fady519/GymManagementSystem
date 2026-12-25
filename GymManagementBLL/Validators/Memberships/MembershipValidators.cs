@@ -14,6 +14,8 @@ namespace GymManagementBLL.Validators.Memberships
             RuleFor(x => x.PaymentMethod).IsInEnum();
             RuleFor(x => x.Notes).MaximumLength(500);
             RuleFor(x => x.Reference).MaximumLength(100);
+            // The upper limit (the plan's price) needs the database, so the service checks it.
+            RuleFor(x => x.AmountPaid).GreaterThanOrEqualTo(0).PrecisionScale(10, 2, true).When(x => x.AmountPaid is not null);
         }
     }
 
@@ -25,6 +27,19 @@ namespace GymManagementBLL.Validators.Memberships
             RuleFor(x => x.PaymentMethod).IsInEnum();
             RuleFor(x => x.Notes).MaximumLength(500);
             RuleFor(x => x.Reference).MaximumLength(100);
+            RuleFor(x => x.AmountPaid).GreaterThanOrEqualTo(0).PrecisionScale(10, 2, true).When(x => x.AmountPaid is not null);
+        }
+    }
+
+    public sealed class CollectPaymentRequestValidator : AbstractValidator<CollectPaymentRequest>
+    {
+        public CollectPaymentRequestValidator()
+        {
+            // The upper limit (the amount due) needs the database, so the service checks it.
+            RuleFor(x => x.Amount).GreaterThan(0).PrecisionScale(10, 2, true);
+            RuleFor(x => x.PaymentMethod).IsInEnum();
+            RuleFor(x => x.Reference).MaximumLength(100);
+            RuleFor(x => x.Notes).MaximumLength(500);
         }
     }
 

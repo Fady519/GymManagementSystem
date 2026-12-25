@@ -89,6 +89,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
             // Other open staff screens (dashboard, attendance log) refresh their check-in numbers live.
             await _staff.SignalAsync("check-ins", ct);
 
+            var amountDue = await _unitOfWork.GetRepository<Membership>().Query()
+                .Where(m => m.MemberId == member.Id && m.AmountDue > 0 && m.Status != MembershipStatus.Cancelled)
+                .SumAsync(m => m.AmountDue, ct);
+
             var daysLeft = decision.CoveredUntil is DateTime until
                 ? _gymTime.LocalDate(until).DayNumber - today.DayNumber
                 : (int?)null;
@@ -106,7 +110,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
                 decision.CoveredUntil,
                 daysLeft,
                 now,
-                decision.StartsAt);
+                decision.StartsAt,
+                amountDue);
         }
 
         #endregion

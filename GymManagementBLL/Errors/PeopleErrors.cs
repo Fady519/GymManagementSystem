@@ -46,6 +46,9 @@ namespace GymManagementBLL.Errors
         public static readonly Error EmailTaken =
             Error.Conflict("Member.EmailTaken", "Another member or login account already uses this email.");
 
+        public static readonly Error EmailRequiredForAccount =
+            Error.Validation("Member.EmailRequiredForAccount", "The member logs in with an email: add the member's email first.");
+
         public static readonly Error PhoneTaken =
             Error.Conflict("Member.PhoneTaken", "Another member already uses this phone number.");
 

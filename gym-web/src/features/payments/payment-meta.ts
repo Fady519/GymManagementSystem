@@ -44,6 +44,7 @@ export const PAYMENT_METHODS: { value: PaymentMethod; icon: LucideIcon }[] = [
 export const PAYMENT_TYPES: { value: PaymentType }[] = [
   { value: "Purchase" },
   { value: "Renewal" },
+  { value: "Installment" },
   { value: "Refund" },
 ];
 
@@ -51,6 +52,7 @@ export const PAYMENT_TYPES: { value: PaymentType }[] = [
 export const PAYMENT_TYPE_STYLE: Record<PaymentType, string> = {
   Purchase: "border-primary/30 bg-primary/10 text-primary",
   Renewal: "border-success/30 bg-success/10 text-success",
+  Installment: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
   Refund: "border-destructive/30 bg-destructive/10 text-destructive",
 };
 

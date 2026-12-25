@@ -19,6 +19,8 @@ export type MemberListParams = {
   search: string;
   gender: Gender | null;
   state: MemberMembershipState | null;
+  /** Only members who still owe money for a membership. */
+  hasDue?: boolean;
   sortBy: MemberSortBy;
   descending: boolean;
   page: number;
@@ -32,6 +34,7 @@ export async function getMembers(params: MemberListParams): Promise<MemberListIt
       search: params.search || undefined,
       gender: params.gender ?? undefined,
       membershipState: params.state ?? undefined,
+      hasDue: params.hasDue || undefined,
       sortBy: params.sortBy,
       descending: params.descending,
       page: params.page,

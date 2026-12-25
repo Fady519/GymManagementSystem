@@ -24,6 +24,8 @@ namespace GymManagementAPI.Infrastructure.Import
         int NewPayments,
         decimal PaymentsTotal,
         int AlreadyExisting,
+        decimal AmountDueTotal,
+        int MembersWithDue,
         int RowsWithErrors,
         bool Committed,
         IReadOnlyList<ImportColumn> Columns,
@@ -36,15 +38,17 @@ namespace GymManagementAPI.Infrastructure.Import
     /// <summary>
     /// Imports the gym's existing members from an Excel / CSV export: one row per member, or several rows for
     /// the same phone (the member's past and current memberships). Every row is checked with the same rules as
-    /// the app (name, Egyptian mobile, email, age, the plan); nothing is written unless asked to
+    /// the app (name, Egyptian mobile, the email and age when given, the plan); nothing is written unless asked to
     /// (<c>commit</c>), and then only when no row has a problem (or <c>skipErrors</c>, which leaves out the
     /// members with a problem). Members already in the system (same phone) are left as they are, so running
     /// the import again adds only the new rows.
     /// <para>
     /// Dates are gym-local days. A membership runs from 00:00 of its start day until the end of its END day
     /// (the last day the member may come in); without an end date it lasts the plan's number of days.
-    /// An amount creates a payment dated on the start day (so it counts in that month's revenue); without
-    /// one, the membership is recorded with the plan's price and no payment.
+    /// The amount paid creates a payment dated on the start day (so it counts in that month's revenue); a
+    /// remaining amount stays due on the membership and the reception collects it later. Without either,
+    /// the membership is recorded with the plan's price and no payment. Email, birth date and gender are
+    /// optional, like for a member added at the reception.
     /// </para>
     /// </summary>
     public sealed class MemberImporter(GymDbContext db, GymTimeZone gymTime, IClock clock)
@@ -60,7 +64,7 @@ namespace GymManagementAPI.Infrastructure.Import
             var existingPhones = (await db.Members.IgnoreQueryFilters().Where(m => !m.IsDeleted).Select(m => m.Phone).ToListAsync(ct))
                 .ToHashSet(StringComparer.Ordinal);
             // A member's email is unique among the members (unique index).
-            var existingEmails = (await db.Members.IgnoreQueryFilters().Where(m => !m.IsDeleted).Select(m => m.Email).ToListAsync(ct))
+            var existingEmails = (await db.Members.IgnoreQueryFilters().Where(m => !m.IsDeleted && m.Email != null).Select(m => m.Email!).ToListAsync(ct))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             var parsed = sheet.Rows.Select(row => Parse(row, plans, today)).ToList();
@@ -130,9 +134,11 @@ namespace GymManagementAPI.Infrastructure.Import
                 Rows: sheet.Rows.Count,
                 NewMembers: toImport.Count,
                 NewMemberships: memberships.Count,
-                NewPayments: memberships.Count(r => r.Amount > 0),
-                PaymentsTotal: memberships.Sum(r => r.Amount ?? 0),
+                NewPayments: memberships.Count(r => r.Paid > 0),
+                PaymentsTotal: memberships.Sum(r => r.Paid),
                 AlreadyExisting: groups.Count(g => g.Exists),
+                AmountDueTotal: memberships.Sum(r => r.Due),
+                MembersWithDue: toImport.Count(g => g.Rows.Any(r => r.Plan is not null && r.Due > 0)),
                 RowsWithErrors: rowsWithErrors,
                 Committed: write,
                 Columns: sheet.Columns,
@@ -155,6 +161,11 @@ namespace GymManagementAPI.Infrastructure.Import
             public DateOnly? EndInclusive { get; set; }
             public decimal? Amount { get; set; }
             public PaymentMethod Method { get; set; } = PaymentMethod.Cash;
+
+            /// <summary>The membership's price, what was paid of it and what is still due (Price = Paid + Due).</summary>
+            public decimal Price { get; set; }
+            public decimal Paid { get; set; }
+            public decimal Due { get; set; }
             public List<string> Problems { get; } = [];
             public List<string> Notes { get; } = [];
         }
@@ -189,27 +200,26 @@ namespace GymManagementAPI.Infrastructure.Import
             else if (p.Phone != rawPhone.Trim())
                 p.Notes.Add($"Phone written as {p.Phone}.");
 
+            // Email, birth date and gender are optional for members; when given they must be valid.
             var rawEmail = row[ImportColumn.Email];
             p.Email = ImportValues.Email(rawEmail);
-            if (p.Email is null)
-                p.Problems.Add("Email is empty (every member needs one in the app).");
-            else if (p.Email.Length > CommonRules.EmailMax || !IsEmail(p.Email))
-                p.Problems.Add($"\"{rawEmail}\" is not a valid email.");
+            if (p.Email is not null && (p.Email.Length > CommonRules.EmailMax || !IsEmail(p.Email)))
+                p.Problems.Add($"\"{rawEmail}\" is not a valid email (leave it empty if there is none).");
 
             var rawBirth = row[ImportColumn.BirthDate];
             p.BirthDate = ImportValues.Date(rawBirth);
-            if (rawBirth is null)
-                p.Problems.Add("Birth date is empty.");
-            else if (p.BirthDate is null)
+            if (rawBirth is not null && p.BirthDate is null)
                 p.Problems.Add($"\"{rawBirth}\" is not a date (use day/month/year, e.g. 31/12/1995).");
             else if (p.BirthDate > today.AddYears(-12) || p.BirthDate < today.AddYears(-100))
                 p.Problems.Add($"Birth date {p.BirthDate:yyyy-MM-dd} gives an age outside 12-100 years.");
 
+            // "النوع" is read as the plan type; when its values are genders (ذكر / أنثى) it is the gender.
             var rawGender = row[ImportColumn.Gender];
+            var rawType = row[ImportColumn.PlanType];
+            if (rawGender is null && ImportValues.Gender(rawType) is not null)
+                (rawGender, rawType) = (rawType, null);
             p.Gender = ImportValues.Gender(rawGender);
-            if (rawGender is null)
-                p.Problems.Add("Gender is empty.");
-            else if (p.Gender is null)
+            if (rawGender is not null && p.Gender is null)
                 p.Problems.Add($"\"{rawGender}\" is not a gender (Male / Female, ذكر / أنثى).");
 
             // ---- The membership (optional) ----
@@ -217,17 +227,20 @@ namespace GymManagementAPI.Infrastructure.Import
             var rawStart = row[ImportColumn.StartDate];
             var rawEnd = row[ImportColumn.EndDate];
             var rawAmount = row[ImportColumn.Amount];
+            var rawRemaining = row[ImportColumn.Remaining];
+            var rawPrice = row[ImportColumn.Price];
+            if (rawPlan is null && rawType is not null)
+                (rawPlan, rawType) = (rawType, null); // only a type column ("Gym" / "Fitness"): it names the plan
             if (rawPlan is null)
             {
-                if (rawStart is not null || rawEnd is not null || rawAmount is not null)
+                if (rawStart is not null || rawEnd is not null || rawAmount is not null || rawRemaining is not null)
                     p.Problems.Add("The plan is empty but the row has membership dates or an amount.");
                 return p;
             }
 
-            var key = ImportColumns.Key(rawPlan);
-            p.Plan = plans.FirstOrDefault(x => ImportColumns.Key(x.Name) == key || (x.NameAr is not null && ImportColumns.Key(x.NameAr) == key));
+            p.Plan = FindPlan(plans, rawPlan, rawType);
             if (p.Plan is null)
-                p.Problems.Add($"No plan named \"{rawPlan}\". Plans in the system: {string.Join(", ", plans.Select(x => x.Name))}.");
+                p.Problems.Add($"No plan named \"{(rawType is null ? rawPlan : rawType + " " + rawPlan)}\". Plans in the system: {string.Join(", ", plans.Select(x => x.Name))}.");
             else if (!p.Plan.IsActive)
                 p.Notes.Add($"Plan \"{p.Plan.Name}\" is no longer sold (fine for an old membership).");
 
@@ -261,14 +274,11 @@ namespace GymManagementAPI.Infrastructure.Import
                     p.Notes.Add($"{days} days, the plan has {p.Plan.DurationDays} (the dates in the file are kept).");
             }
 
-            if (rawAmount is not null)
-            {
-                p.Amount = ImportValues.Amount(rawAmount);
-                if (p.Amount is null or < 0)
-                    p.Problems.Add($"\"{rawAmount}\" is not an amount.");
-                else if (p.Amount > 1_000_000)
-                    p.Problems.Add($"Amount {p.Amount} is too large.");
-            }
+            p.Amount = ReadAmount(p, rawAmount, "paid");
+            var remaining = ReadAmount(p, rawRemaining, "remaining");
+            var price = ReadAmount(p, rawPrice, "price");
+            if (p.Plan is not null && p.Problems.Count == 0)
+                SplitPrice(p, price, p.Amount, remaining);
 
             var rawMethod = row[ImportColumn.PaymentMethod];
             if (ImportValues.Method(rawMethod) is { } method)
@@ -277,6 +287,62 @@ namespace GymManagementAPI.Infrastructure.Import
                 p.Problems.Add($"\"{rawMethod}\" is not a payment method (Cash, Card, InstaPay, Wallet, Bank transfer).");
 
             return p;
+        }
+
+        /// <summary>
+        /// The plan of a row. With a type column ("Fitness") the plan is "Fitness Monthly" / "Monthly Fitness";
+        /// without one, the plan's English or Arabic name.
+        /// </summary>
+        private static Plan? FindPlan(List<Plan> plans, string rawPlan, string? rawType)
+        {
+            Plan? Named(string text)
+            {
+                var key = ImportColumns.Key(text);
+                return plans.FirstOrDefault(x => ImportColumns.Key(x.Name) == key || (x.NameAr is not null && ImportColumns.Key(x.NameAr) == key));
+            }
+
+            if (rawType is null)
+                return Named(rawPlan);
+            return Named(rawType + " " + rawPlan) ?? Named(rawPlan + " " + rawType) ?? Named(rawPlan);
+        }
+
+        private static decimal? ReadAmount(ParsedRow p, string? raw, string what)
+        {
+            if (raw is null)
+                return null;
+            var value = ImportValues.Amount(raw);
+            if (value is null or < 0)
+                p.Problems.Add($"\"{raw}\" is not an amount ({what}).");
+            else if (value > 1_000_000)
+                p.Problems.Add($"{value} is too large ({what}).");
+            return value is null or < 0 or > 1_000_000 ? null : value;
+        }
+
+        /// <summary>
+        /// Price = paid + still due. Any two of the three give the third; one alone: paid alone = paid in full,
+        /// remaining alone = the plan's price minus it, price alone = that price. None: the plan's price, and no
+        /// payment is recorded (it was paid in the old system).
+        /// </summary>
+        private static void SplitPrice(ParsedRow p, decimal? price, decimal? paid, decimal? due)
+        {
+            var plan = p.Plan!;
+            (p.Price, p.Paid, p.Due) = (paid, due, price) switch
+            {
+                ({ } a, { } r, var pr) => (a + r, a, r),
+                ({ } a, null, { } pr) => (pr, a, pr - a),
+                (null, { } r, { } pr) => (pr, pr - r, r),
+                ({ } a, null, null) => (a, a, 0m),
+                (null, { } r, null) => (plan.Price, plan.Price - r, r),
+                (null, null, { } pr) => (pr, 0m, 0m),
+                _ => (plan.Price, 0m, 0m),
+            };
+
+            if (paid is not null && due is not null && price is not null && price != paid + due)
+                p.Notes.Add($"Price {price} isn't paid {paid} + remaining {due}: {paid + due} is used.");
+            if (p.Paid < 0 || p.Due < 0)
+                p.Problems.Add($"The amounts don't add up (price {p.Price}, paid {p.Paid}, remaining {p.Due}).");
+            if (p.Due > 0)
+                p.Notes.Add($"{p.Due} still due.");
         }
 
         /// <summary>A member has one membership at a time: two rows of the same phone can't share days.</summary>
@@ -316,10 +382,10 @@ namespace GymManagementAPI.Infrastructure.Import
                     var member = new Member
                     {
                         Name = first.Name!,
-                        Email = first.Email!,
+                        Email = first.Email,
                         Phone = group.Phone,
-                        DateOfBirth = first.BirthDate!.Value,
-                        Gender = first.Gender!.Value,
+                        DateOfBirth = first.BirthDate,
+                        Gender = first.Gender,
                     };
 
                     foreach (var row in group.Rows.Where(r => r.Plan is not null))
@@ -334,14 +400,15 @@ namespace GymManagementAPI.Infrastructure.Import
                             Status = MembershipStatus.Active, // ended memberships show as expired from the dates
                             PlanName = row.Plan.Name,
                             PlanNameAr = row.Plan.NameAr,
-                            PricePaid = row.Amount ?? row.Plan.Price,
+                            PricePaid = row.Price,
+                            AmountDue = row.Due,
                             DurationDays = row.EndInclusive.Value.DayNumber - row.Start.Value.DayNumber + 1,
                         };
-                        if (row.Amount > 0)
+                        if (row.Paid > 0)
                         {
                             membership.Payments.Add(new Payment
                             {
-                                Amount = row.Amount.Value,
+                                Amount = row.Paid,
                                 Method = row.Method,
                                 Type = PaymentType.Purchase,
                                 PaidAt = start < now ? start : now,
@@ -398,6 +465,8 @@ namespace GymManagementAPI.Infrastructure.Import
                 text.AppendLine(CultureInfo.InvariantCulture, $"Ignored columns: {string.Join(", ", s.IgnoredHeaders)}.");
             text.AppendLine(CultureInfo.InvariantCulture,
                 $"{(s.Committed ? "Imported" : "Ready to import")}: {s.NewMembers} members, {s.NewMemberships} memberships, {s.NewPayments} payments ({s.PaymentsTotal:0.00} EGP).");
+            if (s.AmountDueTotal > 0)
+                text.AppendLine(CultureInfo.InvariantCulture, $"Still owed: {s.AmountDueTotal:0.00} EGP by {s.MembersWithDue} members.");
             text.AppendLine(CultureInfo.InvariantCulture, $"Already in the system (same phone, left as they are): {s.AlreadyExisting} members.");
             text.Append(CultureInfo.InvariantCulture, $"Rows with problems: {s.RowsWithErrors}.");
             if (!s.Committed && s.HasErrors)

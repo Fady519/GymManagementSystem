@@ -18,7 +18,16 @@ import {
   type PickedMember,
 } from "@/features/memberships/components/membership-pickers";
 import { useCreateMembership } from "@/features/memberships/queries";
-import { sellSchema, REFERENCE_MAX, type SellValues } from "@/features/memberships/schemas";
+import {
+  amountPaidForApi,
+  sellSchema,
+  REFERENCE_MAX,
+  type SellValues,
+} from "@/features/memberships/schemas";
+import {
+  AmountPaidField,
+  amountPaidTooHigh,
+} from "@/features/memberships/components/amount-paid-field";
 import { StartDatePicker } from "@/features/memberships/components/start-date-picker";
 import {
   START_DATE_CODES,
@@ -36,14 +45,29 @@ import { useLocalized } from "@/lib/localized";
 import type { PlanResponse } from "@/types";
 
 const FORM_ID = "sell-membership-form";
-const FIELDS = ["memberId", "planId", "startDate", "paymentMethod", "reference", "notes"] as const;
+const FIELDS = [
+  "memberId",
+  "planId",
+  "startDate",
+  "amountPaid",
+  "paymentMethod",
+  "reference",
+  "notes",
+] as const;
 const CODE_TO_FIELD = {
+  "Membership.AmountPaidTooHigh": "amountPaid",
   "Membership.AlreadyHasMembership": "memberId",
   "Membership.MemberNotFound": "memberId",
   "Membership.PlanNotFound": "planId",
   "Membership.PlanInactive": "planId",
   ...Object.fromEntries(START_DATE_CODES.map((code) => [code, "startDate"])),
 } as const;
+
+/** What is paid now: the typed amount (when valid and not above the price), else the full price. */
+function paidNow(text: string, price: number): number {
+  const value = text.trim() === "" ? price : Number(text);
+  return Number.isFinite(value) && value >= 0 && value <= price ? value : price;
+}
 
 type SellFormProps = {
   presetMember: PickedMember | null;
@@ -59,6 +83,7 @@ function SellForm({ presetMember, create, onSaved }: SellFormProps) {
   const tEnums = useTranslations("Enums.PaymentMethod");
   const tStart = useTranslations("StartDate");
   const tStartErrors = useTranslations("StartDate.errors");
+  const tPaid = useTranslations("Memberships.amountPaid");
   const f = useFormat();
   const gt = useGymTime();
   const range = useStartDateWindow();
@@ -77,14 +102,22 @@ function SellForm({ presetMember, create, onSaved }: SellFormProps) {
       memberId: presetMember?.id ?? 0,
       planId: "",
       startDate: range.today,
+      amountPaid: "",
       reference: "",
       notes: "",
     },
   });
   const paymentMethod = useWatch({ control, name: "paymentMethod" });
   const startDate = useWatch({ control, name: "startDate" });
+  const amountPaidText = useWatch({ control, name: "amountPaid" }) ?? "";
 
   const onSubmit = async (values: SellValues) => {
+    if (plan && amountPaidTooHigh(values.amountPaid, plan.price)) {
+      setError("amountPaid", {
+        message: tErrors("amountPaidTooHigh", { amount: f.money(plan.price) }),
+      });
+      return;
+    }
     try {
       const saved = await create.mutateAsync({
         memberId: values.memberId,
@@ -93,28 +126,36 @@ function SellForm({ presetMember, create, onSaved }: SellFormProps) {
         reference: values.paymentMethod !== "Cash" ? values.reference || null : null,
         notes: values.notes || null,
         startDate: startDateForApi(values.startDate, range.today),
+        amountPaid: amountPaidForApi(values.amountPaid),
       });
+      const paid = saved.pricePaid - saved.amountDue;
+      const dueNote =
+        saved.amountDue > 0 ? ` ${tPaid("stillDue", { amount: f.money(saved.amountDue) })}` : "";
       const plan = isolate(l(saved.planName, saved.planNameAr));
       const method = tEnums(values.paymentMethod);
       if (saved.state === "Upcoming") {
         toast.success(t("doneUpcoming", { name: isolate(saved.memberName) }), {
-          description: t("doneBodyUpcoming", {
-            plan,
-            start: f.date(saved.startDate),
-            when: tStart("inDays", { count: daysBetween(range.today, gt.dayKey(saved.startDate)) }),
-            end: f.date(saved.endDate),
-            amount: f.money(saved.pricePaid),
-            method,
-          }),
+          description:
+            t("doneBodyUpcoming", {
+              plan,
+              start: f.date(saved.startDate),
+              when: tStart("inDays", {
+                count: daysBetween(range.today, gt.dayKey(saved.startDate)),
+              }),
+              end: f.date(saved.endDate),
+              amount: f.money(paid),
+              method,
+            }) + dueNote,
         });
       } else {
         toast.success(t("done", { name: isolate(saved.memberName) }), {
-          description: t("doneBody", {
-            plan,
-            end: f.date(saved.endDate),
-            amount: f.money(saved.pricePaid),
-            method,
-          }),
+          description:
+            t("doneBody", {
+              plan,
+              end: f.date(saved.endDate),
+              amount: f.money(paid),
+              method,
+            }) + dueNote,
         });
       }
       onSaved();
@@ -185,6 +226,14 @@ function SellForm({ presetMember, create, onSaved }: SellFormProps) {
         />
       </FormField>
 
+      <AmountPaidField
+        id="sell-amount"
+        price={plan?.price ?? null}
+        value={amountPaidText}
+        error={errors.amountPaid?.message}
+        registration={register("amountPaid")}
+      />
+
       <FormField id="sell-method" label={tForm("paidBy")} error={errors.paymentMethod?.message}>
         <Controller
           control={control}
@@ -236,11 +285,18 @@ function SellForm({ presetMember, create, onSaved }: SellFormProps) {
             <p className="font-semibold">
               {paymentMethod
                 ? t("previewAmountBy", {
-                    amount: f.money(plan.price),
+                    amount: f.money(paidNow(amountPaidText, plan.price)),
                     method: tEnums(paymentMethod),
                   })
-                : f.money(plan.price)}
+                : f.money(paidNow(amountPaidText, plan.price))}
             </p>
+            {paidNow(amountPaidText, plan.price) < plan.price && (
+              <p className="font-medium text-amber-700 dark:text-amber-400">
+                {tPaid("stillDue", {
+                  amount: f.money(plan.price - paidNow(amountPaidText, plan.price)),
+                })}
+              </p>
+            )}
             <p className="text-muted-foreground">
               {member
                 ? startsToday

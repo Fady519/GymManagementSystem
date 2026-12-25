@@ -265,7 +265,7 @@ function MemberProfile({ member }: { member: MemberResponse }) {
       onSuccess: (result) =>
         inviteLink.report(result, {
           name: result.member.name,
-          email: result.member.email,
+          email: result.member.email ?? "",
           phone: result.member.phone,
         }),
       onError: (error) =>

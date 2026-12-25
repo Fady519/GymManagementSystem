@@ -14,18 +14,20 @@ import { cn } from "@/lib/utils";
  */
 
 /** Two big "Male / Female" buttons (real radio inputs underneath, so the keyboard works). */
-export function GenderField() {
+export function GenderField({ optional = false }: { optional?: boolean } = {}) {
   const t = useTranslations("Shared.gender");
   const tGender = useTranslations("Enums.Gender");
   const {
     register,
     formState: { errors },
-  } = useFormContext<{ gender: (typeof GENDERS)[number] }>();
+  } = useFormContext<{ gender?: (typeof GENDERS)[number] | null }>();
   const error = errors.gender?.message;
 
   return (
     <fieldset className="grid gap-2">
-      <legend className="mb-2 text-sm leading-none font-medium">{t("legend")}</legend>
+      <legend className="mb-2 text-sm leading-none font-medium">
+        {optional ? t("legendOptional") : t("legend")}
+      </legend>
       <div className="grid grid-cols-2 gap-2">
         {GENDERS.map((gender) => (
           <label

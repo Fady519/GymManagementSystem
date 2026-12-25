@@ -24,7 +24,10 @@ namespace GymManagementBLL.DTOs.CheckIns
         int? DaysLeft,
         DateTime CheckedInAt,
         // UTC. For MembershipNotStarted: when the upcoming membership starts (PlanName is that membership's plan).
-        DateTime? StartsAt = null);
+        DateTime? StartsAt = null,
+        // What the member still owes (memberships sold with a part payment). Entry is not refused for it:
+        // the reception sees it and asks for the money.
+        decimal AmountDue = 0);
 
     /// <summary>One row of the check-ins log.</summary>
     public sealed record CheckInResponse(

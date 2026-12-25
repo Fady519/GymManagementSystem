@@ -2,7 +2,10 @@ using System.Text;
 
 namespace GymManagementAPI.Infrastructure.Import
 {
-    /// <summary>The columns the member import understands. Only Name and Phone must exist in the file.</summary>
+    /// <summary>
+    /// The columns the member import understands. Only Name and Phone are required; email, birth date and
+    /// gender are optional for members, and the membership columns are needed only for members who have one.
+    /// </summary>
     public enum ImportColumn
     {
         Name,
@@ -15,6 +18,12 @@ namespace GymManagementAPI.Infrastructure.Import
         EndDate,
         Amount,
         PaymentMethod,
+        /// <summary>What the member still owes for that membership.</summary>
+        Remaining,
+        /// <summary>The membership's full price (when it differs from the plan's, e.g. a discount).</summary>
+        Price,
+        /// <summary>The kind of plan, e.g. Gym / Fitness: matched together with Plan ("Fitness" + "Monthly").</summary>
+        PlanType,
     }
 
     /// <summary>
@@ -32,15 +41,23 @@ namespace GymManagementAPI.Infrastructure.Import
                 "الموبايل", "رقمالتليفون", "رقمالموبايل", "رقمالهاتف", "الرقم", "موبايل", "تليفون"],
             [ImportColumn.Email] = ["email", "mail", "emailaddress", "الايميل", "البريد", "البريدالالكتروني", "ايميل"],
             [ImportColumn.BirthDate] = ["birthdate", "dateofbirth", "dob", "birthday", "تاريخالميلاد", "الميلاد"],
-            [ImportColumn.Gender] = ["gender", "sex", "النوع", "الجنس"],
+            // "النوع" is the plan type (gym / fitness) in many Egyptian gym sheets; a gender written there is still
+            // recognized by its values (see MemberImporter).
+            [ImportColumn.Gender] = ["gender", "sex", "الجنس", "ذكرانثي"],
             [ImportColumn.Plan] = ["plan", "package", "subscription", "membership", "planname", "الباقه", "الاشتراك",
                 "نوعالاشتراك", "الباقة"],
             [ImportColumn.StartDate] = ["startdate", "start", "from", "joindate", "بدايهالاشتراك", "بدايةالاشتراك",
                 "تاريخالبدايه", "تاريخالبداية", "البدايه", "البداية", "من"],
             [ImportColumn.EndDate] = ["enddate", "end", "to", "expiry", "expirydate", "expires", "نهايهالاشتراك",
                 "نهايةالاشتراك", "تاريخالانتهاء", "تاريخالنهايه", "تاريخالنهاية", "النهايه", "النهاية", "الي", "الى"],
-            [ImportColumn.Amount] = ["amount", "amountpaid", "paid", "price", "المدفوع", "المبلغ", "المبلغالمدفوع", "السعر"],
+            [ImportColumn.Amount] = ["amount", "amountpaid", "paid", "المدفوع", "المبلغ", "المبلغالمدفوع", "دفع", "مدفوع"],
             [ImportColumn.PaymentMethod] = ["paymentmethod", "method", "payment", "طريقهالدفع", "طريقةالدفع", "الدفع"],
+            [ImportColumn.Remaining] = ["remaining", "balance", "due", "amountdue", "rest", "الباقي", "المتبقي", "باقي",
+                "متبقي", "الباقيعليه", "المتبقيعليه", "عليه", "المستحق"],
+            [ImportColumn.Price] = ["price", "total", "fee", "fees", "السعر", "سعرالاشتراك", "قيمهالاشتراك", "القيمه",
+                "الاجمالي", "اجمالي"],
+            [ImportColumn.PlanType] = ["type", "plantype", "category", "section", "kind", "النوع", "القسم", "نوعالعضويه",
+                "جيمولافيتنس", "جيمولافيتنيس"],
         };
 
         /// <summary>The header to write in the template (Arabic / English).</summary>
@@ -50,11 +67,12 @@ namespace GymManagementAPI.Infrastructure.Import
             (ImportColumn.Phone, "الموبايل / Phone"),
             (ImportColumn.Email, "الإيميل / Email"),
             (ImportColumn.BirthDate, "تاريخ الميلاد / BirthDate"),
-            (ImportColumn.Gender, "النوع / Gender"),
+            (ImportColumn.Gender, "الجنس / Gender"),
             (ImportColumn.Plan, "الباقة / Plan"),
             (ImportColumn.StartDate, "بداية الاشتراك / StartDate"),
             (ImportColumn.EndDate, "نهاية الاشتراك / EndDate"),
             (ImportColumn.Amount, "المدفوع / Amount"),
+            (ImportColumn.Remaining, "الباقي / Remaining"),
             (ImportColumn.PaymentMethod, "طريقة الدفع / PaymentMethod"),
         ];
 

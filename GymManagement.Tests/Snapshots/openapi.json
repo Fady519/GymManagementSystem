@@ -2978,6 +2978,13 @@
             }
           },
           {
+            "name": "HasDue",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "SortBy",
             "in": "query",
             "schema": {
@@ -3107,6 +3114,13 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "HasDue",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -4765,6 +4779,13 @@
             }
           },
           {
+            "name": "HasDue",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "SortBy",
             "in": "query",
             "schema": {
@@ -5881,6 +5902,16 @@
               }
             }
           },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not Found",
             "content": {
@@ -6071,6 +6102,13 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "HasDue",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -6569,6 +6607,121 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MembershipResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role is not allowed to do this.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/memberships/{id}/payments": {
+      "post": {
+        "tags": [
+          "Memberships"
+        ],
+        "summary": "Money received for a membership sold with an amount still due (all of it or a part), saved as an\r\nInstallment payment. The answer is the payment, so the reception can print its receipt.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectPaymentRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectPaymentRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectPaymentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentResponse"
                 }
               }
             }
@@ -12554,6 +12707,15 @@
             "format": "double",
             "nullable": true
           },
+          "amountDueTotal": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "membersWithDue": {
+            "type": "integer",
+            "format": "int32"
+          },
           "checkInsToday": {
             "type": "integer",
             "format": "int32"
@@ -13144,6 +13306,31 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "amountDue": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CollectPaymentRequest": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "paymentMethod": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -13186,14 +13373,16 @@
             "type": "string"
           },
           "email": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "phone": {
             "type": "string"
           },
           "dateOfBirth": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "nullable": true
           },
           "gender": {
             "$ref": "#/components/schemas/Gender"
@@ -13232,6 +13421,11 @@
           "startDate": {
             "type": "string",
             "format": "date",
+            "nullable": true
+          },
+          "amountPaid": {
+            "type": "number",
+            "format": "double",
             "nullable": true
           }
         },
@@ -13723,7 +13917,8 @@
             "type": "string"
           },
           "email": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "phone": {
             "type": "string"
@@ -13746,6 +13941,10 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "amountDue": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -13808,14 +14007,16 @@
             "type": "string"
           },
           "email": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "phone": {
             "type": "string"
           },
           "dateOfBirth": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "nullable": true
           },
           "gender": {
             "$ref": "#/components/schemas/Gender"
@@ -14048,6 +14249,10 @@
             "nullable": true
           },
           "pricePaid": {
+            "type": "number",
+            "format": "double"
+          },
+          "amountDue": {
             "type": "number",
             "format": "double"
           },
@@ -14778,7 +14983,8 @@
         "enum": [
           "Purchase",
           "Renewal",
-          "Refund"
+          "Refund",
+          "Installment"
         ],
         "type": "string"
       },
@@ -15043,6 +15249,10 @@
           "pricePaid": {
             "type": "number",
             "format": "double"
+          },
+          "amountDueAfter": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -15107,6 +15317,11 @@
           "startDate": {
             "type": "string",
             "format": "date",
+            "nullable": true
+          },
+          "amountPaid": {
+            "type": "number",
+            "format": "double",
             "nullable": true
           }
         },
@@ -16001,14 +16216,16 @@
             "type": "string"
           },
           "email": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "phone": {
             "type": "string"
           },
           "dateOfBirth": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "nullable": true
           },
           "gender": {
             "$ref": "#/components/schemas/Gender"

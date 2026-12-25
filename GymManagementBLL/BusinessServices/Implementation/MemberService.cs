@@ -55,11 +55,14 @@ namespace GymManagementBLL.BusinessServices.Implementation
             if (!string.IsNullOrWhiteSpace(query.Search))
             {
                 var term = query.Search.Trim();
-                members = members.Where(m => m.Name.Contains(term) || m.Email.Contains(term) || m.Phone.Contains(term));
+                members = members.Where(m => m.Name.Contains(term) || m.Email!.Contains(term) || m.Phone.Contains(term));
             }
 
             if (query.Gender is not null)
                 members = members.Where(m => m.Gender == query.Gender);
+
+            if (query.HasDue == true)
+                members = members.Where(m => m.Memberships.Any(x => x.AmountDue > 0 && x.Status != MembershipStatus.Cancelled));
 
             // The state is not a column, so each filter describes it with the member's memberships.
             // A "running" membership = not cancelled and not ended yet.
@@ -109,7 +112,8 @@ namespace GymManagementBLL.BusinessServices.Implementation
                     : m.Memberships.Any(x => x.Status != MembershipStatus.Cancelled) ? MemberMembershipState.Expired
                     : MemberMembershipState.None,
                     m.CreatedAt,
-                    m.Memberships.Where(x => x.Status != MembershipStatus.Cancelled && x.StartDate > now).Min(x => (DateTime?)x.StartDate)));
+                    m.Memberships.Where(x => x.Status != MembershipStatus.Cancelled && x.StartDate > now).Min(x => (DateTime?)x.StartDate),
+                    m.Memberships.Where(x => x.AmountDue > 0 && x.Status != MembershipStatus.Cancelled).Sum(x => (decimal?)x.AmountDue) ?? 0));
         }
 
         public async Task<Result<MemberResponse>> GetByIdAsync(int id, CancellationToken ct = default)
@@ -176,6 +180,9 @@ namespace GymManagementBLL.BusinessServices.Implementation
             // A member who registered online logs in with this email, so keep the account in sync.
             if (member.UserId is not null)
             {
+                if (email is null)
+                    return MemberErrors.EmailRequiredForAccount;
+
                 var synced = await _userService.UpdateAccountProfileAsync(member.UserId.Value, email, request.Name, ct);
                 if (synced.IsFailure)
                     return synced.Error == UserErrors.EmailTaken ? MemberErrors.EmailTaken : synced.Error;
@@ -336,6 +343,10 @@ namespace GymManagementBLL.BusinessServices.Implementation
             // Account + link to the member saved together (all or nothing).
             await using var transaction = await _unitOfWork.BeginTransactionAsync(ct);
 
+            // The login is the email: a member added without one needs it first (edit the member).
+            if (string.IsNullOrWhiteSpace(member.Email))
+                return MemberErrors.EmailRequiredForAccount;
+
             var account = await _userService.CreateAccountAsync(member.Email, member.Name, AppRoles.Member, ct);
             if (account.IsFailure)
                 return account.Error == UserErrors.EmailTaken ? MemberErrors.EmailTaken : account.Error;
@@ -370,7 +381,9 @@ namespace GymManagementBLL.BusinessServices.Implementation
 
         #region Helper Methods
 
-        private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+        /// <summary>Lower case and trimmed; empty = no email (optional for members).</summary>
+        private static string? NormalizeEmail(string? email)
+            => string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToLowerInvariant();
 
         private string? PhotoUrl(string? fileName)
             => fileName is null ? null : _fileStorage.GetPublicUrl(PhotoFolder, fileName);
@@ -399,11 +412,11 @@ namespace GymManagementBLL.BusinessServices.Implementation
         }
 
         /// <param name="memberId">null when creating; the member's own id when updating.</param>
-        private async Task<Result> CheckUniqueAsync(int? memberId, string email, string phone, CancellationToken ct)
+        private async Task<Result> CheckUniqueAsync(int? memberId, string? email, string phone, CancellationToken ct)
         {
             var members = _unitOfWork.GetRepository<Member>();
 
-            if (await members.AnyAsync(m => m.Id != memberId && m.Email == email, ct))
+            if (email is not null && await members.AnyAsync(m => m.Id != memberId && m.Email == email, ct))
                 return MemberErrors.EmailTaken;
 
             if (await members.AnyAsync(m => m.Id != memberId && m.Phone == phone, ct))

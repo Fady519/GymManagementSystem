@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CalendarPlus,
   Dumbbell,
+  HandCoins,
   Hourglass,
   PiggyBank,
   QrCode,
@@ -155,6 +156,32 @@ function KpiCards({ data }: { data: AnalyticsSummaryResponse }) {
           tone="warning"
         />
       )}
+    </div>
+  );
+}
+
+/**
+ * Members who still owe money (memberships sold with a part payment). Staff see how many, to collect
+ * it at the desk; the owner also sees the total.
+ */
+function AmountDueBanner({ data }: { data: AnalyticsSummaryResponse }) {
+  const t = useTranslations("Dashboard.due");
+  const f = useFormat();
+  if (data.membersWithDue <= 0) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
+      <p className="flex items-center gap-2 font-medium">
+        <HandCoins className="size-4 text-amber-600 dark:text-amber-400" />
+        {data.amountDueTotal !== null
+          ? t("ownerText", {
+              count: data.membersWithDue,
+              amount: f.money(data.amountDueTotal),
+            })
+          : t("staffText", { count: data.membersWithDue })}
+      </p>
+      <Button asChild size="sm" variant="outline">
+        <Link href="/dashboard/members?due=1">{t("view")}</Link>
+      </Button>
     </div>
   );
 }
@@ -332,7 +359,10 @@ export function AdminOverview() {
           retrying={summary.isFetching}
         />
       ) : (
-        <KpiCards data={summary.data} />
+        <>
+          <KpiCards data={summary.data} />
+          <AmountDueBanner data={summary.data} />
+        </>
       )}
 
       <div className="grid gap-4 lg:grid-cols-3">

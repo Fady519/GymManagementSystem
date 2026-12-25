@@ -31,9 +31,10 @@ namespace GymManagementBLL.Common
                     .Where(u => userIds.Contains(u.Id))
                     .ToDictionaryAsync(u => u.Id, u => u.PreferredLanguage, ct);
 
-            return members.ToDictionary(
+            // A member without an email (added by reception or imported) gets no emails.
+            return members.Where(m => !string.IsNullOrWhiteSpace(m.Email)).ToDictionary(
                 m => m.Id,
-                m => new EmailRecipient(m.Name, m.Email,
+                m => new EmailRecipient(m.Name, m.Email!,
                     m.UserId is int uid && languages.TryGetValue(uid, out var lang) ? lang : "en"));
         }
 

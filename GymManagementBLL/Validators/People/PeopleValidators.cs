@@ -53,9 +53,11 @@ namespace GymManagementBLL.Validators.People
             RuleLevelCascadeMode = CascadeMode.Stop;
 
             RuleFor(x => x.Name).PersonName();
-            RuleFor(x => x.Email).ValidEmail();
+            // Optional for members (see GymUser); checked when given.
+            RuleFor(x => x.Email!).ValidEmail().OverridePropertyName("Email").When(x => !string.IsNullOrWhiteSpace(x.Email));
             RuleFor(x => x.Phone).EgyptianPhone();
-            RuleFor(x => x.DateOfBirth).Age(DateOnly.FromDateTime(clock.UtcNow), minAge: 12);
+            RuleFor(x => x.DateOfBirth!.Value).Age(DateOnly.FromDateTime(clock.UtcNow), minAge: 12)
+                .OverridePropertyName("DateOfBirth").When(x => x.DateOfBirth is not null);
             RuleFor(x => x.Gender).IsInEnum();
             RuleFor(x => x.Address!).SetValidator(new AddressDtoValidator()).When(x => x.Address is not null);
             RuleFor(x => x.HealthRecord!).SetValidator(new HealthRecordDtoValidator()).When(x => x.HealthRecord is not null);
@@ -69,9 +71,11 @@ namespace GymManagementBLL.Validators.People
             RuleLevelCascadeMode = CascadeMode.Stop;
 
             RuleFor(x => x.Name).PersonName();
-            RuleFor(x => x.Email).ValidEmail();
+            // Optional for members (see GymUser); checked when given.
+            RuleFor(x => x.Email!).ValidEmail().OverridePropertyName("Email").When(x => !string.IsNullOrWhiteSpace(x.Email));
             RuleFor(x => x.Phone).EgyptianPhone();
-            RuleFor(x => x.DateOfBirth).Age(DateOnly.FromDateTime(clock.UtcNow), minAge: 12);
+            RuleFor(x => x.DateOfBirth!.Value).Age(DateOnly.FromDateTime(clock.UtcNow), minAge: 12)
+                .OverridePropertyName("DateOfBirth").When(x => x.DateOfBirth is not null);
             RuleFor(x => x.Gender).IsInEnum();
             RuleFor(x => x.Address!).SetValidator(new AddressDtoValidator()).When(x => x.Address is not null);
         }
