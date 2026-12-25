@@ -143,12 +143,13 @@ df -h && docker system df                 # المساحة
 ```powershell
 cd deploy
 copy .env.example .env
-# في .env:  SITE_DOMAIN=localhost   و SUPERADMIN_EMAIL=you@example.com
+# في .env:  SITE_DOMAIN=localhost:8443   و HTTP_PORT=8880   و HTTPS_PORT=8443   و SUPERADMIN_EMAIL=you@example.com
 docker compose --env-file .env up -d --build
 ```
 
 - **الباسوردات:** املا `SQL_SA_PASSWORD` و`DB_APP_PASSWORD` و`JWT_KEY` و`SUPERADMIN_PASSWORD` بإيدك في `.env` (حروف إنجليزي كبيرة وصغيرة وأرقام بس، من غير رموز، و`JWT_KEY` أطول من 32 حرف)، لأن `deploy.sh` سكريبت bash. أو شغّله من WSL.
-- **فتح الموقع:** افتح `https://localhost`. المتصفح هيحذّرك من الشهادة لأن Caddy بيعمل شهادة محلية للتجربة، وده طبيعي.
+- **البورتات:** على الجهاز بنستخدم 8880 و8443 بدل 80 و443، لأن البورت 80 غالباً بيكون مشغول على ويندوز (IIS مثلاً).
+- **فتح الموقع:** افتح `https://localhost:8443`. المتصفح هيحذّرك من الشهادة لأن Caddy بيعمل شهادة محلية للتجربة، وده طبيعي.
 - **وقف التجربة:** `docker compose down`. لو عايز تمسح البيانات كمان: `docker compose down -v`.
 
 ---

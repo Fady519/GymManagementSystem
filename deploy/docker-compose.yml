@@ -95,10 +95,12 @@ services:
     depends_on:
       - web
       - api
+    # A server uses 80/443. On a PC where 80 is taken (IIS, Skype...) the local test sets HTTP_PORT / HTTPS_PORT
+    # and SITE_DOMAIN=localhost:<HTTPS_PORT>, so Caddy listens on that port inside the container too.
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:${HTTPS_PORT:-443}"
+      - "${HTTPS_PORT:-443}:${HTTPS_PORT:-443}/udp"
     environment:
       SITE_DOMAIN: ${SITE_DOMAIN}
     volumes:
