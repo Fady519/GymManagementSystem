@@ -1,4 +1,6 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
+import { toast } from "sonner";
+import { DEMO_READ_ONLY_CODE } from "@/lib/demo";
 import { toApiError, type ApiError } from "@/lib/api-error";
 import {
   isStaleFor,
@@ -256,7 +258,11 @@ apiClient.interceptors.response.use(
     }
 
     await readBlobError(error);
-    return Promise.reject<ApiError>(toApiError(error as AxiosError<never>));
+    const apiError = toApiError(error as AxiosError<never>);
+    // The read-only demo: one clear message, whatever button was pressed (forms show it too).
+    if (apiError.code === DEMO_READ_ONLY_CODE)
+      toast.info(apiError.message, { id: DEMO_READ_ONLY_CODE });
+    return Promise.reject<ApiError>(apiError);
   },
 );
 

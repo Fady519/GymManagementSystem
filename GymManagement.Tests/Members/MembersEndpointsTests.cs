@@ -98,7 +98,7 @@ namespace GymManagement.Tests.Members
         {
             var existing = await CreateMemberAsync();
 
-            await AssertProblemAsync(await _admin.PostAsJsonAsync("/api/members", NewRequest(email: existing.Email.ToUpperInvariant())),
+            await AssertProblemAsync(await _admin.PostAsJsonAsync("/api/members", NewRequest(email: existing.Email!.ToUpperInvariant())),
                 HttpStatusCode.Conflict, "Member.EmailTaken");
             await AssertProblemAsync(await _admin.PostAsJsonAsync("/api/members", NewRequest(phone: existing.Phone)),
                 HttpStatusCode.Conflict, "Member.PhoneTaken");

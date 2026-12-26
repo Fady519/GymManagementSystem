@@ -122,8 +122,8 @@ namespace GymManagement.Tests.Auth
             var result = await response.ReadAsAsync<MemberWithAccountResponse>();
             Assert.False(result.InviteSent);
             Assert.True(result.Member.HasAccount);
-            await AcceptFromLinkAsync(result.InviteLink!, result.Member.Email, "Member@Pass1");
-            Assert.NotNull((await factory.LoginAsync(result.Member.Email, "Member@Pass1")).User.MemberId);
+            await AcceptFromLinkAsync(result.InviteLink!, result.Member.Email!, "Member@Pass1");
+            Assert.NotNull((await factory.LoginAsync(result.Member.Email!, "Member@Pass1")).User.MemberId);
         }
 
         [Fact]
@@ -181,9 +181,9 @@ namespace GymManagement.Tests.Auth
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var result = await response.ReadAsAsync<MemberWithAccountResponse>();
             Assert.True(result.Member.HasAccount);
-            Assert.Empty(factory.Emails.SentTo(result.Member.Email));
+            Assert.Empty(factory.Emails.SentTo(result.Member.Email!));
 
-            var login = await factory.LoginAsync(result.Member.Email, TempPassword);
+            var login = await factory.LoginAsync(result.Member.Email!, TempPassword);
             Assert.True(login.User.MustChangePassword);
             Assert.Equal(memberId, login.User.MemberId);
 
@@ -192,7 +192,7 @@ namespace GymManagement.Tests.Auth
             await member.PostAsJsonAsync("/api/auth/change-password", new ChangePasswordRequest(TempPassword, "Forgot@Pass1"));
             var reset = await _admin.PostAsJsonAsync($"/api/members/{memberId}/account/temporary-password", new TemporaryPasswordRequest("Second@Temp1"));
             Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
-            Assert.True((await factory.LoginAsync(result.Member.Email, "Second@Temp1")).User.MustChangePassword);
+            Assert.True((await factory.LoginAsync(result.Member.Email!, "Second@Temp1")).User.MustChangePassword);
         }
 
         [Fact]

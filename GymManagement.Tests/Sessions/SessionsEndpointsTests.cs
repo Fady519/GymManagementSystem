@@ -309,7 +309,7 @@ namespace GymManagement.Tests.Sessions
             Assert.Equal("Coach is sick <b>today</b>", reloaded!.CancelReason);
 
             // The reason comes from a user, so the email must show it as text, never as HTML.
-            var email = factory.Emails.LastSentTo(member.Email);
+            var email = factory.Emails.LastSentTo(member.Email!);
             Assert.Contains("Coach is sick &lt;b&gt;today&lt;/b&gt;", email.HtmlBody);
         }
 

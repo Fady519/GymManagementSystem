@@ -158,8 +158,8 @@ namespace GymManagement.Tests.Portals
                 oldBooking.Status = BookingStatus.Cancelled;
                 await db.SaveChangesAsync();
 
-                bookedEmail = booked.Email;
-                cancelledEmail = cancelled.Email;
+                bookedEmail = booked.Email!;
+                cancelledEmail = cancelled.Email!;
             });
 
             var response = await admin.PostAsJsonAsync($"/api/sessions/{sessionId}/cancel", new CancelSessionRequest("Trainer is ill"), Json);

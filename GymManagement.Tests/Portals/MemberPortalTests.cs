@@ -60,8 +60,8 @@ namespace GymManagement.Tests.Portals
             Assert.True(result.InviteSent);
             Assert.True(result.Member.HasAccount);
 
-            await factory.AcceptInviteAsync(result.Member.Email);
-            var login = await factory.LoginAsync(result.Member.Email);
+            await factory.AcceptInviteAsync(result.Member.Email!);
+            var login = await factory.LoginAsync(result.Member.Email!);
 
             Assert.Equal([AppRoles.Member], login.User.Roles);
             Assert.Equal(memberId, login.User.MemberId);
@@ -73,7 +73,7 @@ namespace GymManagement.Tests.Portals
             var admin = await factory.CreateClientForRoleAsync(AppRoles.Admin);
             var memberId = await AddMemberAsync();
             var result = await (await admin.PostAsync($"/api/members/{memberId}/account", null)).ReadAsAsync<MemberWithAccountResponse>();
-            await factory.AcceptInviteAsync(result.Member.Email);
+            await factory.AcceptInviteAsync(result.Member.Email!);
 
             var again = await admin.PostAsync($"/api/members/{memberId}/account", null);
 

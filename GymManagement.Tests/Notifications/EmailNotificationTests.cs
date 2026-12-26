@@ -108,7 +108,7 @@ namespace GymManagement.Tests.Notifications
                 sessionId = (await TestData.AddSessionAsync(db, trainer.Id, startUtc: DateTime.UtcNow.AddDays(2))).Id;
                 var member = await TestData.AddMemberAsync(db);
                 memberId = member.Id;
-                memberEmail = member.Email;
+                memberEmail = member.Email!;
                 await TestData.AddMembershipToMemberAsync(db, member.Id, DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(30));
             });
             return (sessionId, memberId, memberEmail);
@@ -150,7 +150,7 @@ namespace GymManagement.Tests.Notifications
             await factory.WithDbAsync(async db =>
             {
                 var member = await TestData.AddMemberAsync(db);
-                email = member.Email;
+                email = member.Email!;
                 var end = DateTime.UtcNow.AddDays(daysLeft);
                 membershipId = (await TestData.AddMembershipToMemberAsync(db, member.Id, end.AddDays(-30), end)).Id;
                 if (renewed)

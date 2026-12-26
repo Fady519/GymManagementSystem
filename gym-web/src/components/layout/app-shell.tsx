@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Menu } from "lucide-react";
+import { Eye, Menu } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +18,7 @@ import { LoadingScreen } from "@/components/shared/loading-screen";
 import { LocaleSwitcher } from "@/components/shared/locale-switcher";
 import { Logo } from "@/components/shared/logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { isDemoEmail } from "@/lib/demo";
 import { useAuth } from "@/features/auth/hooks";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { NotificationsLive } from "@/features/notifications/components/notifications-live";
@@ -53,7 +54,8 @@ function useRedirectTarget(): string | null {
   if (pathArea && pathArea !== area) return AREA_HOME[area];
 
   // Pages like /dashboard/users are for the Super admin only: a normal Admin goes to /dashboard.
-  if (isSuperAdminOnlyPath(pathname) && roleKey(user.roles) !== "superAdmin") return AREA_HOME[area];
+  if (isSuperAdminOnlyPath(pathname) && roleKey(user.roles) !== "superAdmin")
+    return AREA_HOME[area];
 
   // Accounts with a temporary password must choose their own before anything else.
   if (user.mustChangePassword && pathname !== "/account") return "/account";
@@ -96,7 +98,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div
       data-testid="app-shell"
       data-area={area}
-      className="min-h-svh flex-1 lg:grid lg:grid-cols-[16rem_1fr] print:block! print:min-h-0">
+      className="min-h-svh flex-1 lg:grid lg:grid-cols-[16rem_1fr] print:block! print:min-h-0"
+    >
       {/* print:hidden: printed pages (card, receipt, reports) show only their content, no app chrome. */}
       <aside className="sticky top-0 hidden h-svh flex-col gap-6 border-e bg-sidebar p-4 lg:flex print:hidden!">
         <div className="px-2 pt-1">
@@ -132,6 +135,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <UserMenu user={user} />
           </div>
         </header>
+
+        {isDemoEmail(user.email) && (
+          <p
+            role="note"
+            className="flex items-center justify-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-sm font-medium text-amber-900 dark:text-amber-200 print:hidden"
+          >
+            <Eye className="size-4 shrink-0" />
+            {t("Demo.banner")}
+          </p>
+        )}
 
         {/* key={pathname}: each page starts fresh, with a small fade-in. */}
         <main

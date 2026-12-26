@@ -1313,7 +1313,11 @@
       "submit": "Log in",
       "submitting": "Logging in…",
       "noAccount": "New to {gym}?",
-      "createAccount": "Create your account"
+      "createAccount": "Create your account",
+      "demoTitle": "Try the demo",
+      "demoHint": "Sign in with one click. Compare what the owner and the staff can see. All data is made up and nothing can be changed.",
+      "demoOwner": "Gym owner (sees the money)",
+      "demoStaff": "Reception staff"
     },
     "notice": {
       "expired": "Your session has ended. Please log in again to continue.",
@@ -1631,6 +1635,9 @@
     "Expense": {
       "NotFound": "This expense was not found. It may have been deleted.",
       "EditNotAllowed": "You can only change an expense you entered yourself, on the same day. Ask the gym owner to change it."
+    },
+    "Demo": {
+      "ReadOnly": "This is a read-only demo: you can open every page, but changes aren't saved."
     }
   },
   "Sessions": {
@@ -3469,5 +3476,8 @@
       "dayInFuture": "The day can't be in the future.",
       "descriptionMax": "Use at most {max} characters."
     }
+  },
+  "Demo": {
+    "banner": "Demo for viewing: open any page and try anything, but changes aren't saved. All data is made up."
   }
 }

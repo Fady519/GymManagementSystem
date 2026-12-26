@@ -1,6 +1,7 @@
 using GymManagementAPI.Extensions;
 using GymManagementAPI.Hubs;
 using GymManagementAPI.Infrastructure;
+using GymManagementAPI.Infrastructure.Demo;
 using GymManagementAPI.Infrastructure.Import;
 using GymManagementBLL.Options;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -11,7 +12,7 @@ using Serilog;
 // The one-off command flags have no value, so they are kept out of the configuration: otherwise
 // "--seed-demo-extras --ConnectionStrings:DefaultConnection=..." would read the next argument as the flag's value
 // and silently use the default database.
-string[] oneOffCommands = ["--seed-demo", "--seed-demo-extras"];
+string[] oneOffCommands = ["--seed-demo", "--seed-demo-extras", "--migrate"];
 // The member import takes a file path (and options): see ImportCommand.
 var (importCommand, configArgs) = ImportCommand.Parse(args);
 var builder = WebApplication.CreateBuilder(configArgs.Where(a => !oneOffCommands.Contains(a)).ToArray());
@@ -44,6 +45,16 @@ ProductionSafetyChecks.Validate(app.Configuration, app.Environment);
 if (args.Contains("--seed-demo"))
 {
     await app.SeedDemoDataAsync();
+    return;
+}
+
+// One-off command: brings the database up to date (migrations + reference data + roles + the first SuperAdmin), then
+// exits. For a host that doesn't migrate at start-up (Database:MigrateOnStartup = false): run it from a PC with the
+// host's settings before deploying a version with new migrations. dotnet run --project GymManagementAPI -- --migrate
+if (args.Contains("--migrate"))
+{
+    await app.MigrateAndSeedAsync();
+    app.Logger.LogInformation("Database is up to date.");
     return;
 }
 
@@ -131,6 +142,7 @@ app.UseStaticFiles(new StaticFileOptions
 
 app.UseCors();             // only the hub has a CORS policy (RequireCors below); everything else stays same-origin
 app.UseAuthentication();   // who are you? (reads the JWT)
+app.UseMiddleware<DemoReadOnlyMiddleware>();             // the public demo: demo logins can look, not change
 app.UseMiddleware<PasswordChangeRequiredMiddleware>();   // temporary password => only "change it" is allowed
 app.UseAuthorization();    // are you allowed? (roles / policies)
 app.UseRateLimiter();

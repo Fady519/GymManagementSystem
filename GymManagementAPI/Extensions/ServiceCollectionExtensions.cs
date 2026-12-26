@@ -1,5 +1,6 @@
 using FluentValidation;
 using GymManagementAPI.Infrastructure;
+using GymManagementAPI.Infrastructure.Demo;
 using GymManagementAPI.Infrastructure.Exports;
 using GymManagementAPI.Infrastructure.Payments;
 using GymManagementAPI.Hubs;
@@ -118,6 +119,10 @@ namespace GymManagementAPI.Extensions
                 .ValidateDataAnnotations()
                 .ValidateOnStart();
             services.AddHostedService<MembershipReminderHostedService>();
+
+            // The public demo only ("DemoMode"): read-only demo logins, and the demo kept complete and current.
+            services.AddOptions<DemoModeOptions>().BindConfiguration(DemoModeOptions.SectionName);
+            services.AddHostedService<DemoMaintenanceHostedService>();
             services.AddScoped<ExportService>();
 
             // The gym's time zone ("Gym" section): what "today" means for check-ins, reports and emails.

@@ -119,8 +119,8 @@ namespace GymManagement.Tests.Data
 
             var counts = await factory.WithDbAsync(async db => new
             {
-                Members = await db.Members.CountAsync(m => m.Email.EndsWith("@demo.gym")),
-                Trainers = await db.Trainers.CountAsync(t => t.Email.EndsWith("@demo.gym")),
+                Members = await db.Members.CountAsync(m => m.Email!.EndsWith("@demo.gym")),
+                Trainers = await db.Trainers.CountAsync(t => t.Email!.EndsWith("@demo.gym")),
                 Sessions = await db.Sessions.CountAsync(),
                 Bookings = await db.Bookings.CountAsync(),
                 CheckIns = await db.CheckIns.CountAsync(),
