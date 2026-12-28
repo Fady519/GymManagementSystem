@@ -77,8 +77,16 @@ The latest round of work focused on what a real gym asks for before it moves off
 
 <table>
   <tr>
+    <td width="50%"><img src=".github/screenshots/owner-dashboard.png" alt="Owner dashboard"/><p align="center"><b>Owner dashboard</b> — revenue, expenses and profit, and who still owes money</p></td>
+    <td width="50%"><img src=".github/screenshots/owner-expenses.png" alt="Expenses"/><p align="center"><b>Expenses</b> — rent, salaries and bills by category, subtracted from the revenue</p></td>
+  </tr>
+  <tr>
+    <td><img src=".github/screenshots/memberships-amount-due.png" alt="Memberships that still owe money"/><p align="center"><b>Part payments</b> — what each member paid and what is still due</p></td>
+    <td><img src=".github/screenshots/owner-dashboard-arabic.png" alt="Owner dashboard in Arabic"/><p align="center"><b>Owner dashboard in Arabic</b> — the money pages are for the owner only</p></td>
+  </tr>
+  <tr>
     <td width="50%"><img src=".github/screenshots/home-dark.png" alt="Landing page (dark)"/><p align="center"><b>Landing page</b> — texts, hours and brand colour from the gym settings</p></td>
-    <td width="50%"><img src=".github/screenshots/admin-dashboard.png" alt="Admin dashboard"/><p align="center"><b>Admin dashboard</b> — KPIs, revenue, growth and plan mix</p></td>
+    <td width="50%"><img src=".github/screenshots/admin-dashboard.png" alt="Admin dashboard"/><p align="center"><b>Staff dashboard</b> — members, classes, check-ins and renewals (no money)</p></td>
   </tr>
   <tr>
     <td><img src=".github/screenshots/admin-dashboard-arabic.png" alt="Arabic RTL dashboard"/><p align="center"><b>Full Arabic / RTL support</b> — UI translated, data kept as typed</p></td>
@@ -97,7 +105,7 @@ The latest round of work focused on what a real gym asks for before it moves off
     <td><img src=".github/screenshots/admin-settings-arabic.png" alt="Gym settings in Arabic"/><p align="center"><b>Gym settings</b> — details, website texts, opening hours and business rules</p></td>
   </tr>
   <tr>
-    <td><img src=".github/screenshots/admin-reports.png" alt="Reports"/><p align="center"><b>Reports</b> — revenue, memberships, attendance and trainers for any period, Excel export</p></td>
+    <td><img src=".github/screenshots/owner-reports.png" alt="Reports"/><p align="center"><b>Reports</b> — revenue, expenses, profit, memberships and attendance for any period, Excel export</p></td>
     <td><img src=".github/screenshots/admin-settings-branding.png" alt="Branding settings"/><p align="center"><b>Branding</b> — logo, hero image, brand colour and map from the settings</p></td>
   </tr>
   <tr>
