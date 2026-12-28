@@ -1,7 +1,7 @@
 namespace GymManagementAPI.Infrastructure.Demo
 {
     /// <summary>
-    /// "DemoMode" section: only for the public demo (the website on the CV). A gym's own server leaves it off.
+    /// "DemoMode" section: only for the public demo (the live demo of this project). A gym's own server leaves it off.
     /// </summary>
     public sealed class DemoModeOptions
     {

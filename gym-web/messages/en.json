@@ -1313,11 +1313,7 @@
       "submit": "Log in",
       "submitting": "Logging in…",
       "noAccount": "New to {gym}?",
-      "createAccount": "Create your account",
-      "demoTitle": "Try the demo",
-      "demoHint": "Sign in with one click. Compare what the owner and the staff can see. All data is made up and nothing can be changed.",
-      "demoOwner": "Gym owner (sees the money)",
-      "demoStaff": "Reception staff"
+      "createAccount": "Create your account"
     },
     "notice": {
       "expired": "Your session has ended. Please log in again to continue.",

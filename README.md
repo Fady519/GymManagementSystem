@@ -13,13 +13,14 @@
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-602%20passing-16A34A?style=flat-square&logo=xunit&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-698%20passing-16A34A?style=flat-square&logo=xunit&logoColor=white)
 
 **Everything a gym needs, end to end:** a public website, an admin dashboard for the front desk,<br/>
 a portal for trainers and a portal for members — in English and Arabic (RTL), light and dark.
 
-Built the **full cycle** — planned, built phase by phase, tested, secured, load-tested and deployed —<br/>
-ready for a real gym to run its daily work on, with **security, performance and scalability** designed in from the start.
+Built the **full cycle** on my own: planned, built phase by phase, tested, secured, load-tested, containerized and deployed.<br/>
+Ready for a real gym to run its daily work on, with **security, performance and scalability** designed in from the start.
 
 </div>
 
@@ -31,14 +32,30 @@ Open the **[live demo](https://power-fitness-gym.vercel.app/login)** and sign in
 
 | Role | Email | Password | What you will see |
 |---|---|---|---|
-| **Admin** | `admin@demo.gym` | `Demo@Gym2026` | Dashboard, members, memberships, payments, classes, check-in desk |
+| **Gym owner** | `owner@demo.gym` | `Demo@Gym2026` | Everything, including the money: revenue, expenses, profit, amounts still owed, reports, audit log, settings |
+| **Reception staff** | `admin@demo.gym` | `Demo@Gym2026` | Members, memberships, collecting payments, classes, check-in desk (no revenue or profit figures) |
 | **Trainer** | `trainer@demo.gym` | `Demo@Gym2026` | Today's classes, rosters, attendance, class history |
 | **Member** | `member@demo.gym` | `Demo@Gym2026` | Membership card, QR check-in code, class booking, payments |
 
-The demo database is seeded with ~3 months of realistic activity (40 members, 6 trainers, 240 classes, 1,400+ bookings, 1,000+ check-ins), so every chart has something to show.
+Sign in as the owner, then as the staff member, and compare: the same dashboard hides every money figure from the staff, and the API refuses those endpoints too.
+
+The demo is **read-only**: every page and button works, but the API refuses any change made with a demo account (enforced on the server, not just hidden in the UI). It holds ~3 months of made-up activity (40 members, 6 trainers, 240 classes, 1,400+ bookings, 1,000+ check-ins, a quarter of expenses), and a daily job moves its dates forward, so "today" in the demo is always today.
 
 > [!NOTE]
 > The API runs on a free hosting plan, so the very first request after a quiet period can take a few seconds while the server wakes up.
+
+---
+
+## 🆕 What a gym needs to switch to it
+
+The latest round of work focused on what a real gym asks for before it moves off its old system:
+
+- **Owner-only finances:** revenue, expenses (maintenance and monthly bills such as rent, electricity, water and internet), profit, reports and exports are visible to the gym owner only. Staff record their own expenses and see only those. Enforced per endpoint by authorization policies, not just hidden in the UI.
+- **Part payments and installments:** a membership can be sold with part of the price paid. The rest stays on the member and is collected in installments, each with a receipt that shows what is still due. The reception sees "still owes X" when the member scans in, there is an "owes money" filter, and the owner sees the total outstanding.
+- **Members with just a name and a phone number:** email, birth date and gender are optional, because many gyms never collected them. An online account still needs an email, and the API says so. Each member's page has a one-click WhatsApp link.
+- **Data migration from Excel / CSV:** a command-line import for moving a gym's existing members (tested with 5,000) into the system. It reads Arabic or English column names in any order, Egyptian phone formats, Arabic digits and day-first dates. It always does a dry run first and writes a row-by-row report of problems. The import itself is all-or-nothing in one transaction, safe to re-run, and needs only a name and a phone number per member.
+- **Docker deployment kit for a VPS:** Docker Compose (API, website, SQL Server, Caddy with automatic HTTPS), scripts for first install, updates with rollback, encrypted nightly backups with an off-server copy, restore, and several gyms on one server, each isolated. See [deploy/README.md](deploy/README.md).
+- **A read-only public demo:** a server-side switch that lets the demo accounts open everything but change nothing, keeps visitors from signing up, hides client IPs from the audit log, and moves the demo's dates forward every day so it never goes stale.
 
 ---
 
@@ -48,10 +65,10 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
 |---|---|
 | **Plan** | Domain, roles and business rules first, then delivery in phases: 9 backend + 8 frontend phases, each on its own `phase/*` branch and tag |
 | **Build** | REST API in three layers + Next.js app, bilingual (EN / AR, RTL); every business rule is enforced by the API, not only the UI |
-| **Test** | 602 xUnit integration test cases against a real SQL Server + 11 Playwright end-to-end specs; an OpenAPI contract snapshot catches breaking changes |
+| **Test** | 698 xUnit test cases (integration tests against a real SQL Server) + 11 Playwright end-to-end specs; an OpenAPI contract snapshot catches breaking changes |
 | **Secure** | Threat model, two recorded security reviews with their fixes, audit log of sensitive staff actions — see [SECURITY.md](SECURITY.md) |
 | **Measure** | Reproducible k6 load test with 5,000 members: **150 → 1,705 requests/s, p95 735 → 57 ms, 0 errors** |
-| **Ship** | Live on Vercel (web) + MonsterASP / IIS (API + SQL Server); Production refuses to start with weak secrets |
+| **Ship** | Live on Vercel (web) + MonsterASP / IIS (API + SQL Server); a Docker Compose kit for a gym's own VPS (HTTPS, backups, restore); Production refuses to start with weak secrets |
 | **Scale** | Ready to run several API instances behind a load balancer, switched on by configuration — see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 
 ---
@@ -127,8 +144,9 @@ The demo database is seeded with ~3 months of realistic activity (40 members, 6 
 
 - **Dashboard:** KPIs and charts (revenue vs refunds, member growth, plan mix, check-ins), with period comparison.
 - **Members:** multi-step create wizard (online account + invite in the same step), profile photo upload, health record. Works without a mail server: when the invite email can't be sent the admin gets the one-time link (copy / WhatsApp), or sets a temporary password that must be changed at first login.
-- **Memberships:** sell, renew after it ends, freeze / unfreeze (limits per membership), cancel with partial refund. Pick the start date (today up to N days ahead, set in the settings; 30 by default); a membership that hasn't started yet shows as *Upcoming · starts on …* everywhere. One membership at a time: nothing new can be sold or paid for while a membership is active, frozen or upcoming.
-- **Payments:** every purchase, renewal and refund with method (cash, card POS, InstaPay, mobile wallet, bank transfer, online), an optional transfer / transaction number and the staff member who received it; a printable receipt for each one (save it as PDF from the print dialog).
+- **Memberships:** sell (paid in full or in part, the rest collected in installments), renew after it ends, freeze / unfreeze (limits per membership), cancel with partial refund. Pick the start date (today up to N days ahead, set in the settings; 30 by default); a membership that hasn't started yet shows as *Upcoming · starts on …* everywhere. One membership at a time: nothing new can be sold or paid for while a membership is active, frozen or upcoming.
+- **Finances (owner only):** expenses by category, profit for any period, amounts still owed by members; staff record expenses but never see the totals.
+- **Payments:** every purchase, renewal, installment and refund with method (cash, card POS, InstaPay, mobile wallet, bank transfer, online), an optional transfer / transaction number and the staff member who received it; a printable receipt for each one (save it as PDF from the print dialog).
 - **Payment requests inbox:** members' self-service transfers with the reference and screenshot; approve (membership + payment created in one step, member emailed) or reject with a reason. The InstaPay address, wallet numbers and bank details members see are edited in the settings. Online card payments go through a gateway abstraction (Paymob-ready, off by default; a Fake sandbox for demos).
 - **Live staff notifications:** a bell with an unread badge, toasts (optional sound) and live-refreshing lists for new sign-ups, payment requests, online payments (paid / failed), cancelled requests, member bookings and memberships ending today, over SignalR (WebSockets with automatic fallback). Notifications are stored, so staff see what they missed; each admin has their own read state.
 - **Audit log (owner only):** every sensitive staff action — refunds, cancellations, freezes, plan price changes, settings changes, accounts disabled / enabled, temporary passwords, payment approvals / rejections, deletes — with who, when, from which IP and the old → new values (secrets masked), saved in the same transaction as the action. Filter by period, action, staff member or record, open the details, export to Excel / CSV. Only the Super admin can see it.
@@ -188,7 +206,7 @@ Running more than one API instance (Redis backplane, shared keys, background-job
 | `GymManagementAPI` | Controllers, JWT auth & policies, rate limiting, ProblemDetails, security headers, Swagger, Serilog, health checks |
 | `GymManagementBLL` | Services and business rules, DTOs, FluentValidation validators, `Result<T>` error model |
 | `GymManagementDAL` | EF Core 10 entities & migrations, ASP.NET Core Identity, generic repository + Unit of Work |
-| `GymManagement.Tests` | 602 xUnit integration test cases against a real SQL Server (`WebApplicationFactory`) |
+| `GymManagement.Tests` | 698 xUnit test cases, mostly integration tests against a real SQL Server (`WebApplicationFactory`) |
 | `gym-web` | Next.js 16 App Router frontend (TypeScript, Tailwind CSS 4, shadcn/ui) |
 
 ---
@@ -237,7 +255,7 @@ Running more than one API instance (Redis backplane, shared keys, background-job
 - Lighthouse (desktop, live site): **100 Accessibility · 100 Best Practices · 100 SEO**.
 
 **Quality**
-- 602 backend integration test cases (auth flows, every business rule, permissions, audit log, scale-out wiring, contract snapshots) + 11 Playwright end-to-end specs (role access, multi-tab sessions, payments, live notifications, audit log, membership start dates).
+- 698 backend test cases (auth flows, every business rule, permissions, owner-only finances, installments, the member import, the read-only demo, audit log, scale-out wiring, contract snapshots) + 11 Playwright end-to-end specs (role access, multi-tab sessions, payments, live notifications, audit log, membership start dates).
 - 0 build warnings, Conventional Commits, one branch per phase.
 
 ---
@@ -254,6 +272,20 @@ Running more than one API instance (Redis backplane, shared keys, background-job
 | Serilog · Health checks | next-intl (EN / AR, RTL) · next-themes | MonsterASP / IIS (API + DB) |
 | MailKit (SMTP) · ClosedXML (Excel) | Recharts · html5-qrcode · qrcode.react | Git (Conventional Commits) |
 | SignalR · Output cache · Redis (optional) | `@microsoft/signalr` | k6 load tests |
+| | | Docker · Docker Compose · Caddy · rclone backups |
+
+---
+
+## 👋 About this project
+
+I designed and built Power Fitness end to end, on my own:
+
+- **Product thinking:** started from how a gym actually works (the front desk, the owner, trainers, members) and turned that into roles, business rules and a phased plan, then kept refining it from feedback: owner-only money, part payments, members without an email, Arabic-first data.
+- **Backend:** a layered ASP.NET Core 10 API with EF Core and SQL Server, transactions where money is involved, an audit log, background jobs, real-time notifications and 60+ machine-readable error codes.
+- **Frontend:** a bilingual (Arabic RTL / English), accessible and responsive Next.js 16 app with typed API clients generated from the OpenAPI contract.
+- **Security:** threat model, rotating refresh tokens, role policies on every endpoint guarded by tests, rate limiting, CSP, upload checks and two recorded security reviews.
+- **Quality and performance:** 698 automated backend tests and 11 Playwright specs, a contract snapshot, k6 load tests that took the API from 150 to 1,705 requests/s, and zero build warnings.
+- **Delivery and operations:** live on Vercel + IIS, a Docker deployment kit with HTTPS, backups and restore, and a data-migration tool for moving a gym off its old system.
 
 ---
 
@@ -296,6 +328,8 @@ cd gym-web && npm run test:e2e
 
 Load test: see [`tools/perf/README.md`](tools/perf/README.md) (local / staging copy only).
 
+**Or run the whole stack with Docker** (API, website, SQL Server and Caddy): see [`deploy/README.md`](deploy/README.md), section 5.
+
 ---
 
 ## 📁 Repository layout
@@ -306,6 +340,7 @@ GymManagementBLL/      business services, DTOs, validators
 GymManagementDAL/      entities, DbContext, migrations, repositories
 GymManagement.Tests/   integration tests + API contract snapshots
 gym-web/               Next.js frontend + Playwright e2e tests
+deploy/                Docker Compose, Caddy, install / update / backup / restore / import scripts
 docs/                  ARCHITECTURE.md (scaling path, performance)
 tools/perf/            k6 load test, data-volume seed and runner
 postman/               Postman collection + environment

@@ -1,189 +1,183 @@
-# تشغيل Power Fitness على سيرفر واحد (Docker)
+# Running Power Fitness on one server (Docker)
 
-السيرفر واحد وعليه كل حاجة: قاعدة البيانات SQL Server Express، والـ API (ASP.NET Core 10)، والموقع (Next.js 16)، وCaddy اللي بيعمل HTTPS لوحده.
+One server runs everything: SQL Server Express, the API (ASP.NET Core 10), the website (Next.js 16) and Caddy, which gets and renews the HTTPS certificate by itself.
 
 ```
-الإنترنت ──443──> Caddy ──/api /uploads /hubs /health──> api:8080 ──> db:1433
-                        └──────────── باقي الصفحات ─────> web:3000
+internet ──443──> Caddy ──/api /uploads /hubs /health──> api:8080 ──> db:1433
+                        └──────────── every other page ──> web:3000
 ```
 
-البورتات المفتوحة للإنترنت هي 22 و80 و443 بس. قاعدة البيانات والـ API مش ظاهرين برّه السيرفر.
+Only ports 22, 80 and 443 are open to the internet. The database and the API are not reachable from outside the server.
 
-| الملف | وظيفته |
+| File | Purpose |
 |---|---|
-| `docker-compose.yml` | الخدمات الأربعة والـ volumes |
-| `Caddyfile` | الشهادة (HTTPS) وتوزيع المسارات |
-| `.env.example` | الإعدادات. بيتنسخ لـ `.env` على السيرفر، و`.env` عمره ما يترفع على GitHub |
-| `api.Dockerfile` / `web.Dockerfile` | بناء الـ API والموقع |
-| `server-setup.sh` | تجهيز السيرفر أول مرة |
-| `deploy.sh` | أول تشغيل وكل تحديث |
-| `backup.sh` / `restore.sh` | النسخ الاحتياطي والاسترجاع |
-| `sql/` | إنشاء قاعدة البيانات ويوزر مخصوص للـ API (الـ API ما بيستخدمش `sa`) |
+| `docker-compose.yml` | The four services and their volumes |
+| `Caddyfile` | HTTPS certificate and routing |
+| `.env.example` | All settings. Copied to `.env` on the server; `.env` is never committed |
+| `api.Dockerfile` / `web.Dockerfile` | Builds the API and the website |
+| `server-setup.sh` | Prepares a fresh server (once) |
+| `deploy.sh` | First install and every update |
+| `backup.sh` / `restore.sh` | Encrypted backups and restore |
+| `import.sh` | Moves a gym's existing members in from Excel / CSV |
+| `sql/` | Creates the database and a dedicated login for the API (the API never uses `sa`) |
 
 ---
 
-## 1) أول تشغيل
+## 1) First install
 
-**المطلوب قبل ما تبدأ:**
-- سيرفر Ubuntu 24.04 فيه 4 GB رام على الأقل (8 GB أريح).
-- مفتاح SSH متضاف للسيرفر.
-- الدومين متوجّه للسيرفر: سجل `A` بالـ IP. لو الـ DNS على Cloudflare خليه **DNS only** (السحابة الرمادي).
+**Before you start:**
+- An Ubuntu 24.04 server with at least 4 GB of RAM (8 GB is comfortable).
+- Your SSH key added to the server.
+- The domain pointing at the server: an `A` record with its IP. On Cloudflare, set it to **DNS only** (grey cloud).
 
 ```bash
 ssh root@SERVER_IP
-git clone https://github.com/Fady519/<repo>.git /opt/gym
+git clone https://github.com/Fady519/GymManagementSystem.git /opt/gym
 cd /opt/gym
 git checkout fullstack
-sudo bash deploy/server-setup.sh      # مرة واحدة بس
+sudo bash deploy/server-setup.sh      # once
 cd deploy
-./deploy.sh                           # أول مرة بيعمل .env ويقف
-nano .env                             # SITE_DOMAIN و GYM_NAME و SUPERADMIN_EMAIL (والإيميل لو جاهز)
-./deploy.sh                           # بيبني ويشغّل
+./deploy.sh                           # the first run creates .env and stops
+nano .env                             # SITE_DOMAIN, GYM_NAME, SUPERADMIN_EMAIL (and email settings if ready)
+./deploy.sh                           # builds and starts everything
 ```
 
-**اللي بيحصل في التشغيل التاني:**
-- بيولّد كل الباسوردات والمفاتيح عشوائي جوه `.env`: الـ SQL و JWT ومفتاح النسخ الاحتياطي.
-- الـ API بيعمل قاعدة البيانات والجداول، وبيعمل حساب صاحب الجيم (SuperAdmin).
-- باسورد صاحب الجيم بيتطبع **مرة واحدة بس** على الشاشة، وبعدها بيتمسح من `.env`.
-  - اكتبه في مدير الباسوردات وسلّمه لصاحب الجيم وجهاً لوجه.
-  - بعد أول دخول لازم يغيّره.
-- بعد كده بيتأكد إن `https://الدومين/health` شغال.
+**What the second run does:**
+- Generates every password and key in `.env` at random: SQL, JWT and the backup passphrase.
+- The API creates the database and its tables, then the gym owner's account (SuperAdmin).
+- The owner's password is printed **once** on the screen and then removed from `.env`. Keep it in a password manager and hand it over in person; it must be changed at the first sign-in.
+- Finally it checks that `https://<domain>/health` answers.
 
-**احفظ برّه السيرفر** (في مدير الباسوردات): ملف `.env` كله، أو على الأقل `BACKUP_PASSPHRASE`. من غيره النسخ الاحتياطية ما تتفتحش.
+**Keep a copy outside the server** (in a password manager): the whole `.env`, or at least `BACKUP_PASSPHRASE`. Without it, the backups can't be opened.
 
-**الإيميل (Resend):**
-1. اعمل API key.
-2. حطه في `SMTP_PASSWORD`.
-3. خلّي `SMTP_ENABLED=true` و `SMTP_FROM_EMAIL=no-reply@الدومين`.
-4. شغّل `./deploy.sh` تاني.
+**Email (Resend or any SMTP service):**
+1. Create an API key.
+2. Put it in `SMTP_PASSWORD`.
+3. Set `SMTP_ENABLED=true` and `SMTP_FROM_EMAIL=no-reply@<domain>`.
+4. Run `./deploy.sh` again.
 
 ---
 
-## 2) التحديث
+## 2) Updates
 
 ```bash
 cd /opt/gym/deploy && ./deploy.sh
 ```
 
-**السكريبت بيعمل الآتي بالترتيب:**
-1. `git pull`.
-2. نسخة احتياطية قبل أي تغيير.
-3. يبني.
-4. يشغّل.
-5. يستنى لحد ما الـ API والموقع يبقوا healthy.
+**In order, the script:**
+1. Runs `git pull`.
+2. Takes a backup before changing anything.
+3. Builds.
+4. Starts the new version.
+5. Waits until the API and the website report healthy.
 
-تحديثات قاعدة البيانات (migrations) بتتطبق لوحدها أول ما الـ API يقوم.
+Database migrations are applied by the API when it starts.
 
-**لو التحديث بوّظ حاجة:** `./deploy.sh --rollback` بيرجّع النسخة اللي قبلها.
-- لو التحديث غيّر في قاعدة البيانات، استرجع كمان النسخة الاحتياطية اللي اتعملت قبله (القسم 3).
+**If an update breaks something:** `./deploy.sh --rollback` goes back to the previous version. If the update changed the database, also restore the backup taken just before it (section 3).
 
-**قبل أي تحديث فيه migration على بيانات حقيقية:** جرّبه الأول على نسخة staging أو على جهازك (القسم 5).
+**Before an update with a migration on real data:** try it first on a staging copy or on your own PC (section 5).
 
 ---
 
-## 3) النسخ الاحتياطي والاسترجاع
+## 3) Backups and restore
 
-- **كل يوم الساعة 3:30 الفجر (بتوقيت القاهرة)** بيتعمل أرشيف واحد مشفّر في `backups/archives`، وجواه:
-  - قاعدة البيانات.
-  - الصور وإيصالات الدفع.
-  - مفاتيح Data Protection.
-  - ملف `.env`.
-- **النسخة المحلية** بتتشال بعد 14 يوم.
-- **النسخة البعيدة:** لو `RCLONE_REMOTE` متظبط، الأرشيف بيتنسخ برّه السيرفر، ويفضل هناك 90 يوم.
-- **سجل النسخ:** `/var/log/gym-backup.log`.
+- **Every night at 03:30 (gym time)** one encrypted archive is written to `backups/archives`. It holds:
+  - the database;
+  - photos and payment screenshots;
+  - the Data Protection keys;
+  - the `.env` file.
+- **Local copies** are deleted after 14 days.
+- **Off-server copy:** when `RCLONE_REMOTE` is set, each archive is also copied off the server (e.g. Google Drive) and kept there for 90 days.
+- **Log:** `/var/log/gym-backup.log`.
 
-**ظبط النسخة البعيدة مرة واحدة:**
-1. شغّل `rclone config` واعمل remote اسمه `gdrive` (Google Drive أو أي object storage).
-2. اكتب في `.env`: `RCLONE_REMOTE=gdrive:PowerFitness-backups`.
-3. شغّل `./backup.sh` مرة بإيدك واتأكد إن الملف وصل.
+**Set up the off-server copy once:**
+1. Run `rclone config` and create a remote named `gdrive` (Google Drive or any object storage).
+2. In `.env`: `RCLONE_REMOTE=gdrive:PowerFitness-backups`.
+3. Run `./backup.sh` by hand once and check that the file arrived.
 
-**تنبيه لما النسخ يقف:** حط رابط من healthchecks.io في `BACKUP_PING_URL`. لو النسخة ما اتعملتش، الموقع هيبعتلك إيميل.
+**Alert when backups stop:** put a healthchecks.io URL in `BACKUP_PING_URL`. If a night's backup doesn't happen, you get an email.
 
-**الاسترجاع:**
+**Restore:**
 ```bash
 ls backups/archives
 ./restore.sh backups/archives/powerfitness-20270115-033000.tar.gpg
 ```
-- قبل ما يبدأ بيطلب منك تكتب `RESTORE`.
-- قبل ما يستبدل أي حاجة بياخد نسخة من الوضع الحالي.
+- It asks you to type `RESTORE` before it starts.
+- It backs up the current state before replacing anything.
 
-**على سيرفر جديد خالص** (السيرفر القديم وقع):
-1. `server-setup.sh`.
-2. نزّل الأرشيف من الـ remote في `deploy/backups/archives`.
-3. `./restore.sh <الأرشيف>`. هيسألك على الـ passphrase، ويرجّع `.env` وكل حاجة.
-4. غيّر سجل الـ DNS للـ IP الجديد.
+**On a brand-new server** (the old one is gone):
+1. Run `server-setup.sh`.
+2. Download the archive from the remote into `deploy/backups/archives`.
+3. Run `./restore.sh <archive>`. It asks for the passphrase and brings back `.env` and everything else.
+4. Point the DNS record at the new IP.
 
-**جرّب الاسترجاع مرة كل شهر أو اتنين** على جهازك أو على سيرفر تجريبي. النسخة اللي عمرك ما جربت ترجعها مش مضمونة.
+**Test a restore every month or two** on your PC or a test server. A backup you have never restored is not a backup yet.
 
 ---
 
-## 4) أوامر بتحتاجها
+## 4) Everyday commands
 
 ```bash
 cd /opt/gym/deploy
-docker compose ps                         # حالة الخدمات
-docker compose logs -f --tail 100 api     # لوج الـ API
+docker compose ps                         # service status
+docker compose logs -f --tail 100 api     # API logs
 docker compose logs --tail 100 web caddy
 docker compose restart api
-df -h && docker system df                 # المساحة
+df -h && docker system df                 # disk space
 ```
 
-| المشكلة | تعمل إيه |
+| Problem | What to do |
 |---|---|
-| الشهادة ما طلعتش | الدومين لازم يشاور على الـ IP، والبورت 80 لازم يكون مفتوح. Cloudflare لازم يكون DNS only. بعدها شوف `docker compose logs caddy`. |
-| الـ API مش healthy | شوف `docker compose logs api`. غالباً السبب في `.env` أو في migration. |
-| قاعدة البيانات ما بتقومش | الرام قليلة. قلّل `SQL_MEMORY_LIMIT_MB` (مثلاً 1536 على سيرفر 4 GB). |
-| الإيميلات مش بتوصل | `SMTP_ENABLED=true` والـ API key صح؟ والدومين متأكد (verified) في Resend؟ |
-| المساحة خلصت | `docker image prune -a` وشوف `backups/archives`. |
+| No certificate | The domain must point at the server's IP and port 80 must be open; on Cloudflare use DNS only. Then check `docker compose logs caddy`. |
+| API not healthy | Check `docker compose logs api`; usually a value in `.env` or a migration. |
+| Database won't start | Not enough RAM: lower `SQL_MEMORY_LIMIT_MB` (e.g. 1536 on a 4 GB server). |
+| Emails don't arrive | Is `SMTP_ENABLED=true`, the API key right, and the domain verified with the email service? |
+| Disk full | `docker image prune -a`, and look at `backups/archives`. |
 
 ---
 
-## 5) تجربة على جهازك (Windows + Docker Desktop)
+## 5) Trying it on your PC (Windows + Docker Desktop)
 
 ```powershell
 cd deploy
 copy .env.example .env
-# في .env:  SITE_DOMAIN=localhost:8443   و HTTP_PORT=8880   و HTTPS_PORT=8443   و SUPERADMIN_EMAIL=you@example.com
+# in .env:  SITE_DOMAIN=localhost:8443  HTTP_PORT=8880  HTTPS_PORT=8443  SUPERADMIN_EMAIL=you@example.com
 docker compose --env-file .env up -d --build
 ```
 
-- **الباسوردات:** املا `SQL_SA_PASSWORD` و`DB_APP_PASSWORD` و`JWT_KEY` و`SUPERADMIN_PASSWORD` بإيدك في `.env` (حروف إنجليزي كبيرة وصغيرة وأرقام بس، من غير رموز، و`JWT_KEY` أطول من 32 حرف)، لأن `deploy.sh` سكريبت bash. أو شغّله من WSL.
-- **البورتات:** على الجهاز بنستخدم 8880 و8443 بدل 80 و443، لأن البورت 80 غالباً بيكون مشغول على ويندوز (IIS مثلاً).
-- **فتح الموقع:** افتح `https://localhost:8443`. المتصفح هيحذّرك من الشهادة لأن Caddy بيعمل شهادة محلية للتجربة، وده طبيعي.
-- **وقف التجربة:** `docker compose down`. لو عايز تمسح البيانات كمان: `docker compose down -v`.
+- **Passwords:** fill `SQL_SA_PASSWORD`, `DB_APP_PASSWORD`, `JWT_KEY` and `SUPERADMIN_PASSWORD` in `.env` yourself (upper and lower case letters and digits, no symbols; `JWT_KEY` longer than 32 characters), because `deploy.sh` is a bash script. Or run it from WSL.
+- **Ports:** 8880 and 8443 instead of 80 and 443, because port 80 is often taken on Windows (IIS, for example).
+- **Open** `https://localhost:8443`. The browser warns about the certificate because Caddy issues a local one for testing; that is expected.
+- **Stop:** `docker compose down`. To delete the data as well: `docker compose down -v`.
 
 ---
 
-## 6) أكتر من جيم على نفس السيرفر
+## 6) Several gyms on one server
 
-- لكل جيم فولدر لوحده وفيه نسخة من الريبو.
-- لكل فولدر `.env` بـ `COMPOSE_PROJECT_NAME` مختلف ودومين مختلف.
-- بس Caddy واحد بس هو اللي يقدر يمسك 80/443. فلما تضيف الجيم التاني لازم تنقل Caddy لملف compose مشترك.
-- اعمل الخطوة دي لما يبقى عندك عميل تاني فعلاً.
+- One folder per gym, each with its own copy of the repository.
+- Each folder's `.env` has its own `COMPOSE_PROJECT_NAME` and domain, so every gym gets its own containers, database and volumes.
+- Only one Caddy can listen on 80/443, so the second gym means moving Caddy into a shared compose file.
 
-## 7) نقل أعضاء الجيم القدام (Excel / CSV)
+---
 
-الأداة بتقرا ملف الأعضاء، تتأكد من كل صف، وبعدين تضيف العضو واشتراكاته ومدفوعاته مرة واحدة.
-الملفات بتتحط في `deploy/import/` وما بتتحطش في git أبدًا (فيها بيانات ناس حقيقيين).
+## 7) Moving a gym's existing members in (Excel / CSV)
+
+The tool reads the member file, checks every row, then adds each member with their memberships and payments.
+Files go in `deploy/import/`, which is never committed (they hold real people's data).
 
 ```bash
 cd /opt/gym/deploy
-./import.sh --template                # import/members-template.xlsx فيه باقات الجيم ده
-./import.sh members.xlsx              # فحص بس: مفيش حاجة بتتحفظ، والتقرير في import/members-report.csv
-./import.sh members.xlsx --commit     # فحص، تكتب IMPORT، نسخة احتياطية، وبعدين الحفظ
-./import.sh members.xlsx --commit --skip-errors   # يضيف السليم بس، والصفوف اللي فيها مشكلة تفضل في التقرير
+./import.sh --template                # import/members-template.xlsx, with this gym's plans
+./import.sh members.xlsx              # check only: nothing is saved, the report is import/members-report.csv
+./import.sh members.xlsx --commit     # check, type IMPORT, backup, then save
+./import.sh members.xlsx --commit --skip-errors   # save the clean rows only; the others stay in the report
 ```
 
-- **الأعمدة**: الاسم والموبايل بس اللي لازم. الإيميل وتاريخ الميلاد والجنس اختياري.
-  وللاشتراك: الباقة، النوع (جيم/فيتنيس)، البداية، النهاية، المدفوع، الباقي، السعر، طريقة الدفع.
-  أسماء الأعمدة عربي أو إنجليزي وبأي ترتيب؛ أي عمود تاني بيتساب (والتقرير بيقول عليه).
-- **النوع + الباقة**: لو فيه عمود "النوع" (فيتنيس) وعمود "الاشتراك" (شهر)، بيدوّر على باقة اسمها "فيتنيس شهر".
-  اعمل الباقات على الموقع بالأسامي دي قبل النقل.
-- **الموبايل هو المفتاح**: كذا صف بنفس الرقم = اشتراكات نفس العضو. رقم موجود قبل كده بيتساب، فتشغيل الملف تاني آمن.
-- **التواريخ** يوم/شهر/سنة. **نهاية الاشتراك** = آخر يوم العضو يدخل فيه؛ لو فاضية بتتحسب من مدة الباقة.
-- **المدفوع** بيتسجل دفعة بتاريخ بداية الاشتراك (ويظهر في دخل الشهر ده عند صاحب الجيم).
-  **الباقي** بيفضل على العضو، ويظهر للاستقبال عند الدخول، ويتحصّل من الموقع على دفعات.
-  السعر = المدفوع + الباقي. لو المدفوع والباقي فاضيين: سعر الباقة ومن غير دفعة.
-- **الحفظ كله أو مفيش**: لو حصل أي خطأ في النص، مفيش ولا عضو بيتحفظ.
-- العضو اللي اتنقل بيبقى في النظام على طول (الحضور، التجديد، الكارت)، بس مالوش حساب دخول على الموقع لسه. التسجيل العادي بنفس إيميله بيترفض عشان محدش ياخد بيانات حد؛ ربط الحساب بيتعمل من ناحية الجيم.
-- امسح ملفات `import/` من السيرفر بعد ما النقل يخلص.
+- **Columns:** only the name and the mobile number are required; email, birth date and gender are optional. For memberships: plan, plan type (e.g. gym / fitness), start, end, amount paid, amount remaining, price and payment method. Column names may be English or Arabic, in any order; any other column is ignored (and listed in the report).
+- **Plan type + plan:** with a "type" column (Fitness) and a plan column (Monthly), it looks for a plan named "Fitness Monthly". Create the plans with those names before importing.
+- **The mobile number is the key:** several rows with the same number are that member's memberships. A number that already exists is skipped, so running the same file twice is safe.
+- **Dates** are day/month/year. **End date** = the last day the member may come in; when empty it is the plan's length.
+- **Amount paid** becomes a payment dated on the start day (it counts in that month's revenue). **Amount remaining** stays due on the member: the reception sees it at check-in and collects it in installments. Price = paid + remaining; with neither, the plan's price and no payment.
+- **All or nothing:** if anything fails halfway, no member is saved.
+- Imported members can check in, renew and get a card right away; their online accounts are linked by the gym (an invite), not by self sign-up with the same email.
+- Delete the files in `import/` from the server once the move is done.

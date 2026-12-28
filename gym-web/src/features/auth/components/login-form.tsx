@@ -15,7 +15,6 @@ import { AuthHeading, FormError } from "@/features/auth/components/auth-heading"
 import { homeAfterSignIn, signIn } from "@/features/auth/session";
 import { useGymName } from "@/features/gym/gym-context";
 import { loginSchema, type LoginValues } from "@/features/auth/schemas";
-import { demoLogins } from "@/lib/demo";
 import { applyServerErrors } from "@/lib/form-errors";
 import { preferredLanguage } from "@/lib/localized";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -34,7 +33,6 @@ export function LoginForm() {
     register,
     handleSubmit,
     setError,
-    setValue,
     formState: { errors, isSubmitting, isSubmitSuccessful },
   } = useForm<LoginValues>({
     resolver: zodResolver(schema),
@@ -55,8 +53,6 @@ export function LoginForm() {
       applyServerErrors(error, setError, ["email", "password"]);
     }
   };
-
-  const demo = demoLogins;
 
   // Stay disabled after success too: the redirect takes a moment.
   const busy = isSubmitting || isSubmitSuccessful;
@@ -104,33 +100,6 @@ export function LoginForm() {
           {busy ? t("login.submitting") : t("login.submit")}
         </Button>
       </form>
-
-      {demo && (
-        <div
-          className="mt-6 grid gap-2 rounded-xl border border-dashed p-4"
-          data-testid="demo-logins"
-        >
-          <p className="text-sm font-medium">{t("login.demoTitle")}</p>
-          <p className="text-xs text-muted-foreground">{t("login.demoHint")}</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {(["owner", "staff"] as const).map((who) => (
-              <Button
-                key={who}
-                type="button"
-                variant="outline"
-                disabled={busy}
-                onClick={() => {
-                  setValue("email", demo[who]);
-                  setValue("password", demo.password);
-                  void handleSubmit(onSubmit)();
-                }}
-              >
-                {t(who === "owner" ? "login.demoOwner" : "login.demoStaff")}
-              </Button>
-            ))}
-          </div>
-        </div>
-      )}
 
       <p className="mt-8 text-center text-sm text-muted-foreground">
         {t("login.noAccount", { gym })}{" "}

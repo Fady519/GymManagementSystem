@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace GymManagementDAL.Data.SeedData
 {
     /// <summary>
-    /// The public demo (the website on the CV): what DemoDataSeeding doesn't cover, and keeping it current.
+    /// The public demo (the live demo of this project): what DemoDataSeeding doesn't cover, and keeping it current.
     /// Only for the demo server (DemoMode:Maintain); a gym's own server never runs it.
     ///
     /// - EnsureAsync: a demo OWNER login (owner@demo.gym, sees the money), 3 months of expenses, a few memberships
