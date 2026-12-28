@@ -147,7 +147,7 @@ namespace GymManagement.Tests.Data
     public sealed class DemoDataExtrasTests(DemoDataExtrasFactory factory) : IClassFixture<DemoDataExtrasFactory>
     {
         [Fact]
-        public void FirstRun_AddsData_SecondRun_AddsNothing()
+        public async Task FirstRun_AddsData_SecondRun_AddsNothing()
         {
             Assert.StartsWith("Demo data created", factory.BaseMessage);
             Assert.StartsWith("Demo extras added", factory.FirstRunMessage);
@@ -161,7 +161,15 @@ namespace GymManagement.Tests.Data
             var added = factory.FirstRunMessage;
             Assert.True(factory.CountsAfterFirstRun["PaymentRequests"] > factory.CountsBefore["PaymentRequests"], added);
             Assert.True(factory.CountsAfterFirstRun["Payments"] > factory.CountsBefore["Payments"], added);
-            Assert.True(factory.CountsAfterFirstRun["CheckIns"] > factory.CountsBefore["CheckIns"], added);
+            // Today shows a few check-ins, one of them refused. The extras add them only when the base data doesn't
+            // already have that (it depends on the time of day the tests run).
+            await factory.WithDbAsync(async db =>
+            {
+                var lastDay = await db.CheckIns.MaxAsync(c => c.Day);
+                Assert.True(await db.CheckIns.CountAsync(c => c.Day == lastDay) >= DemoDataExtrasSeeding.MinimumRows, added);
+                Assert.True(await db.CheckIns.AnyAsync(c => c.Day == lastDay && c.Result == CheckInResult.Denied), added);
+                return 0;
+            });
             Assert.Equal(factory.CountsBefore["Users"], factory.CountsAfterFirstRun["Users"]); // no new logins
         }
 

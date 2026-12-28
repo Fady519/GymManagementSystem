@@ -67,7 +67,8 @@ namespace GymManagementDAL.Data.SeedData
 
             if (!await db.Expenses.IgnoreQueryFilters().AnyAsync(ct))
             {
-                db.Expenses.AddRange(DemoExpenses(today, owner.Id, random, gymZone, utcNow));
+                var income = await MonthlyIncomeAsync(db, today, gymZone, ct);
+                db.Expenses.AddRange(DemoExpenses(today, owner.Id, random, gymZone, utcNow, income));
                 done.Add("expenses");
             }
 
@@ -93,15 +94,42 @@ namespace GymManagementDAL.Data.SeedData
             return done.Count == 0 ? "Demo showcase already complete." : "Demo showcase added: " + string.Join(", ", done) + ".";
         }
 
-        /// <summary>
-        /// Three months of a small gym's bills, entered on the day they were paid. Sized so the demo gym makes a
-        /// profit (its revenue is about EGP 30,000 a month).
-        /// </summary>
-        private static IEnumerable<Expense> DemoExpenses(DateOnly today, int ownerId, Random random, TimeZoneInfo gymZone, DateTime utcNow)
+        /// <summary>The first day of the month three months back: the expenses start there.</summary>
+        private static DateOnly FirstExpenseMonth(DateOnly today) => new DateOnly(today.Year, today.Month, 1).AddMonths(-3);
+
+        /// <summary>Money in minus refunds, per calendar month (gym time), from the first expense month on.</summary>
+        private static async Task<Dictionary<DateOnly, decimal>> MonthlyIncomeAsync(GymDbContext db, DateOnly today, TimeZoneInfo gymZone, CancellationToken ct)
         {
-            var firstMonth = new DateOnly(today.Year, today.Month, 1).AddMonths(-3);
+            var since = TimeZoneInfo.ConvertTimeToUtc(FirstExpenseMonth(today).ToDateTime(TimeOnly.MinValue), gymZone);
+            var payments = await db.Payments.Where(p => p.PaidAt >= since)
+                .Select(p => new { p.PaidAt, p.Amount, p.Type })
+                .ToListAsync(ct);
+            return payments
+                .GroupBy(p =>
+                {
+                    var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(p.PaidAt, DateTimeKind.Utc), gymZone);
+                    return new DateOnly(local.Year, local.Month, 1);
+                })
+                .ToDictionary(g => g.Key, g => g.Sum(p => p.Type == PaymentType.Refund ? -p.Amount : p.Amount));
+        }
+
+        /// <summary>
+        /// Three months of a small gym's bills, entered on the day they were paid. Rent and salaries follow what the
+        /// demo gym took in that month, so it always makes a profit (about 40% of its income).
+        /// </summary>
+        private static IEnumerable<Expense> DemoExpenses(
+            DateOnly today, int ownerId, Random random, TimeZoneInfo gymZone, DateTime utcNow, IReadOnlyDictionary<DateOnly, decimal> income)
+        {
+            var firstMonth = FirstExpenseMonth(today);
+            var fullMonths = income.Where(i => i.Key > firstMonth && i.Key.AddMonths(1) <= today).Select(i => i.Value).ToList();
+            var averageFullMonth = fullMonths.Count > 0 ? fullMonths.Average() : income.Values.DefaultIfEmpty(0).Max();
+            static decimal Hundreds(decimal amount) => Math.Max(100, Math.Round(amount / 100, 0) * 100);
             for (var month = firstMonth; month <= today; month = month.AddMonths(1))
             {
+                // The first month is only partly in the demo's history and the current one is still running: they
+                // count as an average full month (or more, if they already took in more).
+                var partial = month == firstMonth || month.AddMonths(1) > today;
+                var monthIncome = partial ? Math.Max(income.GetValueOrDefault(month), averageFullMonth) : income.GetValueOrDefault(month);
                 var label = month.ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
                 Expense Bill(ExpenseCategory category, int day, decimal amount, string text)
                 {
@@ -117,17 +145,17 @@ namespace GymManagementDAL.Data.SeedData
 
                 var bills = new List<Expense>
                 {
-                    Bill(ExpenseCategory.Rent, 1, 6000, $"Rent, {label}"),
-                    Bill(ExpenseCategory.Salaries, 28, 9000, $"Staff salaries, {label}"),
-                    Bill(ExpenseCategory.Electricity, 10, 1100 + random.Next(0, 500), $"Electricity, {label}"),
-                    Bill(ExpenseCategory.Water, 12, 250 + random.Next(0, 100), $"Water, {label}"),
+                    Bill(ExpenseCategory.Rent, 1, Hundreds(monthIncome * 0.18m), $"Rent, {label}"),
+                    Bill(ExpenseCategory.Salaries, 28, Hundreds(monthIncome * 0.22m), $"Staff salaries, {label}"),
+                    Bill(ExpenseCategory.Electricity, 10, Hundreds(monthIncome * 0.05m) + random.Next(0, 200), $"Electricity, {label}"),
+                    Bill(ExpenseCategory.Water, 12, 150 + random.Next(0, 100), $"Water, {label}"),
                     Bill(ExpenseCategory.Internet, 5, 450, $"Internet, {label}"),
-                    Bill(ExpenseCategory.Cleaning, 15, 600, $"Cleaning supplies, {label}"),
+                    Bill(ExpenseCategory.Cleaning, 15, 400, $"Cleaning supplies, {label}"),
                 };
                 if (random.Next(0, 2) == 0)
-                    bills.Add(Bill(ExpenseCategory.Maintenance, 8 + random.Next(0, 15), 300 + random.Next(0, 900), "Treadmill belt and motor service"));
+                    bills.Add(Bill(ExpenseCategory.Maintenance, 8 + random.Next(0, 15), 300 + random.Next(0, 500), "Treadmill belt and motor service"));
                 if (month == firstMonth.AddMonths(1))
-                    bills.Add(Bill(ExpenseCategory.Equipment, 20, 4500, "New dumbbell set (2-30 kg)"));
+                    bills.Add(Bill(ExpenseCategory.Equipment, 20, Hundreds(monthIncome * 0.08m), "New dumbbell set (2-30 kg)"));
 
                 foreach (var bill in bills.Where(b => b.SpentOn <= today))
                     yield return bill;
