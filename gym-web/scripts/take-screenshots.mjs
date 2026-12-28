@@ -5,6 +5,7 @@
 // npm run build && npm start). Then, from gym-web:
 //   node scripts/take-screenshots.mjs                      (uses http://localhost:3000)
 //   BASE_URL=http://localhost:3005 node scripts/take-screenshots.mjs
+//   BASE_URL=https://power-fitness-gym.vercel.app node scripts/take-screenshots.mjs   (the live read-only demo)
 // The images are written to ../.github/screenshots (the README uses them).
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
@@ -75,10 +76,40 @@ async function logIn(page, email) {
   await mobile.context().close();
 }
 
+// ---- Gym owner: money, expenses and who still owes ----
+{
+  const page = await newPage();
+  await logIn(page, "owner@demo.gym");
+  await page.goto(`${BASE_URL}/en/dashboard`);
+  await shot(page, "owner-dashboard");
+  await page.goto(`${BASE_URL}/ar/dashboard`);
+  await shot(page, "owner-dashboard-arabic");
+  await page.goto(`${BASE_URL}/en/dashboard/expenses`);
+  await shot(page, "owner-expenses");
+  await page.goto(`${BASE_URL}/en/dashboard/reports`);
+  await shot(page, "owner-reports");
+  await page.goto(`${BASE_URL}/en/dashboard/memberships?due=1`);
+  await shot(page, "memberships-amount-due");
+  // Printable payment receipt (payments are owner-only).
+  await page.goto(`${BASE_URL}/en/dashboard/payments`);
+  await settle(page);
+  const receipt = await page.locator('a[href*="/receipt"]').first().getAttribute("href");
+  if (receipt) {
+    const path = receipt.replace(/^\/(en|ar)(?=\/)/, "");
+    await page.goto(`${BASE_URL}/en${path}`);
+    await shot(page, "payment-receipt");
+    await page.goto(`${BASE_URL}/ar${path}`);
+    await shot(page, "payment-receipt-arabic");
+  }
+
+  await page.context().close();
+}
+
 // ---- Admin ----
 {
   const page = await newPage();
   await logIn(page, "admin@demo.gym");
+  let demoMemberPath = "/en/dashboard/members/1";
 
   for (const [locale, suffix] of [
     ["en", ""],
@@ -99,7 +130,8 @@ async function logIn(page, email) {
       .evaluateAll((links) =>
         links.map((a) => a.getAttribute("href")).filter((h) => /\/members\/\d+$/.test(h ?? "")),
       );
-    await page.goto(`${BASE_URL}${hrefs[0] ?? `/${locale}/dashboard/members/1`}`);
+    demoMemberPath = hrefs[0] ?? `/${locale}/dashboard/members/1`;
+    await page.goto(`${BASE_URL}${demoMemberPath}`);
     await page.waitForURL(/\/dashboard\/members\/\d+/);
     await shot(page, `admin-member-detail${suffix}`);
 
@@ -127,20 +159,9 @@ async function logIn(page, email) {
   await page.goto(`${BASE_URL}/ar/dashboard/payment-requests`);
   await shot(page, "admin-payment-requests-arabic");
 
-  // Printable membership card and payment receipt.
-  await page.goto(`${BASE_URL}/en/dashboard/members/1/card`);
+  // Printable membership card of the demo member (the payment receipt is in the owner part: payments are owner-only).
+  await page.goto(`${BASE_URL}${demoMemberPath.replace(/^\/(en|ar)(?=\/)/, "/en")}/card`);
   await shot(page, "membership-card");
-  await page.goto(`${BASE_URL}/en/dashboard/payments`);
-  await settle(page);
-  const receipt = await page.locator('a[href*="/receipt"]').first().getAttribute("href");
-  if (receipt) {
-    const path = receipt.replace(/^\/(en|ar)(?=\/)/, "");
-    await page.goto(`${BASE_URL}/en${path}`);
-    await shot(page, "payment-receipt");
-    await page.goto(`${BASE_URL}/ar${path}`);
-    await shot(page, "payment-receipt-arabic");
-  }
-
   await page.goto(`${BASE_URL}/en/dashboard/sessions`);
   await shot(page, "admin-sessions");
   await page.goto(`${BASE_URL}/en/dashboard/check-in`);

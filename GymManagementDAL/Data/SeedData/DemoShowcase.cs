@@ -18,6 +18,8 @@ namespace GymManagementDAL.Data.SeedData
     /// - KeepCurrentAsync: the demo is read-only, so its data only gets older (memberships end, charts empty out).
     ///   Every date in the gym's activity tables moves forward by the days since the last check-in, so "today" in
     ///   the demo is always today. Accounts, tokens, plans, opening hours and birth dates are not moved.
+    /// - ResetAsync: removes every person and all the activity (and every account except the site's own owner), so
+    ///   the demo can be seeded again from scratch. Plans, categories, gym settings and opening hours stay.
     /// </summary>
     public static class DemoShowcase
     {
@@ -65,7 +67,7 @@ namespace GymManagementDAL.Data.SeedData
 
             if (!await db.Expenses.IgnoreQueryFilters().AnyAsync(ct))
             {
-                db.Expenses.AddRange(DemoExpenses(today, owner.Id, random));
+                db.Expenses.AddRange(DemoExpenses(today, owner.Id, random, gymZone, utcNow));
                 done.Add("expenses");
             }
 
@@ -91,28 +93,41 @@ namespace GymManagementDAL.Data.SeedData
             return done.Count == 0 ? "Demo showcase already complete." : "Demo showcase added: " + string.Join(", ", done) + ".";
         }
 
-        private static IEnumerable<Expense> DemoExpenses(DateOnly today, int ownerId, Random random)
+        /// <summary>
+        /// Three months of a small gym's bills, entered on the day they were paid. Sized so the demo gym makes a
+        /// profit (its revenue is about EGP 30,000 a month).
+        /// </summary>
+        private static IEnumerable<Expense> DemoExpenses(DateOnly today, int ownerId, Random random, TimeZoneInfo gymZone, DateTime utcNow)
         {
             var firstMonth = new DateOnly(today.Year, today.Month, 1).AddMonths(-3);
             for (var month = firstMonth; month <= today; month = month.AddMonths(1))
             {
                 var label = month.ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
                 Expense Bill(ExpenseCategory category, int day, decimal amount, string text)
-                    => new() { Category = category, SpentOn = month.AddDays(day - 1), Amount = amount, Description = text, CreatedByUserId = ownerId };
+                {
+                    var spentOn = month.AddDays(day - 1);
+                    // Entered that morning (gym time), never later than now.
+                    var entered = TimeZoneInfo.ConvertTimeToUtc(spentOn.ToDateTime(new TimeOnly(10, 0)), gymZone);
+                    return new()
+                    {
+                        Category = category, SpentOn = spentOn, Amount = amount, Description = text, CreatedByUserId = ownerId,
+                        CreatedAt = entered < utcNow ? entered : utcNow,
+                    };
+                }
 
                 var bills = new List<Expense>
                 {
-                    Bill(ExpenseCategory.Rent, 1, 15000, $"Rent, {label}"),
-                    Bill(ExpenseCategory.Salaries, 28, 24000, $"Staff salaries, {label}"),
-                    Bill(ExpenseCategory.Electricity, 10, 2600 + random.Next(0, 900), $"Electricity, {label}"),
-                    Bill(ExpenseCategory.Water, 12, 350 + random.Next(0, 150), $"Water, {label}"),
-                    Bill(ExpenseCategory.Internet, 5, 650, $"Internet, {label}"),
-                    Bill(ExpenseCategory.Cleaning, 15, 1200, $"Cleaning supplies, {label}"),
+                    Bill(ExpenseCategory.Rent, 1, 6000, $"Rent, {label}"),
+                    Bill(ExpenseCategory.Salaries, 28, 9000, $"Staff salaries, {label}"),
+                    Bill(ExpenseCategory.Electricity, 10, 1100 + random.Next(0, 500), $"Electricity, {label}"),
+                    Bill(ExpenseCategory.Water, 12, 250 + random.Next(0, 100), $"Water, {label}"),
+                    Bill(ExpenseCategory.Internet, 5, 450, $"Internet, {label}"),
+                    Bill(ExpenseCategory.Cleaning, 15, 600, $"Cleaning supplies, {label}"),
                 };
                 if (random.Next(0, 2) == 0)
-                    bills.Add(Bill(ExpenseCategory.Maintenance, 8 + random.Next(0, 15), 400 + random.Next(0, 1600), "Treadmill belt and motor service"));
+                    bills.Add(Bill(ExpenseCategory.Maintenance, 8 + random.Next(0, 15), 300 + random.Next(0, 900), "Treadmill belt and motor service"));
                 if (month == firstMonth.AddMonths(1))
-                    bills.Add(Bill(ExpenseCategory.Equipment, 20, 9500, "New dumbbell set (2-30 kg)"));
+                    bills.Add(Bill(ExpenseCategory.Equipment, 20, 4500, "New dumbbell set (2-30 kg)"));
 
                 foreach (var bill in bills.Where(b => b.SpentOn <= today))
                     yield return bill;
@@ -204,6 +219,70 @@ namespace GymManagementDAL.Data.SeedData
                 if (transaction is not null)
                     await transaction.CommitAsync(ct);
             });
+        }
+
+        // ---------- Starting the demo again ----------
+
+        /// <summary>
+        /// Deletes every person and all the activity: members, trainers, memberships, payments, expenses, classes,
+        /// check-ins, notifications, the audit log and sign-in tokens, then every account except the site's own owner
+        /// (SuperAdmins that are not demo logins). Plans, categories, gym settings and opening hours stay. All of it
+        /// in one transaction. Afterwards the demo data can be seeded again (DemoDataSeeding, extras, EnsureAsync).
+        /// Photos and screenshots on disk are not removed (their random names are no longer linked anywhere).
+        /// </summary>
+        public static async Task<string> ResetAsync(GymDbContext db, UserManager<ApplicationUser> userManager, CancellationToken ct = default)
+        {
+            var wipe = MovingTables.Append(typeof(RefreshToken)).ToHashSet();
+            var tables = db.Model.GetEntityTypes()
+                .Where(e => wipe.Contains(e.ClrType) && e.GetTableName() is not null)
+                .ToList();
+
+            // Rows that point at another table go first (dependents before the rows they point to).
+            var ordered = new List<IEntityType>();
+            var left = tables.ToList();
+            while (left.Count > 0)
+            {
+                var next = left
+                    .Where(e => !left.Any(other => other != e && other.GetForeignKeys().Any(fk => fk.PrincipalEntityType == e)))
+                    .ToList();
+                if (next.Count == 0)
+                    throw new InvalidOperationException("The demo tables point at each other in a circle; cannot delete them in order.");
+                ordered.AddRange(next);
+                left.RemoveAll(next.Contains);
+            }
+
+            var deletedAccounts = 0;
+            var strategy = db.Database.CreateExecutionStrategy();
+            await strategy.ExecuteAsync(async () =>
+            {
+                await using var transaction = await db.Database.BeginTransactionAsync(ct);
+                foreach (var entity in ordered)
+                {
+                    var name = entity.GetSchema() is { } schema ? $"[{schema}].[{entity.GetTableName()}]" : $"[{entity.GetTableName()}]";
+                    // Table names come from the EF model, never from input.
+                    var sql = "DELETE FROM " + name;
+                    await db.Database.ExecuteSqlRawAsync(sql, ct);
+                }
+                db.ChangeTracker.Clear();
+
+                var keep = (await userManager.GetUsersInRoleAsync(AppRoles.SuperAdmin))
+                    .Where(u => !IsDemoEmail(u.Email))
+                    .Select(u => u.Id)
+                    .ToHashSet();
+                var accounts = await db.Users.Where(u => !keep.Contains(u.Id)).ToListAsync(ct);
+                foreach (var account in accounts)
+                {
+                    var result = await userManager.DeleteAsync(account);
+                    if (!result.Succeeded)
+                        throw new InvalidOperationException($"Could not delete account {account.Id}: "
+                            + string.Join(" ", result.Errors.Select(e => e.Description)));
+                }
+                deletedAccounts = accounts.Count;
+
+                await transaction.CommitAsync(ct);
+            });
+
+            return $"Demo reset: {ordered.Count} tables emptied, {deletedAccounts} accounts removed.";
         }
 
         /// <summary>UPDATE [table] SET [col] = DATEADD(day, n, [col]), ... for every date column of the moving tables.</summary>

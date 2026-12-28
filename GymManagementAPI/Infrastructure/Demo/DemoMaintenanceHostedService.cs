@@ -50,9 +50,11 @@ namespace GymManagementAPI.Infrastructure.Demo
                 var gymTime = services.GetRequiredService<GymTimeZone>();
                 var now = services.GetRequiredService<IClock>().UtcNow;
 
+                // Move the old data to today FIRST: rows the showcase adds are already dated today, so moving them
+                // afterwards would push them into the future.
+                var moved = await DemoShowcase.KeepCurrentAsync(db, gymTime.Zone, now, ct);
                 var showcase = await DemoShowcase.EnsureAsync(db, services.GetRequiredService<UserManager<ApplicationUser>>(),
                     services.GetRequiredService<IConfiguration>()["DemoData:Password"], gymTime.Zone, now, ct);
-                var moved = await DemoShowcase.KeepCurrentAsync(db, gymTime.Zone, now, ct);
                 var ips = await db.AuditLogs.Where(a => a.ActorIp != null).ExecuteUpdateAsync(s => s.SetProperty(a => a.ActorIp, (string?)null), ct);
 
                 logger.LogInformation("Demo maintenance: {Showcase} Dates moved {Days} days. Audit IPs cleared: {Ips}.", showcase, moved, ips);

@@ -340,5 +340,57 @@ namespace GymManagementAPI.Extensions
 
             app.Logger.LogInformation("Demo data extras: {Result}", message);
         }
+
+        /// <summary>
+        /// One-off command for the PUBLIC DEMO only: dotnet run --project GymManagementAPI -- --reset-demo
+        /// Refused (exit code 1) unless DemoMode:Enabled is true, so it can never run against a gym's real database.
+        /// Removes every person, all the activity and every account except the site's owner (DemoShowcase.ResetAsync),
+        /// then seeds the demo again: base data, extras and the showcase (owner login, expenses, part payments).
+        /// </summary>
+        public static async Task<int> ResetDemoAsync(this WebApplication app)
+        {
+            if (!app.Configuration.GetValue<bool>("DemoMode:Enabled"))
+            {
+                app.Logger.LogError("Reset refused: this is not the public demo (DemoMode:Enabled is not true). Nothing was changed.");
+                return 1;
+            }
+            var password = app.Configuration["DemoData:Password"];
+            if (string.IsNullOrWhiteSpace(password))
+            {
+                app.Logger.LogError("Reset refused: set DemoData:Password (the public demo password). Nothing was changed.");
+                return 1;
+            }
+
+            await using (var probe = app.Services.CreateAsyncScope())
+            {
+                var connection = probe.ServiceProvider.GetRequiredService<GymDbContext>().Database.GetDbConnection();
+                app.Logger.LogInformation("Demo reset: target database {Database} on {Server}", connection.Database, connection.DataSource);
+            }
+
+            await app.MigrateAndSeedAsync();
+
+            async Task<string> InScope(Func<IServiceProvider, Task<string>> work)
+            {
+                await using var scope = app.Services.CreateAsyncScope();
+                return await work(scope.ServiceProvider);
+            }
+
+            static GymDbContext Db(IServiceProvider s) => s.GetRequiredService<GymDbContext>();
+            static UserManager<ApplicationUser> Users(IServiceProvider s) => s.GetRequiredService<UserManager<ApplicationUser>>();
+            static TimeZoneInfo Zone(IServiceProvider s) => s.GetRequiredService<GymTimeZone>().Zone;
+            static DateTime Now(IServiceProvider s) => s.GetRequiredService<IClock>().UtcNow;
+
+            foreach (var step in new Func<IServiceProvider, Task<string>>[]
+            {
+                s => DemoShowcase.ResetAsync(Db(s), Users(s)),
+                s => DemoDataSeeding.SeedAsync(Db(s), Users(s), password, Zone(s), Now(s)),
+                s => DemoDataExtrasSeeding.SeedAsync(Db(s), Zone(s), Now(s)),
+                s => DemoShowcase.EnsureAsync(Db(s), Users(s), password, Zone(s), Now(s)),
+            })
+                app.Logger.LogInformation("{Result}", await InScope(step));
+
+            app.Logger.LogInformation("Demo reset done.");
+            return 0;
+        }
     }
 }

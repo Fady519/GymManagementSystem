@@ -12,7 +12,7 @@ using Serilog;
 // The one-off command flags have no value, so they are kept out of the configuration: otherwise
 // "--seed-demo-extras --ConnectionStrings:DefaultConnection=..." would read the next argument as the flag's value
 // and silently use the default database.
-string[] oneOffCommands = ["--seed-demo", "--seed-demo-extras", "--migrate"];
+string[] oneOffCommands = ["--seed-demo", "--seed-demo-extras", "--migrate", "--reset-demo"];
 // The member import takes a file path (and options): see ImportCommand.
 var (importCommand, configArgs) = ImportCommand.Parse(args);
 var builder = WebApplication.CreateBuilder(configArgs.Where(a => !oneOffCommands.Contains(a)).ToArray());
@@ -63,6 +63,15 @@ if (args.Contains("--migrate"))
 if (args.Contains("--seed-demo-extras"))
 {
     await app.SeedDemoDataExtrasAsync();
+    return;
+}
+
+// One-off command, ONLY for the public demo (refused unless DemoMode:Enabled is true): deletes every person, the
+// activity and every account except the site's owner, then seeds fresh demo data (base + extras + showcase).
+// dotnet run --project GymManagementAPI -- --reset-demo [--ConnectionStrings:DefaultConnection="..."]
+if (args.Contains("--reset-demo"))
+{
+    Environment.ExitCode = await app.ResetDemoAsync();
     return;
 }
 
