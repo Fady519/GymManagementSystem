@@ -205,14 +205,16 @@ export function MembershipsTab({ member }: { member: MemberResponse }) {
         membershipCol.accessor("pricePaid", {
           header: tCols("paid"),
           meta: { className: "hidden sm:table-cell" },
-          cell: ({ row }) => (
-            <span className="tabular-nums">
-              {f.money(row.original.pricePaid)}
-              <AmountDueNote
-                amount={row.original.state === "Cancelled" ? 0 : row.original.amountDue}
-              />
-            </span>
-          ),
+          cell: ({ row }) => {
+            // pricePaid is the price; what was paid so far is the price minus what is still due.
+            const due = row.original.state === "Cancelled" ? 0 : row.original.amountDue;
+            return (
+              <span className="tabular-nums">
+                {f.money(row.original.pricePaid - due)}
+                <AmountDueNote amount={due} />
+              </span>
+            );
+          },
         }),
         membershipCol.accessor("state", {
           header: tCols("status"),
