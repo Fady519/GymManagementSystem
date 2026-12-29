@@ -14,7 +14,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-698%20passing-16A34A?style=flat-square&logo=xunit&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-702%20passing-16A34A?style=flat-square&logo=xunit&logoColor=white)
 
 **Everything a gym needs, end to end:** a public website, an admin dashboard for the front desk,<br/>
 a portal for trainers and a portal for members — in English and Arabic (RTL), light and dark.
@@ -65,7 +65,7 @@ The latest round of work focused on what a real gym asks for before it moves off
 |---|---|
 | **Plan** | Domain, roles and business rules first, then delivery in phases: 9 backend + 8 frontend phases, each on its own `phase/*` branch and tag |
 | **Build** | REST API in three layers + Next.js app, bilingual (EN / AR, RTL); every business rule is enforced by the API, not only the UI |
-| **Test** | 698 xUnit test cases (integration tests against a real SQL Server) + 11 Playwright end-to-end specs; an OpenAPI contract snapshot catches breaking changes |
+| **Test** | 702 xUnit test cases (integration tests against a real SQL Server) + 11 Playwright end-to-end specs; an OpenAPI contract snapshot catches breaking changes |
 | **Secure** | Threat model, two recorded security reviews with their fixes, audit log of sensitive staff actions — see [SECURITY.md](SECURITY.md) |
 | **Measure** | Reproducible k6 load test with 5,000 members: **150 → 1,705 requests/s, p95 735 → 57 ms, 0 errors** |
 | **Ship** | Live on Vercel (web) + MonsterASP / IIS (API + SQL Server); a Docker Compose kit for a gym's own VPS (HTTPS, backups, restore); Production refuses to start with weak secrets |
@@ -214,7 +214,7 @@ Running more than one API instance (Redis backplane, shared keys, background-job
 | `GymManagementAPI` | Controllers, JWT auth & policies, rate limiting, ProblemDetails, security headers, Swagger, Serilog, health checks |
 | `GymManagementBLL` | Services and business rules, DTOs, FluentValidation validators, `Result<T>` error model |
 | `GymManagementDAL` | EF Core 10 entities & migrations, ASP.NET Core Identity, generic repository + Unit of Work |
-| `GymManagement.Tests` | 698 xUnit test cases, mostly integration tests against a real SQL Server (`WebApplicationFactory`) |
+| `GymManagement.Tests` | 702 xUnit test cases, mostly integration tests against a real SQL Server (`WebApplicationFactory`) |
 | `gym-web` | Next.js 16 App Router frontend (TypeScript, Tailwind CSS 4, shadcn/ui) |
 
 ---
@@ -263,7 +263,7 @@ Running more than one API instance (Redis backplane, shared keys, background-job
 - Lighthouse (desktop, live site): **100 Accessibility · 100 Best Practices · 100 SEO**.
 
 **Quality**
-- 698 backend test cases (auth flows, every business rule, permissions, owner-only finances, installments, the member import, the read-only demo, audit log, scale-out wiring, contract snapshots) + 11 Playwright end-to-end specs (role access, multi-tab sessions, payments, live notifications, audit log, membership start dates).
+- 702 backend test cases (auth flows, every business rule, permissions, owner-only finances, installments, the member import, the read-only demo, audit log, scale-out wiring, contract snapshots) + 11 Playwright end-to-end specs (role access, multi-tab sessions, payments, live notifications, audit log, membership start dates).
 - 0 build warnings, Conventional Commits, one branch per phase.
 
 ---
@@ -292,7 +292,7 @@ I designed and built Power Fitness end to end, on my own:
 - **Backend:** a layered ASP.NET Core 10 API with EF Core and SQL Server, transactions where money is involved, an audit log, background jobs, real-time notifications and 60+ machine-readable error codes.
 - **Frontend:** a bilingual (Arabic RTL / English), accessible and responsive Next.js 16 app with typed API clients generated from the OpenAPI contract.
 - **Security:** threat model, rotating refresh tokens, role policies on every endpoint guarded by tests, rate limiting, CSP, upload checks and two recorded security reviews.
-- **Quality and performance:** 698 automated backend tests and 11 Playwright specs, a contract snapshot, k6 load tests that took the API from 150 to 1,705 requests/s, and zero build warnings.
+- **Quality and performance:** 702 automated backend tests and 11 Playwright specs, a contract snapshot, k6 load tests that took the API from 150 to 1,705 requests/s, and zero build warnings.
 - **Delivery and operations:** live on Vercel + IIS, a Docker deployment kit with HTTPS, backups and restore, and a data-migration tool for moving a gym off its old system.
 
 ---
